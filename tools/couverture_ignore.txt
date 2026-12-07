@@ -2767,3 +2767,99 @@ inf5060-propriete-intellectuelle | Éléments fonctionnels
 inf5060-propriete-intellectuelle | Énumère limitativement ce qui n'est
 inf5060-propriete-intellectuelle | Étudiant 1
 inf5060-propriete-intellectuelle | Étudiant 2
+
+# CYB5002 : titres anglais de diapositives traités en français dans la fiche, mots anglais en majuscules
+cyb5002-iam-wallix | Access request
+cyb5002-iam-wallix | According to At Bay, in 2023, 58% of direct ransomware incidents were
+cyb5002-iam-wallix | An interactive connection, based on the provided
+cyb5002-iam-wallix | Appendix
+cyb5002-iam-wallix | Approvers can cancel approved sessions
+cyb5002-iam-wallix | Create Folder
+cyb5002-iam-wallix | Explore the 3 main secondary connections on RDP
+cyb5002-iam-wallix | Explore the 3 main secondary connections on SSH
+cyb5002-iam-wallix | How to access the different other SSH actions?
+cyb5002-iam-wallix | How to add a Bastion on the Access Manager
+cyb5002-iam-wallix | How to add secondary accounts for an application?
+cyb5002-iam-wallix | How to connect to a target using RDP?
+cyb5002-iam-wallix | How to connect to a target using SSH by opening an
+cyb5002-iam-wallix | How to connect to an Application?
+cyb5002-iam-wallix | How to copy a text from the session?
+cyb5002-iam-wallix | How to copy a text in the session?
+cyb5002-iam-wallix | How to edit a primary user?
+cyb5002-iam-wallix | How to enable or disable some SSH actions?
+cyb5002-iam-wallix | How to generate an API Key on Bastion for Access Manager?
+cyb5002-iam-wallix | How to manage the Password visualization in AM?
+cyb5002-iam-wallix | How to retrieve a file from the session?
+cyb5002-iam-wallix | How to send a file to the session?
+cyb5002-iam-wallix | Interface customization
+cyb5002-iam-wallix | MODULE 06-02: AM Advanced Configuration
+cyb5002-iam-wallix | Main configuration: Bastions
+cyb5002-iam-wallix | On-Premise or on the Cloud ?
+cyb5002-iam-wallix | Reminder: the checkout policy plays a critical role
+cyb5002-iam-wallix | STARTER MODULE
+cyb5002-iam-wallix | Some useful CLI
+cyb5002-iam-wallix | Sub-Module 01
+cyb5002-iam-wallix | Sub-Module 02
+cyb5002-iam-wallix | Sub-Module 03
+cyb5002-iam-wallix | Sub-Module 04
+cyb5002-iam-wallix | Sub-Module 05
+cyb5002-iam-wallix | Thank you
+cyb5002-iam-wallix | The connection policy is needed when you
+cyb5002-iam-wallix | The domain has been created;
+cyb5002-iam-wallix | This is the end of
+cyb5002-iam-wallix | This is the end of the module
+cyb5002-iam-wallix | Today 9:15
+cyb5002-iam-wallix | User Perspective: Password visualization
+cyb5002-iam-wallix | WALLIX Academy : Who are we ?
+cyb5002-iam-wallix | WCP-G: Labs instructions
+cyb5002-iam-wallix | What are the requirements for cloud appliances?
+cyb5002-iam-wallix | What are the requirements for physical appliances?
+cyb5002-iam-wallix | What are the requirements for virtual appliances?
+cyb5002-iam-wallix | What is a Session Probe?
+cyb5002-iam-wallix | What is the Approver’s perspective?
+cyb5002-iam-wallix | What is the user’s perspective?
+cyb5002-iam-wallix | APP
+cyb5002-iam-wallix | ARE
+cyb5002-iam-wallix | B12
+cyb5002-iam-wallix | BE
+cyb5002-iam-wallix | CALL
+cyb5002-iam-wallix | CAN
+cyb5002-iam-wallix | DB
+cyb5002-iam-wallix | DD
+cyb5002-iam-wallix | DO
+cyb5002-iam-wallix | ELSE
+cyb5002-iam-wallix | FIRST
+cyb5002-iam-wallix | FOR
+cyb5002-iam-wallix | FROM
+cyb5002-iam-wallix | FTP
+cyb5002-iam-wallix | GOALS
+cyb5002-iam-wallix | HAS
+cyb5002-iam-wallix | HAVE
+cyb5002-iam-wallix | IF
+cyb5002-iam-wallix | KEEP
+cyb5002-iam-wallix | KIND
+cyb5002-iam-wallix | KNOW
+cyb5002-iam-wallix | LEARN
+cyb5002-iam-wallix | MANAGE
+cyb5002-iam-wallix | MCQ
+cyb5002-iam-wallix | MIND
+cyb5002-iam-wallix | NEED
+cyb5002-iam-wallix | NOT
+cyb5002-iam-wallix | PM
+cyb5002-iam-wallix | RD
+cyb5002-iam-wallix | SET
+cyb5002-iam-wallix | SS
+cyb5002-iam-wallix | STEPS
+cyb5002-iam-wallix | STFP
+cyb5002-iam-wallix | STTP
+cyb5002-iam-wallix | SUB
+cyb5002-iam-wallix | TEST
+cyb5002-iam-wallix | THAT
+cyb5002-iam-wallix | THE
+cyb5002-iam-wallix | THIS
+cyb5002-iam-wallix | TO
+cyb5002-iam-wallix | USE
+cyb5002-iam-wallix | WE
+cyb5002-iam-wallix | WILL
+cyb5002-iam-wallix | YOU
+cyb5002-iam-wallix | YYYY

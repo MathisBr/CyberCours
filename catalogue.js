@@ -25,11 +25,44 @@
 window.CATALOGUE = [
 
 {
+  code: "CYB5002",
+  titre: "Gestion des identités et des accès (PAM WALLIX)",
+  dossier: "cyb5002-iam-wallix",
+  sources: "../Gestion des identités et des accès",
+  exclure: ["Règlement_intérieur_*"],
+  etat: "en cours",
+  couleur: "blue",
+  resume: "Le PAM avec WALLIX Bastion : personne ne touche une cible en direct, le Bastion ouvre la session avec un compte secondaire, l'enregistre, la fait approuver et fait tourner ses mots de passe.",
+  programme: [
+    "PAM, Bastion, Session, Password et Access Manager ; certification WCA-P",
+    "Installation : physique, virtuelle, cloud ; dimensionnement",
+    "CLI wabadmin sur 2242, passphrase, licence, 6 profils, droits et limitations",
+    "Sauvegarde, purge, restauration, versions X.Y.Z.B, mise à jour, retour arrière, ports",
+    "Compte primaire et secondaire ; Account, Account mapping, Interactive login",
+    "Domaines locaux et globaux ; comptes d'équipement, d'application, globaux",
+    "Utilisateurs, groupes, time frames, restrictions, équipements, services, autorisations",
+    "Fichiers RDP, WALLIX-PuTTY, sélecteurs, formats de contournement",
+    "Applications RDS, variables, AppDriver",
+    "Politiques de connexion, Session Probe, règles sortantes et processus, LDAP/AD, découverte",
+    "Checkout policy, rotation, plugins Windows et Unix, check-in, break glass GPG",
+    "Workflow d'approbation pour sessions et mots de passe",
+    "Audit : four eyes, four hands, historiques, chiffrement et rétention des enregistrements",
+    "Access Manager : clé d'API, actions RDP et SSH, auditeurs, sauvegarde, mise à jour",
+    "Support WALLIX : bonnes pratiques d'un ticket, délais Bronze et Gold"
+  ],
+  ressources: [
+    { type: "fiche", page: "fiche.html", titre: "Fiche de révision",
+      desc: "Les 17 supports WALLIX WCA-P (installation, Session, Password et Access Manager, approbation, audit, support) et les labs 0 à 2",
+      qcm: { src: "qcm.js", cle: "cyb5002" } }
+  ]
+},
+
+{
   code: "INF5060",
   titre: "Propriété intellectuelle",
   dossier: "inf5060-propriete-intellectuelle",
   sources: ["../Propriété intellectuelle", "../Intelligence économique et esprit de défense/TPs/Vos diaporama-20261124"],
-  etat: "en cours",
+  etat: "terminé",
   couleur: "amber",
   resume: "Devenir propriétaire de ses créations pour protéger un avantage concurrentiel : brevet, marque, dessins et modèles, droit d'auteur et secret des affaires — plus les restitutions du lab IE du 24 novembre, flashs DGSI et souveraineté numérique.",
   programme: [

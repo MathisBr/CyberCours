@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYB5002 — Gestion des identités et des accès (PAM WALLIX)</title>
+<link rel="stylesheet" href="../assets/core.css?v=28">
+<link rel="stylesheet" href="../assets/viz.css?v=12">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> CYB5002 <small>· gestion des identités et des accès (PAM WALLIX)</small></div>
+  <div class="spacer"></div>
+  <input id="search" type="search" placeholder="Rechercher…  (Ctrl+K)">
+  <a class="home" href="../index.html">← Accueil</a>
+  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <button class="btn ghost" onclick="window.print()" title="Imprimer / PDF">⎙</button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar"><h4>Parcours</h4><div id="toc"></div></nav>
+  <main class="content">
+<h1>Gestion des identités et des accès — WALLIX Bastion (PAM)</h1>
+<p class="lead">
+Le cours suit la formation <b>WCA-P (WALLIX Certified Administrator PAM)</b> : installer et administrer un
+<b>WALLIX Bastion</b>, la solution de <b>PAM (Privileged Access Management)</b> qui s'interpose entre les
+utilisateurs et les systèmes critiques. Fil rouge : <b>personne ne se connecte directement à une cible</b> —
+on se connecte au Bastion avec son <b>compte primaire</b>, et le Bastion ouvre la session vers la cible avec un
+<b>compte secondaire</b>, selon une <b>autorisation</b> qui dit qui, vers quoi, par quel protocole, enregistré
+ou non, approuvé ou non.
+</p>
+
+<!-- ===================================================================== -->
+<h2 id="essentiel">★ L'essentiel — à relire la veille</h2>
+
+<div class="exam"><div class="t">Le format de la certification (support d'ouverture)</div>
+<b>20 questions à choix multiples en 45 minutes</b>, <b>70 % pour réussir</b> (soit 14/20). Une <b>seconde tentative</b>
+est possible, à passer dans le <b>mois</b>. Certificat reçu par e-mail, <b>valable 2 ans</b>. Sans réussite, l'accès
+à la plateforme WALLIX Academy est coupé au bout de <b>40 jours</b>.
+</div>
+
+<div class="key-points">
+<li><b>Primaire / secondaire</b> : compte primaire = l'utilisateur qui se connecte <i>au Bastion</i> (RDP, SSH, HTTPS) ; compte secondaire = le compte utilisé <i>sur la cible</i> (RDP, SSH, VNC, RAWTCPIP, TELNET, RLOGIN).</li>
+<li><b>Autorisation = groupe d'utilisateurs + groupe de cibles</b>, avec mode (sessions, secrets, les deux), protocoles et sous-protocoles, enregistrement, cibles critiques, approbation.</li>
+<li><b>3 méthodes de connexion secondaire</b> : <b>Account</b> (un compte précis stocké dans le Bastion) · <b>Account mapping</b> (l'utilisateur réutilise ses propres identifiants du Bastion) · <b>Interactive login</b> (l'utilisateur saisit des identifiants qu'il connaît).</li>
+<li><b>Domaine local</b> = comptes liés à <b>une seule</b> cible ; <b>domaine global</b> = comptes partagés par <b>plusieurs</b> cibles (même compte local partout, ou compte AD). Un compte de domaine global <b>n'a pas d'équipement</b>.</li>
+<li><b>6 profils par défaut</b> : user, auditor, approver, operation_administrator, system_administrator, product_administrator (= system + operation, « le root »). Recommandation : <b>créer un nouvel administrateur local</b>.</li>
+<li><b>CLI</b> : seul <b>wabadmin</b> se connecte, en <b>SSH sur le port 2242</b> ; <code>super</code> → wabsuper ; <code>sudo -i</code> → root. <code>WABRestoreDefaultAdmin</code> restaure le compte admin d'usine.</li>
+<li><b>Passphrase</b> : chiffre la clé de déchiffrement de la base ; facultative ; <b>choix définitif</b> (pas d'ajout après coup, pas de retrait, mais modifiable) ; à ressaisir <b>à chaque redémarrage</b> ; <b>perdue = Bastion perdu</b>.</li>
+<li><b>Sauvegarde</b> : clé de <b>16 caractères</b> ; automatique <b>tous les jours à 18 h 50</b> dans <code>/var/wab/backups</code> ; purge automatique à <b>3 h 42</b>, au-delà de <b>30 jours</b>.</li>
+<li><b>Versions X.Y.Z.B</b> : majeure (une par an), mineure, correctif, build. <b>Y = 0 → Long-term</b> (3 ans de support complet, puis limité) ; Y ≠ 0 → intermédiaire.</li>
+<li><b>Ne jamais modifier les politiques par défaut</b> (connexion) : les <b>dupliquer</b>. Le Bastion refuse de supprimer un élément encore lié.</li>
+<li><b>Session Probe</b> : uniquement en <b>RDP</b> ; ce n'est pas un agent ; copié dans le <code>Temp</code> du compte cible ; tourne avec ses droits. Par défaut : session <b>déconnectée</b> si la sonde ne démarre pas, session Windows <b>laissée ouverte</b> à la fermeture, session <b>gelée</b> si plus de keepalive.</li>
+<li><b>Checkout policy</b> : avec <b>verrou</b>, un seul utilisateur voit le mot de passe à la fois (durée, extension, maximum). Elle ne s'applique qu'aux <b>mots de passe consultés</b>, pas à la durée des sessions.</li>
+<li><b>Password Manager</b> = checkout policy (qui voit) + <b>password change policy</b> (complexité, périodicité) + <b>plugin</b> (comment changer sur la cible). Windows : 2 étapes (utilisateur puis administrateur = <b>réconciliation</b>) ; Unix : 4 étapes (utilisateur, administrateur, <b>sudo</b>, <b>su -</b> avec le mot de passe root).</li>
+<li><b>Break glass</b> : mots de passe envoyés à chaque rotation (incrémental) et tous les jours à <b>2 h 34</b> (complet), chiffrés <b>GPG</b>, aux profils ayant le droit <b>Credential recovery</b> (par défaut product_ et operation_administrator), comptes <b>locaux</b> uniquement.</li>
+<li><b>Approbation</b> : un approbateur peut <b>raccourcir</b> la durée demandée et <b>annuler</b> une session approuvée (l'utilisateur est déconnecté). Mots de passe : checkout <b>uniquement par l'interface web</b>.</li>
+<li><b>Enregistrements</b> : <b>AES-256-CBC</b> + empreinte <b>HMAC-SHA-256</b> vérifiée à la lecture ; lisibles seulement par le Bastion qui les a produits. Rétention par défaut : <b>36 mois</b>, purge sous <b>10 %</b> d'espace libre. SSH : <b>ttyrec</b> (ttyplay) ou texte ; RDP : vidéo + métadonnées.</li>
+<li><b>Access Manager</b> : accès distant <b>web, sans VPN</b>, MFA, en <b>DMZ</b>, multi-organisations ; il <b>ne fonctionne pas sans Bastion</b> (clé d'<b>API</b> générée sur le Bastion) ; il garde les vidéos <b>3 jours</b>.</li>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch1"><span class="num">1.</span> Le PAM et l'offre WALLIX</h2>
+
+<h3 id="ch1-1">1.1 Pourquoi un bastion</h3>
+<p>Un <b>accès à privilèges</b> (administrateur, root, compte de service, prestataire) est la cible favorite d'un
+attaquant : il ouvre tout. Le <b>PAM (Privileged Access Management)</b> contrôle et surveille ces accès pour que
+seuls les utilisateurs autorisés atteignent les ressources sensibles. Le support des labs rappelle le contexte :
+<b>58 %</b> des incidents de rançongiciel de 2023 étaient liés à une vulnérabilité d'<b>accès distant</b>, et les
+attaquants sont passés du RDP aux <b>VPN autogérés</b> (63 % des cas liés à l'accès distant) ; en milieu industriel,
+ouvrir un VPN par prestataire « transforme le réseau en passoire » (systèmes anciens, faible visibilité, convergence
+IT-OT, segmentation insuffisante, menace interne).</p>
+
+<div class="grid c2">
+<div class="card"><h4>WALLIX Bastion</h4>Solution PAM : <b>authentification forte</b>, <b>surveillance et enregistrement des sessions</b>,
+<b>gestion des mots de passe</b>, journaux d'audit détaillés. Aide à la conformité (<b>RGPD</b> — GDPR en anglais —, <b>ISO 27001, NIST</b>),
+réduit la menace interne, assure la continuité.</div>
+<div class="card"><h4>Les modules</h4>
+<b>Session Manager</b> : contrôle, surveille, enregistre les sessions (relecture pour l'analyse forensique).<br>
+<b>Password Manager</b> : coffre-fort, consultation contrôlée (checkout), rotation des mots de passe.<br>
+<b>Access Manager</b> : portail web d'accès distant, sans VPN, pour les externes.</div>
+</div>
+
+<div class="callout def"><div class="t">Session Manager et Password Manager se complètent</div>
+Le <b>Session Manager</b> gère et surveille les sessions en cours ; le <b>Password Manager</b> contrôle l'accès aux
+<b>identifiants</b> (partage sécurisé, checkout policies), applique les politiques de mot de passe et les <b>change
+périodiquement</b> — ce que le Session Manager ne fait pas.</div>
+
+<h3 id="ch1-2">1.2 Les certifications et le déroulé</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Signification</th><th>Produit</th></tr></thead><tbody>
+<tr><td>WCA-P</td><td>WALLIX Certified Administrator PAM (cette formation)</td><td rowspan="4">Bastion / Access Manager</td></tr>
+<tr><td>WCP-P</td><td>WALLIX Certified Professional PAM</td></tr>
+<tr><td>WCE-P</td><td>WALLIX Certified Expert PAM</td></tr>
+<tr><td>WCI-P</td><td>WALLIX Certified Instructor PAM</td></tr>
+<tr><td>WCP-I</td><td>WALLIX Certified Professional IDaaS</td><td>Trustelem</td></tr>
+<tr><td>WCP-P PAM4OT</td><td>WALLIX Certified Professional PAM4OT</td><td>PAM pour l'industriel (OT)</td></tr>
+</tbody></table></div>
+<p>Objectifs WCA-P : prendre en main le Bastion et l'Access Manager, comprendre Session Manager et Password Manager,
+savoir les déployer dans une architecture classique. Programme : installation et prise en main → Session Manager
+(concepts, configuration et accès, applications, configuration avancée) → Password Manager (consultation et
+rotation) → approbation → audit → Access Manager → support.</p>
+
+<h3 id="ch1-3">1.3 La plateforme de lab</h3>
+<p>Une petite architecture hébergée sur Azure, par stagiaire (réseau 10.98.X.0) : un <b>contrôleur de domaine</b>
+(Windows Server 2016, AD + DNS, domaine <code>wallix.lab</code>) en .4, un <b>Windows Server 2016</b> avec <b>RDS</b>
+en .6, un <b>serveur Debian</b> (messagerie, SFTP) en .7, le <b>Bastion</b> en .8 et l'<b>appliance Access Manager</b>
+en .9. Le lab 0 met à jour la zone DNS pour travailler avec des noms (FQDN) et configure les zones de recherche inversée.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch2"><span class="num">2.</span> Installer le Bastion</h2>
+
+<h3 id="ch2-1">2.1 Où le placer</h3>
+<div class="viz"><div class="t">Place du Bastion et de l'Access Manager dans l'architecture</div>
+<svg viewBox="0 0 900 250" role="img" aria-label="Utilisateurs internes et externes, Bastion, cibles">
+<g class="vz-step"><rect class="vz-box" x="10" y="20" width="170" height="60" rx="8"/><text class="vz-lbl" x="95" y="45" text-anchor="middle">Internet (externes)</text><text class="vz-sub" x="95" y="63" text-anchor="middle">HTTPS seulement</text></g>
+<g class="vz-step"><rect class="vz-dec" x="250" y="20" width="170" height="60" rx="8"/><text class="vz-lbl" x="335" y="45" text-anchor="middle">DMZ</text><text class="vz-sub" x="335" y="63" text-anchor="middle">Access Manager</text></g>
+<g class="vz-step"><rect class="vz-box" x="10" y="160" width="170" height="60" rx="8"/><text class="vz-lbl" x="95" y="185" text-anchor="middle">Réseau des utilisateurs</text><text class="vz-sub" x="95" y="203" text-anchor="middle">internes (ou VPN)</text></g>
+<g class="vz-step"><rect class="vz-filt" x="480" y="90" width="170" height="70" rx="8"/><text class="vz-lbl vz-t-filt" x="565" y="118" text-anchor="middle">Bastion</text><text class="vz-sub" x="565" y="137" text-anchor="middle">réseau d'administration</text></g>
+<g class="vz-step"><rect class="vz-ok" x="710" y="90" width="180" height="70" rx="8"/><text class="vz-lbl vz-t-ok" x="800" y="118" text-anchor="middle">Serveurs</text><text class="vz-sub" x="800" y="137" text-anchor="middle">isolés d'Internet</text></g>
+<g class="vz-step"><line class="vz-wire" x1="180" y1="50" x2="250" y2="50"/><line class="vz-wire" x1="420" y1="50" x2="520" y2="90"/><line class="vz-wire" x1="180" y1="190" x2="520" y2="160"/><line class="vz-wire" x1="650" y1="125" x2="710" y2="125"/>
+<text class="vz-sub" x="680" y="115" text-anchor="middle">flux cibles</text><text class="vz-sub" x="330" y="190" text-anchor="middle">flux d'administration</text></g>
+</svg></div>
+<p>Le Bastion peut être installé <b>sur site ou dans le cloud</b>. On sépare le <b>trafic d'administration</b> (vers le
+Bastion) du <b>trafic d'accès aux cibles</b> (du Bastion vers les serveurs, sur un réseau isolé d'Internet). Les
+externes arrivent par Internet en <b>HTTPS</b> sur l'Access Manager placé en <b>DMZ</b>.</p>
+
+<h3 id="ch2-2">2.2 Les trois types d'appliance</h3>
+<div class="grid c3">
+<div class="card"><h4>Physique</h4>Modèle <b>DELL R450</b>. Le <b>support WALLIX</b> installe l'image (ISO) et la licence,
+« plug-and-play » ; il <b>ne configure pas</b> l'appliance : <b>la configuration reste au client</b>.</div>
+<div class="card"><h4>Virtuelle</h4>Images préconfigurées pour <b>Hyper-V, VMware, OpenStack, KVM, Nutanix</b>, publiées
+pour les versions Long-term et End of Life, avec leur empreinte <b>sha256sum</b>.</div>
+<div class="card"><h4>Cloud</h4><b>Alibaba Cloud, Google Cloud</b> : image ou disque <b>KVM ou RAW</b> à télécharger sur le
+portail du support, puis guide d'installation. <b>Azure, AWS, Outscale</b> : image disponible sur la
+<b>marketplace</b>, déploiement rapide sans fichier.</div>
+</div>
+<div class="tw"><table><thead><tr><th>CPU</th><th>RAM (Go)</th><th>RDP enregistré</th><th>RDP non enregistré</th><th>SSH enregistré</th><th>SSH non enregistré</th></tr></thead><tbody>
+<tr><td>4</td><td>8</td><td>25</td><td>40</td><td>130</td><td>150</td></tr>
+<tr><td>4</td><td>16</td><td>25</td><td>60</td><td>270</td><td>270</td></tr>
+<tr><td>8</td><td>16</td><td>55</td><td>65</td><td>320</td><td>320</td></tr>
+<tr><td>8</td><td>32</td><td>55</td><td>65</td><td>660</td><td>690</td></tr>
+<tr><td>16</td><td>32</td><td>60</td><td>65</td><td>660</td><td>700</td></tr>
+</tbody></table></div>
+<p class="muted">Sessions simultanées selon les ressources. À retenir : <b>une session RDP coûte bien plus qu'une session
+SSH</b>, et l'<b>enregistrement</b> réduit la capacité surtout en RDP (vidéo).</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch3"><span class="num">3.</span> Première connexion, passphrase, licence, profils</h2>
+
+<h3 id="ch3-1">3.1 Se connecter en CLI ou en GUI</h3>
+<div class="grid c2">
+<div class="card"><h4>CLI (console ou SSH)</h4>
+1. <b>wabadmin</b> : le <b>seul compte</b> qui peut ouvrir une connexion CLI, en SSH sur le <b>port 2242</b> (port dédié à l'administration).<br>
+2. <code>super</code> → bascule vers <b>wabsuper</b>.<br>
+3. <code>sudo -i</code> → droits <b>root</b>.</div>
+<div class="card"><h4>GUI (navigateur)</h4>
+Firefox, Chrome, Edge, Safari à jour, sur l'URL <b>HTTPS</b> du Bastion (certificat <b>auto-signé</b> au départ).<br>
+Compte admin perdu ? En CLI, avec les droits wabsuper : <code>WABRestoreDefaultAdmin</code>.</div>
+</div>
+
+<h3 id="ch3-2">3.2 La passphrase</h3>
+<p>Elle <b>chiffre la clé de déchiffrement de la base de données</b> : confidentialité renforcée, mais un
+administrateur doit la <b>saisir après chaque redémarrage</b> pour débloquer la base et lancer les services.
+Son usage n'est <b>pas obligatoire</b>.</p>
+<div class="tw"><table><thead><tr><th>Situation</th><th>Règle</th></tr></thead><tbody>
+<tr><td>Passphrase choisie à l'installation</td><td>Impossible de la <b>retirer</b> ; <b>modifiable à tout moment</b> (menu de chiffrement : ancienne puis nouvelle)</td></tr>
+<tr><td>Pas de passphrase à l'installation</td><td>Impossible d'en <b>ajouter une plus tard</b> : choix définitif</td></tr>
+<tr><td>Passphrase perdue</td><td><b>Aucune récupération</b>, ni par le support ni par la R&amp;D : Bastion inaccessible, données perdues, <b>réinstallation complète</b></td></tr>
+</tbody></table></div>
+
+<h3 id="ch3-3">3.3 La licence</h3>
+<div class="steps" id="anim-licence">
+<div class="step"><b>1. Télécharger le fichier de contexte</b> <span class="who">Configuration › License</span><br>Il contient la <b>version du Bastion</b> et l'<b>identifiant de la base</b> (Database ID). En CLI : <code>WABSetLicense -c -f context_file.conf</code>.</div>
+<div class="step"><b>2. Ouvrir un ticket au support</b> <span class="who">portail WALLIX</span><br>Joindre le fichier de contexte.</div>
+<div class="step"><b>3. Appliquer la licence reçue</b> <span class="who">glisser-déposer</span><br>En CLI : <code>WABSetLicense -u -f bastion-licence.conf</code> ; suppression : <code>WABSetLicense -d</code>.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-licence')">▶ Lancer l'animation</button>
+<p>La page licence affiche le <b>pack</b>, les <b>modules complémentaires</b> (Access Manager, AAPM, PEDM, Universal Tunneling…),
+la date d'expiration et les compteurs : <b>utilisateurs simultanés</b>, <b>connexions simultanées vers les cibles</b>,
+<b>utilisateurs nommés</b>, <b>ressources protégées</b>.</p>
+
+<h3 id="ch3-4">3.4 Les six profils par défaut</h3>
+<div class="viz"><div class="t">Les six profils (cliquer pour le détail)</div><div class="vz-grid g3">
+<button class="vz-c k-green"><span class="n">Utilisation</span><h5>user</h5><span class="q">Accès de base</span><span class="more"><span class="t">Détail</span>Se connecte aux cibles et consulte les mots de passe que ses autorisations lui ouvrent.</span></button>
+<button class="vz-c k-purple"><span class="n">Contrôle</span><h5>auditor</h5><span class="q">Surveille le Bastion</span><span class="more"><span class="t">Détail</span>Sessions en cours, historiques, enregistrements, statistiques.</span></button>
+<button class="vz-c k-amber"><span class="n">Validation</span><h5>approver</h5><span class="q">Approuve les connexions</span><span class="more"><span class="t">Détail</span>Reçoit, modifie, accepte, refuse ou annule les demandes d'accès et de checkout.</span></button>
+<button class="vz-c k-blue"><span class="n">Admin fonctionnel</span><h5>operation_administrator</h5><span class="q">Configure Session et Password Manager</span><span class="more"><span class="t">Détail</span>Accès à tous les tableaux de gestion des utilisateurs, cibles, autorisations, politiques.</span></button>
+<button class="vz-c k-red"><span class="n">Admin système</span><h5>system_administrator</h5><span class="q">Configuration système</span><span class="more"><span class="t">Détail</span>État du Bastion, téléchargement du syslog, réseau : les interactions entre le Bastion et l'infrastructure.</span></button>
+<button class="vz-c k-red"><span class="n">Super admin</span><h5>product_administrator</h5><span class="q">« Agit comme le root »</span><span class="more"><span class="t">Détail</span>= system_administrator + operation_administrator.</span></button>
+</div><div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div></div>
+<div class="callout ok"><div class="t">Recommandation WALLIX</div>Créer un <b>nouvel administrateur local</b> (Users › Accounts : nom, e-mail, profil, mot de passe, activation) plutôt que de travailler avec le compte admin d'usine.</div>
+
+<h3 id="ch3-5">3.5 Créer un profil et limiter l'accès</h3>
+<ul>
+<li>Un profil personnalisé définit des <b>droits par menu</b> : <b>None / View / Modify</b> (audit des sessions, utilisateurs, groupes, cibles et comptes, autorisations, approbations, profils, paramètres…) et <b>Execute</b> pour <b>Backup/Restore</b> et <b>Credential recovery</b> ; plus l'option <b>Target account access</b> (oui/non).</li>
+<li>Il choisit aussi les <b>tableaux de bord</b> visibles (Administration, Audit) : un profil qui reçoit un tableau de bord voit <b>toutes</b> les données de connexion ou d'audit.</li>
+<li><b>Limitations</b> : <b>IP limitation</b> (adresse IPv4/IPv6, sous-réseau ou nom d'hôte d'où l'on peut se connecter) et <b>User group / Target group limitation</b> (l'administrateur ne gère que certains groupes).</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch4"><span class="num">4.</span> Administration système</h2>
+
+<h3 id="ch4-1">4.1 État et journaux</h3>
+<p>Menu <b>System › Status</b> : journaux <b>apache, sql, kernel, auth, wabaudit, syslog, debug, wabwatchdog, messages</b>.
+Le menu <b>Syslog</b> montre les journaux système et ceux de <b>tous les services</b> du Bastion (en CLI :
+<code>/var/log/syslog</code>).</p>
+
+<h3 id="ch4-2">4.2 Sauvegarde, purge, restauration</h3>
+<div class="tw"><table><thead><tr><th></th><th>Interface web</th><th>Ligne de commande</th></tr></thead><tbody>
+<tr><td>Sauvegarde manuelle</td><td>Menu Backup › définir une <b>clé de sauvegarde</b> › générer et télécharger</td><td><code>wallix-config-backup.py -d /tmp</code></td></tr>
+<tr><td>Restauration</td><td>Menu Backup › choisir le fichier › saisir la phrase › lancer</td><td><code>wallix-config-restore.py -f fichier.wbk</code></td></tr>
+<tr><td>Purge</td><td>—</td><td><code>WABBackupPurge --standard-backup 10d --min-free 5Gb</code> (ou <code>--critical-backup</code>)</td></tr>
+</tbody></table></div>
+<div class="grid c2">
+<div class="card"><h4>Sauvegarde automatique</h4>Tous les jours à <b>18 h 50</b> (fuseau du Bastion), dans <code>/var/wab/backups</code>,
+chiffrée avec une <b>clé par défaut</b> — à remplacer par une clé de <b>16 caractères</b> (Configuration › Configuration options › Global).</div>
+<div class="card"><h4>Purge automatique</h4>Tous les jours à <b>3 h 42</b> ; par défaut, suppression des sauvegardes de plus de <b>30 jours</b>.
+Exemple manuel : tout ce qui a plus de 10 jours, puis les plus anciennes jusqu'à retrouver 5 Go libres.</div>
+</div>
+
+<h3 id="ch4-3">4.3 Versions et niveaux de support</h3>
+<div class="tw"><table><thead><tr><th>Champ</th><th>Exemple 12.0.2.10</th><th>Sens</th></tr></thead><tbody>
+<tr><td>X</td><td>12</td><td>Version <b>majeure</b> : fonctions majeures, <b>une par an</b></td></tr>
+<tr><td>Y</td><td>0</td><td>Version <b>mineure</b> : fonctions de la prochaine majeure (si Y &gt; 0)</td></tr>
+<tr><td>Z</td><td>2</td><td><b>Correctif</b> (hotfix)</td></tr>
+<tr><td>B</td><td>10</td><td><b>Build</b>, usage interne</td></tr>
+</tbody></table></div>
+<div class="grid c2">
+<div class="card"><h4>Long-term release (Y = 0)</h4>Ex. 12.0.x : <b>3 ans de support complet</b>, puis support limité.</div>
+<div class="card"><h4>Intermediary release (Y ≠ 0)</h4>Ex. 10.4.1 : support jusqu'à la sortie de la <b>version intermédiaire suivante</b>, ou tant que la Long-term sous-jacente est supportée.</div>
+</div>
+<div class="tw"><table><thead><tr><th>Type</th><th>Contenu</th></tr></thead><tbody>
+<tr><td>Full support</td><td>Tous les tickets traités, maintenance périodique, corrections</td></tr>
+<tr><td>Limited support</td><td>« Best effort » ; maintenance terminée, plus de mises à jour ni de correctifs</td></tr>
+<tr><td>End of support</td><td>Maintenance et support terminés</td></tr>
+</tbody></table></div>
+<p>Connaître la version : <code>WABVersion -H</code> ou System › Status.</p>
+
+<h3 id="ch4-4">4.4 Mise à jour et retour arrière</h3>
+<div class="steps" id="anim-upgrade">
+<div class="step"><b>0. Sauvegarder</b> <span class="who">avant tout</span><br>System › Backup/Restore, clé de <b>16 caractères exactement</b>, télécharger. <b>Snapshot</b> si virtuel ou cloud ; sur physique, ajouter l'export des enregistrements de sessions.</div>
+<div class="step"><b>1. Télécharger l'ISO</b> <span class="who">portail du support</span></div>
+<div class="step"><b>2. Déposer l'ISO</b> <span class="who">/home/wabupgrade</span></div>
+<div class="step"><b>3. Se connecter en wabupgrade</b></div>
+<div class="step"><b>4. Lancer BastionSecureUpgrade</b></div>
+<div class="step"><b>5. Redémarrer</b> <span class="who">reboot</span></div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-upgrade')">▶ Lancer l'animation</button>
+<div class="tw"><table><thead><tr><th>Appliance</th><th>Retour arrière</th></tr></thead><tbody>
+<tr><td>Virtuelle ou cloud</td><td>Restaurer le <b>snapshot</b> de la version précédente</td></tr>
+<tr><td>Physique</td><td>1. Sauvegarder la configuration (<code>wallix-config-backup.py</code>) et les enregistrements (<code>WABSessionLogExport</code>) · 2. Réinstaller l'ancienne version par ISO · 3. Restaurer la configuration · 4. Envoyer l'archive des enregistrements en SCP (WinSCP) · 5. Les importer avec <code>WABSessionLogImport</code></td></tr>
+</tbody></table></div>
+
+<h3 id="ch4-5">4.5 Commandes utiles</h3>
+<div class="tw"><table><thead><tr><th>Commande</th><th>Rôle</th></tr></thead><tbody>
+<tr><td><code>WABChangeKeyboard</code></td><td>Changer la disposition du clavier</td></tr>
+<tr><td><code>WABInitReset --reset all</code></td><td><b>Retour aux paramètres d'usine</b> : à manier avec précaution</td></tr>
+<tr><td><code>WABNetworkConfiguration</code></td><td>Configuration réseau</td></tr>
+<tr><td><code>WABRestoreDefaultAdmin</code></td><td>Restaurer le compte admin d'usine</td></tr>
+<tr><td><code>WABSetLicense -c / -u / -d</code></td><td>Créer le fichier de contexte / installer / supprimer la licence</td></tr>
+<tr><td><code>wallix-config-backup.py</code> / <code>wallix-config-restore.py</code></td><td>Sauvegarder / restaurer la configuration</td></tr>
+<tr><td><code>WABBackupPurge</code></td><td>Purger les sauvegardes</td></tr>
+<tr><td><code>WABSessionLogExport</code> / <code>WABSessionLogImport</code></td><td>Exporter (et purger) / importer les enregistrements de sessions</td></tr>
+<tr><td><code>WABVersion -H</code></td><td>Version du Bastion</td></tr>
+</tbody></table></div>
+
+<h3 id="ch4-6">4.6 Services et ports</h3>
+<p>Le Bastion tourne sur <b>Debian 12</b> (services wabgui, redis, MySQL, Apache, wabwatchdog).</p>
+<div class="tw"><table><thead><tr><th>Sens</th><th>Service</th><th>Port</th></tr></thead><tbody>
+<tr><td rowspan="5">Entrant</td><td>Proxy RDP</td><td>TCP 3389</td></tr>
+<tr><td>Proxy SSH</td><td>TCP 22</td></tr>
+<tr><td>Interface web (Apache)</td><td>TCP 80 / 443</td></tr>
+<tr><td>Administration SSH (openssh)</td><td><b>TCP 2242</b></td></tr>
+<tr><td>SNMP</td><td>UDP 161</td></tr>
+<tr><td rowspan="8">Sortant</td><td>SMTP</td><td>TCP 25 / 465 / 587</td></tr>
+<tr><td>NTP</td><td>UDP 123</td></tr>
+<tr><td>DNS</td><td>UDP 53</td></tr>
+<tr><td>LDAP / LDAPS</td><td>389 / 636</td></tr>
+<tr><td>RADIUS</td><td>TCP/UDP 1812</td></tr>
+<tr><td>Kerberos</td><td>TCP/UDP 88</td></tr>
+<tr><td>SAML</td><td>TCP 443</td></tr>
+<tr><td>Syslog, protocoles vers les cibles</td><td>UDP/TCP selon la configuration</td></tr>
+</tbody></table></div>
+
+<!-- ===================================================================== -->
+<h2 id="ch5"><span class="num">5.</span> Session Manager : les concepts</h2>
+
+<h3 id="ch5-1">5.1 Connexion primaire et secondaire</h3>
+<div class="viz"><div class="t">De l'utilisateur à la cible</div>
+<svg viewBox="0 0 900 200" role="img" aria-label="Connexion primaire vers le Bastion puis secondaire vers la cible">
+<g class="vz-step"><rect class="vz-box" x="10" y="60" width="180" height="80" rx="8"/><text class="vz-lbl" x="100" y="92" text-anchor="middle">Utilisateur</text><text class="vz-sub" x="100" y="112" text-anchor="middle">compte primaire</text></g>
+<g class="vz-step"><line class="vz-wire" x1="190" y1="100" x2="350" y2="100"/><text class="vz-lbl vz-t-filt" x="270" y="85" text-anchor="middle">connexion primaire</text><text class="vz-sub" x="270" y="125" text-anchor="middle">RDP · SSH · HTTPS</text></g>
+<g class="vz-step"><rect class="vz-filt" x="350" y="40" width="200" height="120" rx="8"/><text class="vz-lbl vz-t-filt" x="450" y="80" text-anchor="middle">Bastion</text><text class="vz-sub" x="450" y="102" text-anchor="middle">autorisation + politique</text><text class="vz-sub" x="450" y="120" text-anchor="middle">enregistrement, approbation</text></g>
+<g class="vz-step"><line class="vz-wire" x1="550" y1="100" x2="710" y2="100"/><text class="vz-lbl vz-t-ok" x="630" y="85" text-anchor="middle">connexion secondaire</text><text class="vz-sub" x="630" y="125" text-anchor="middle">RDP · SSH · VNC · RAWTCPIP</text><text class="vz-sub" x="630" y="140" text-anchor="middle">TELNET · RLOGIN</text></g>
+<g class="vz-step"><rect class="vz-ok" x="710" y="60" width="180" height="80" rx="8"/><text class="vz-lbl vz-t-ok" x="800" y="92" text-anchor="middle">Cible</text><text class="vz-sub" x="800" y="112" text-anchor="middle">compte secondaire</text></g>
+</svg></div>
+
+<h3 id="ch5-2">5.2 Les trois méthodes de connexion secondaire</h3>
+<div class="tw"><table><thead><tr><th>Méthode</th><th>Quand</th><th>Identifiants utilisés sur la cible</th></tr></thead><tbody>
+<tr><td><b>Account</b></td><td>L'utilisateur se connecte avec un <b>compte précis</b></td><td>Compte secondaire <b>stocké dans le Bastion</b> (l'utilisateur ne connaît pas le mot de passe)</td></tr>
+<tr><td><b>Account mapping</b></td><td>L'utilisateur se connecte <b>en son nom</b></td><td>Le <b>même login et mot de passe</b> que pour le Bastion (son compte primaire est réutilisé)</td></tr>
+<tr><td><b>Interactive login</b></td><td>L'utilisateur utilise <b>n'importe quel compte</b> dont il connaît les identifiants</td><td>Ceux qu'il <b>saisit</b> à la connexion</td></tr>
+</tbody></table></div>
+
+<h3 id="ch5-3">5.3 Qui accède à quoi : l'autorisation</h3>
+<p>On ne donne jamais un accès à un individu vers une machine : on relie un <b>groupe de comptes primaires</b>
+(user group) à un <b>groupe de cibles</b> (target group) par une <b>autorisation</b>. Les groupes simplifient
+l'administration, renforcent la sécurité et passent à l'échelle. Le groupe de cibles contient des cibles avec leur
+méthode (account, account mapping, interactive login), en comptes d'<b>équipement</b> ou d'<b>application</b>.
+L'autorisation fixe :</p>
+<ul><li>les <b>protocoles et sous-protocoles</b> permis ;</li><li>l'<b>enregistrement de session</b> ;</li><li>le <b>workflow d'approbation</b>.</li></ul>
+
+<h3 id="ch5-4">5.4 Comptes primaires et profils</h3>
+<ul>
+<li><b>Utilisateurs locaux</b>, avec authentification <b>locale</b> ou <b>externe</b> (LDAP, AD…) ;</li>
+<li><b>Utilisateurs externes ou « mappés »</b> : issus d'un groupe AD/LDAP associé à un groupe du Bastion ;</li>
+<li>chaque utilisateur porte un <b>profil</b> (les 6 par défaut ou un profil créé) et appartient à des groupes.</li>
+</ul>
+
+<h3 id="ch5-5">5.5 Les comptes secondaires</h3>
+<div class="tw"><table><thead><tr><th>Type</th><th>Usage</th><th>Exemple</th><th>Point clé</th></tr></thead><tbody>
+<tr><td><b>Compte d'équipement</b> (device account)</td><td>Administration d'un équipement : pare-feu, commutateur, routeur, serveur</td><td>Un ingénieur réseau modifie la configuration du pare-feu</td><td>Bons privilèges et journalisation de la session</td></tr>
+<tr><td><b>Compte d'application</b> (application account)</td><td>Applications ou services qui exigent leurs propres identifiants</td><td>Un développeur déploie une mise à jour sur le serveur applicatif</td><td>Portée limitée à l'application</td></tr>
+<tr><td><b>Compte de domaine global</b> (global account)</td><td>Ressources partagées authentifiées par un annuaire (AD)</td><td>Un administrateur dépanne un profil utilisateur sur un serveur partagé</td><td>Gestion centralisée, mais à protéger contre le <b>mouvement latéral</b></td></tr>
+</tbody></table></div>
+
+<h3 id="ch5-6">5.6 Domaines locaux et globaux</h3>
+<p>Le Bastion range les comptes secondaires dans des <b>domaines</b>. Un équipement ou une application peut avoir
+<b>plusieurs domaines locaux</b> (Device1-LocalDomain1, Device1-LocalDomain2…) : chacun peut porter sa propre
+politique de mot de passe (voir <a href="#ch10">chapitre 10</a>).</p>
+<div class="tw"><table><thead><tr><th></th><th>Domaine local</th><th>Domaine global</th></tr></thead><tbody>
+<tr><td>Portée</td><td>Comptes liés à <b>une cible</b> (équipement ou application), accès isolé à cette cible</td><td>Comptes partagés par <b>plusieurs cibles</b>, éventuellement gérés par un contrôleur de domaine</td></tr>
+<tr><td>Gestion</td><td>Comptes créés <b>un par un</b> pour chaque cible : plus fin</td><td><b>Centralisée</b> : moins de doublons</td></tr>
+<tr><td>Atout</td><td>Contrôle plus fin</td><td>Passage à l'échelle pour les grandes infrastructures</td></tr>
+</tbody></table></div>
+<div class="callout"><div class="t">Les deux cas d'usage du domaine global</div>
+<b>1.</b> Le <b>même compte local</b> existe sur de nombreux équipements. <b>2.</b> Un <b>compte de domaine LDAP/AD</b>
+sert à se connecter aux serveurs du domaine : le domaine global porte alors un <b>« Real name »</b> (ex.
+<code>wallix.lab</code>).</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch6"><span class="num">6.</span> Session Manager : la configuration principale</h2>
+
+<p>Ordre de création : <b>utilisateur</b> → <b>groupe d'utilisateurs</b> → <b>équipement</b> (et ses services) →
+<b>compte secondaire</b> (facultatif, en domaine local ou global) → <b>groupe de cibles</b> → <b>autorisation</b>.</p>
+
+<h3 id="ch6-1">6.1 Utilisateurs et groupes</h3>
+<ul>
+<li><b>Utilisateur local</b> (Users › Accounts) : nom, e-mail, profil, authentification <code>local_password</code> et mot de passe. Une <b>politique de mot de passe local</b> se règle dans Configuration › Local password policy.</li>
+<li><b>Groupe</b> (Users › Groups) : nom, <b>time frames</b> (obligatoire, par défaut <code>allthetime</code>), membres locaux ; onglets <b>Mappings</b> (groupes LDAP/AD associés) et <b>Restrictions</b> ; notifications d'approbation (langue, liste d'e-mails séparés par « ; »).</li>
+</ul>
+<div class="callout def"><div class="t">Time frame</div>La <b>période pendant laquelle les utilisateurs peuvent se connecter</b> aux cibles : nom, calendrier hebdomadaire ou plage de dates, dates de début et de fin, heures, jours de la semaine. Exemple : uniquement en août, de 8 h à 18 h, tous les jours. Option : ne pas fermer la session à la fin de la période.</div>
+<div class="callout"><div class="t">Restrictions sur un groupe (expressions régulières)</div>
+Action <b>notify</b> ou <b>kill</b>, une règle, un sous-protocole (ex. SSH SHELL SESSION).
+<ul>
+<li><code>rm\s+.*</code> : détecter des suppressions de fichiers ;</li>
+<li><code>$filesize:&gt;10m</code> : transfert de fichiers de plus de 10 Mo ;</li>
+<li><code>$downsize:&gt;100m</code> : téléchargement de plus de 100 Mo ;</li>
+<li><code>$acmd:[en:able, sh:ow kerb:eros, …, conf:igure t:erminal]</code> : commandes Cisco (abréviations admises après « : »).</li>
+</ul></div>
+
+<h3 id="ch6-2">6.2 Équipements, services, politiques de connexion</h3>
+<ul>
+<li><b>Équipement</b> (Targets › Devices) : nom, adresse IP ou nom DNS.</li>
+<li><b>Service</b> : <b>obligatoire</b> sur un équipement, plusieurs possibles ; il indique <b>par quel protocole</b> on s'y connecte et porte une <b>politique de connexion</b>.</li>
+<li><b>Suppression</b> : le Bastion <b>refuse</b> de supprimer un équipement encore utilisé ou lié à un autre élément.</li>
+</ul>
+<div class="callout warn"><div class="t">Recommandation WALLIX</div>Ne <b>jamais modifier les politiques par défaut</b>, sauf demande du support : les <b>dupliquer</b> et modifier la copie.</div>
+
+<h3 id="ch6-3">6.3 Comptes secondaires et checkout policy</h3>
+<ul>
+<li><b>Deux chemins</b> pour un compte d'équipement : Targets › Devices › (équipement) › <b>Local accounts</b> › Add, ou Targets › Accounts › <b>Device accounts</b> › Add.</li>
+<li><b>Identifiants</b> : un <b>mot de passe</b> ou une <b>clé SSH</b> — le Bastion peut <b>générer la clé privée</b> (on exporte la clé publique vers la cible) ou l'on <b>importe une clé privée</b> existante.</li>
+<li><b>Compte de domaine global</b> : Targets › Domains › (domaine) ou Targets › Accounts › <b>Global accounts</b>. Différence clé : <b>on ne choisit pas d'équipement</b>, un domaine global n'est lié à aucune cible.</li>
+<li>Faut-il un compte d'équipement par cible ? <b>Non</b> : l'account mapping et l'interactive login n'en ont pas besoin, et les comptes globaux couvrent plusieurs cibles.</li>
+</ul>
+<div class="callout def"><div class="t">Checkout policy</div>Contrôle la <b>consultation</b> des identifiants à privilèges. Paramètres : nom, <b>verrou</b> (lock) et, s'il est activé, une <b>durée</b> de checkout, une <b>extension</b> et une <b>durée maximale</b> (lab : 1 h, +15 min, 2 h max). Avec verrou, le <b>premier utilisateur</b> a un accès <b>exclusif</b> au compte. Elle ne concerne que les <b>mots de passe consultés</b>, pas la durée des sessions.</div>
+
+<h3 id="ch6-4">6.4 Groupe de cibles</h3>
+<p>Targets › Groups : un nom, puis deux familles de cibles.</p>
+<div class="grid c2">
+<div class="card"><h4>Session management targets</h4><b>Account</b> (équipement + compte local, ou équipement + compte global, ou application) · <b>Account mapping</b> (équipement + service) · <b>Interactive login</b> (équipement + service).</div>
+<div class="card"><h4>Password management targets</h4>Les comptes dont on autorise la <b>consultation du mot de passe</b> : équipement + comptes locaux, ou domaine global + comptes.</div>
+</div>
+
+<h3 id="ch6-5">6.5 Autorisation</h3>
+<div class="tw"><table><thead><tr><th>Paramètre</th><th>Contenu</th></tr></thead><tbody>
+<tr><td>Nom, user group, target group</td><td>Obligatoires</td></tr>
+<tr><td><b>Authorization mode</b></td><td><b>Sessions</b> (se connecter) · <b>Secrets</b> (consulter les mots de passe) · <b>Sessions and secrets</b></td></tr>
+<tr><td><b>Protocols / Subprotocols</b></td><td>Recommandé : tout activer (les sous-protocoles pertinents du service s'appliquent). Ex. RDP_CLIPBOARD_UP/DOWN/FILE, RDP_PRINTER, SSH_SHELL_SESSION, SSH_REMOTE_COMMAND, SSH_SCP_UP/DOWN, SSH_X11, SFTP_SESSION, RAWTCPIP</td></tr>
+<tr><td><b>Session recording</b></td><td>Enregistrement vidéo des sessions de cette autorisation</td></tr>
+<tr><td><b>Session invite</b></td><td>Partage de session (lecture seule ou contrôle), apparu avec <b>Bastion 12</b>, utilisable <b>seulement via l'Access Manager</b></td></tr>
+<tr><td><b>Critical targets</b></td><td>Connexions marquées critiques : des administrateurs désignés sont <b>notifiés à chaque connexion</b></td></tr>
+<tr><td>Onglet <b>Approval</b></td><td>Workflow d'approbation (<a href="#ch11">chapitre 11</a>)</td></tr>
+</tbody></table></div>
+
+<!-- ===================================================================== -->
+<h2 id="ch7"><span class="num">7.</span> L'accès côté utilisateur</h2>
+
+<h3 id="ch7-1">7.1 Interface web et fichiers de connexion</h3>
+<p>L'interface utilisateur liste ses autorisations ; elle permet de régler la connexion RDP (taille d'écran, couleurs),
+d'ajouter ou retirer des colonnes, de télécharger <b>WALLIX-PuTTY</b> et un fichier de configuration RDP (menu des
+options avancées en haut à droite).</p>
+<div class="grid c2">
+<div class="card"><h4>RDP</h4>Deux fichiers : <b>accès permanent</b> ou <b>mot de passe à usage unique (OTP)</b>. Utilisable avec <b>n'importe quel client</b> Bureau à distance.</div>
+<div class="card"><h4>SSH</h4><b>SSH web</b> dans le navigateur, ou <b>WALLIX-PuTTY</b> : contrairement au RDP, SSH <b>impose WALLIX-PuTTY</b> pour un client lourd.</div>
+</div>
+
+<h3 id="ch7-2">7.2 Les sélecteurs et l'avertissement d'enregistrement</h3>
+<ul>
+<li>En se connectant directement au proxy (RDP ou SSH), l'utilisateur arrive sur le <b>sélecteur</b> qui liste ses cibles. En SSH : <b>F</b> pour filtrer, puis le <b>numéro</b> de la connexion.</li>
+<li>Quelle que soit la méthode, un <b>avertissement d'enregistrement</b> s'affiche si l'enregistrement est actif. En <b>RDP</b>, l'utilisateur doit l'<b>accepter</b> ; en <b>SSH</b>, il est <b>accepté automatiquement</b> mais reste affiché (<b>RGPD</b>).</li>
+<li>Une connexion interactive permet de <b>revenir au sélecteur</b> ou de <b>quitter</b> sans se reconnecter : décisions en temps réel, changement de tâche.</li>
+<li>Le <b>message d'avertissement</b> (disclaimer) se personnalise dans Configuration › Connection messages, en <b>5 langues</b>.</li>
+</ul>
+
+<h3 id="ch7-3">7.3 Contourner le sélecteur</h3>
+<p>Un utilisateur habitué saisit directement la cible au format attendu (enregistrable dans MobaXterm, mRemoteNG) :</p>
+<div class="tw"><table><thead><tr><th>Protocole</th><th>Format</th></tr></thead><tbody>
+<tr><td>RDP (login)</td><td><code>compte_cible@domaine@serveur:SERVICE:autorisation</code><br>ex. <code>adminlocal1@winserver-local@winserver:RDP:Userlocal-auth</code></td></tr>
+<tr><td>SSH</td><td><code>ssh compte_cible@domaine@serveur:SERVICE:autorisation:compte_primaire@bastion</code></td></tr>
+</tbody></table></div>
+<p>Ordre : <b>compte secondaire</b> @ <b>domaine</b> (local ou global) @ <b>serveur</b> : <b>service</b> : <b>autorisation</b>
+(facultative) — en SSH suivi de <b>: compte primaire @ adresse du Bastion</b>. Un <b>compte global</b> donne accès
+à plusieurs cibles avec les mêmes identifiants, sans compte local par cible.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch8"><span class="num">8.</span> Applications et AppDriver</h2>
+
+<h3 id="ch8-1">8.1 Publier une application</h3>
+<p>Bénéfice : un <b>accès limité à une application</b>, sans session RDP complète, ce qui réduit le risque qu'un
+utilisateur atteigne d'autres parties du système. Une application passe toujours par <b>RDP</b> : <b>on ne peut pas
+accéder à une application en SSH</b>.</p>
+<div class="callout"><div class="t">Prérequis sur le serveur qui héberge l'application</div>
+Activer <b>RDS (Remote Desktop Services)</b> sur le Windows Server ; donner à l'utilisateur qui ouvre la session RDP l'accès à la <b>collection</b>.
+<b>Si la Session Probe est active</b> : publier uniquement <b>cmd.exe</b> en autorisant tous les paramètres de ligne de commande. <b>Sinon</b> : publier l'application elle-même dans la collection.</div>
+<div class="tw"><table><thead><tr><th>Méthode</th><th>Effet sur la connexion à l'application</th></tr></thead><tbody>
+<tr><td>Account</td><td><b>Comptes d'application</b> (domaine local de l'application, créés comme des comptes d'équipement) ou comptes de domaine global</td></tr>
+<tr><td>Account mapping</td><td>L'application réutilise les identifiants <b>primaires</b> de la connexion RDP</td></tr>
+<tr><td>Interactive login</td><td>Saisie manuelle des identifiants au lancement, ou application <b>sans identifiants</b></td></tr>
+</tbody></table></div>
+<ul>
+<li>Étapes avec compte : <b>créer l'application</b> → <b>créer le compte</b> → <b>publier la connexion</b> (groupe de cibles) → vérifier.</li>
+<li>Les paramètres utilisent des <b>variables</b> <code>${USER}</code> et <code>${PASSWORD}</code>, remplacées à la connexion.</li>
+<li>Un compte d'application n'accepte qu'un <b>mot de passe</b> (pas de clé SSH) : seuls les mots de passe peuvent être changés automatiquement.</li>
+</ul>
+
+<h3 id="ch8-2">8.2 AppDriver</h3>
+<p>Outil qui <b>injecte les identifiants dans un navigateur web</b>, uniquement <b>Chromium (Chrome, Edge)</b> pour
+l'instant, inclus par défaut depuis la <b>version 9</b>. Prérequis : RDS et accès à la collection, puis :</p>
+<div class="grid c2">
+<div class="card"><h4>Sans Session Probe</h4>Placer <b>AppDriver.exe</b> et les fichiers de configuration <b>LUA</b> sur le serveur RDS, publier l'exécutable dans la collection, créer l'application sur le Bastion avec le <b>chemin sur le serveur</b>.</div>
+<div class="card"><h4>Avec Session Probe</h4>Créer l'application avec le chemin <b>« Bastion AppDriver »</b> et ajouter les paramètres. Ne pas oublier la <b>méthode de connexion</b>.</div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch9"><span class="num">9.</span> Configuration avancée</h2>
+
+<h3 id="ch9-1">9.1 Politiques de connexion</h3>
+<p>Elles règlent les paramètres d'un service : <b>RDP, SSH, TELNET, VNC, RLOGIN</b> (et RAWTCPIP). Les politiques
+par défaut peuvent être modifiées mais <b>pas supprimées</b> (modification <b>déconseillée</b>) ; on en
+<b>crée</b> ou on <b>duplique</b> (recommandé). Une politique s'applique au <b>service d'un équipement</b>.
+Principe : <b>moindre privilège</b>.</p>
+
+<h3 id="ch9-2">9.2 Session Probe</h3>
+<div class="callout def"><div class="t">À retenir</div>
+<ul>
+<li>Uniquement dans les politiques <b>RDP</b>.</li>
+<li><b>Pas un agent, une sonde</b> : <b>SesProbe.exe</b> est copié, au démarrage de la session RDP, depuis un <b>disque temporaire monté par le Bastion</b> vers le dossier <code>Temp</code> du compte cible (<code>C:\Users\compte\AppData\Local\Temp</code>).</li>
+<li>Tourne avec les <b>droits du compte cible</b> ; « orchestrateur » du moindre privilège.</li>
+<li>Collecte de riches <b>métadonnées</b> de session, lance les applications distantes, peut <b>bloquer</b> des applications ou des connexions de rebond TCP.</li>
+</ul></div>
+<div class="tw"><table><thead><tr><th>Comportement par défaut</th><th>Ce qui se passe</th></tr></thead><tbody>
+<tr><td>1. La sonde <b>ne démarre pas</b></td><td>Le Bastion <b>déconnecte</b> la session</td></tr>
+<tr><td>2. Fin de session</td><td>La session Windows reste <b>ouverte (déconnectée)</b> sur le serveur : peut gêner les applications web et la sonde ; le paramètre permet de bien fermer avant d'en ouvrir une nouvelle</td></tr>
+<tr><td>3. Plus de <b>keepalive</b></td><td>La session est <b>gelée</b> (option 2, recommandée) ; option 0 = ignorer et continuer (exploitable par un attaquant qui ferait planter la sonde), option 1 = déconnecter (perte du travail non enregistré)</td></tr>
+</tbody></table></div>
+<div class="grid c2">
+<div class="card"><h4>Règles de connexions sortantes</h4>Accepter, bloquer ou signaler toute connexion sortante depuis la session.<br>
+<code>$deny|$allow|$notify:IP|réseau/masque:port|plage</code><br>
+Ex. <code>$notify:10.98.14.4:3389,$allow:10.98.14.4:3389,$deny:0.0.0.0/0:3389,$deny:0.0.0.0/0:22</code> : on signale et autorise le RDP vers une seule machine, on interdit tout autre rebond RDP ou SSH.</div>
+<div class="card"><h4>Règles de surveillance des processus</h4>Bloquer ou signaler un processus indésirable.<br>
+<code>$deny|$notify:nom_du_processus</code> ; <code>$deny:@</code> utilise le caractère générique « @ ».</div>
+</div>
+
+<h3 id="ch9-3">9.3 Authentification externe (LDAP / AD)</h3>
+<p>But : que les utilisateurs du domaine se connectent au Bastion <b>sans maintenir deux bases d'utilisateurs</b>.</p>
+<div class="steps" id="anim-ldap">
+<div class="step"><b>1. Ajouter une source d'authentification externe</b> <span class="who">LDAP ou AD</span><br>Paramètres réseau (adresse, port, SSL) — <b>une seule source</b>, pas un répartiteur de charge — puis authentification et <b>attributs utilisateur</b>.</div>
+<div class="step"><b>2a. Utilisateur local à authentification LDAP/AD</b><br>Même <b>login</b> que dans l'annuaire.</div>
+<div class="step"><b>2b. Ou domaine LDAP/AD + mapping</b><br>Associer des <b>groupes de l'annuaire</b> à des <b>groupes du Bastion</b> (onglet Mappings) : les utilisateurs deviennent « mappés ».</div>
+<div class="step"><b>3. Connexion</b><br>Utilisateur local à authentification AD : son login ; utilisateur de domaine : <code>login@domaine</code>, ou son seul login si le domaine est désigné <b>domaine par défaut</b>.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-ldap')">▶ Lancer l'animation</button>
+
+<h3 id="ch9-4">9.4 Import en masse et découverte</h3>
+<ul>
+<li><b>Import en masse</b> des utilisateurs LDAP/AD, ou <b>import CSV</b>.</li>
+<li><b>Discovery</b> en trois temps : <b>Define → Discover → Onboard</b>. Deux types : <b>réseau</b> (scans RDP ou SSH sur un port) et <b>Active Directory</b> (rattaché à une authentification externe, sur un attribut, ex. <code>objectClass=Computer</code>). Les deux peuvent être <b>planifiés</b>.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch10"><span class="num">10.</span> Password Manager</h2>
+
+<h3 id="ch10-1">10.1 Le principe</h3>
+<p>Pour chaque domaine (local ou global), trois réglages :</p>
+<div class="grid c3">
+<div class="card"><h4>Checkout policy</h4>Qui peut <b>voir</b> le mot de passe, avec ou sans <b>verrou</b> (un seul à la fois).</div>
+<div class="card"><h4>Password change policy</h4>La <b>complexité</b> du mot de passe et, éventuellement, la <b>période de changement</b>.</div>
+<div class="card"><h4>Password plugin</h4>Indique au Bastion <b>comment</b> changer le mot de passe sur la cible.</div>
+</div>
+<p>C'est pourquoi un équipement peut avoir <b>plusieurs domaines locaux</b> : chacun porte ses propres politiques et son plugin.</p>
+
+<h3 id="ch10-2">10.2 Consultation (checkout)</h3>
+<div class="steps" id="anim-checkout">
+<div class="step"><b>1. Checkout policy</b> <span class="who">Targets › Checkout policies</span><br>Avec ou sans verrou.</div>
+<div class="step"><b>2. L'appliquer au compte</b> <span class="who">compte secondaire</span><br>Champ « Checkout policy » du compte local ou global.</div>
+<div class="step"><b>3. Ajouter le compte au groupe de cibles</b> <span class="who">Password management targets</span></div>
+<div class="step"><b>4. Autoriser</b> <span class="who">autorisation</span><br>Mode <b>Secrets</b> ou <b>Sessions and secrets</b>.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-checkout')">▶ Lancer l'animation</button>
+<p>Sans verrou, plusieurs utilisateurs peuvent consulter le mot de passe en même temps ; avec verrou, l'utilisateur
+fait <b>check out</b>, consulte, puis <b>check in</b> (ou attend la fin de la durée) et le compte est bloqué pour les autres pendant ce temps.</p>
+
+<h3 id="ch10-3">10.3 Rotation</h3>
+<p>Bénéfice : des identifiants <b>non statiques</b>, donc moins de risque de réutilisation non autorisée ou
+d'identifiants périmés qui traînent. Configuration :</p>
+<ol>
+<li>une <b>password change policy</b>, avec ou sans période ;</li>
+<li>sur le <b>domaine</b> local ou global : activer le changement, choisir la politique et le <b>plugin</b> ;</li>
+<li>sur le <b>compte</b> : activer le changement automatique.</li>
+</ol>
+<div class="tw"><table><thead><tr><th>Champ de la password change policy</th><th>Contenu</th></tr></thead><tbody>
+<tr><td>Change periodicity</td><td>Syntaxe <b>cron</b> (vide = pas de changement périodique)</td></tr>
+<tr><td>Policy type</td><td><b>Password</b>, <b>SSH key</b>, ou les deux</td></tr>
+<tr><td>Password generation</td><td>Longueur, caractères spéciaux, chiffres, majuscules, minuscules (interdits ou nombre minimum ; au moins un type autorisé), caractères interdits</td></tr>
+<tr><td>SSH key generation</td><td>Type (ex. RSA) et taille (ex. 4096)</td></tr>
+</tbody></table></div>
+<p>Plugins fournis : Check Point Gaia, Cisco, Cisco Nexus, Citrix ADC, Dell iDRAC, F5 BIG-IP, Fortinet FortiGate,
+HP iLO, IBM 3270, IBM AIX, Juniper SRX, LDAP, MySQL, Oracle, Palo Alto PAN-OS, Ultra VNC, Unix, VMware ESX,
+Windows, WindowsService. Certains ont des <b>prérequis sur la cible</b>. Le <b>domaine</b> relie le plugin à ses
+cibles et dit au Bastion quels comptes sont gérés par la politique.</p>
+
+<div class="grid c2">
+<div class="card"><h4>Plugins Windows : 2 étapes</h4>1. Se connecter <b>en tant que l'utilisateur</b> et changer le mot de passe.<br>2. En cas d'échec, se connecter en <b>administrateur</b> et changer le mot de passe du compte : c'est la <b>réconciliation</b>.</div>
+<div class="card"><h4>Plugins Unix : 4 étapes</h4>1. En tant que l'utilisateur.<br>2. En administrateur.<br>3. Si l'administrateur n'est pas root : de nouveau en administrateur avec <b>sudo</b>.<br>4. En administrateur puis <b>su -</b> vers root : d'où l'importance de <b>configurer le mot de passe root</b>.</div>
+</div>
+<p>Côté administrateur : changer les mots de passe de <b>tous les comptes d'un domaine local</b>, d'<b>un compte</b>,
+ou saisir un mot de passe <b>manuellement</b>.</p>
+
+<h3 id="ch10-4">10.4 Changement au check-in</h3>
+<div class="steps" id="anim-checkin">
+<div class="step"><b>1. Check out</b> <span class="who">politique avec verrou</span><br>L'utilisateur consulte Password1 ; le compte est verrouillé pour les autres.</div>
+<div class="step"><b>2. Utilisation</b><br>Il se connecte à la cible (HTTPS, RDP ou SSH) avec ce mot de passe.</div>
+<div class="step"><b>3. Check in</b><br>Il rend le compte.</div>
+<div class="step"><b>4. Rotation</b> <span class="who">plugin</span><br>Le Bastion change le mot de passe sur la cible : Password2. Le mot de passe vu n'est plus valable.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-checkin')">▶ Lancer l'animation</button>
+
+<h3 id="ch10-5">10.5 Break glass</h3>
+<p>En cas de panne du Bastion, mécanisme pour <b>récupérer les mots de passe stockés dans le Bastion sur un autre
+système</b> : il garantit la <b>haute disponibilité</b> des accès.</p>
+<div class="phase-band">
+<div class="p1"><b>À chaque rotation</b>Le nouveau mot de passe est envoyé : sauvegarde « incrémentale ».</div>
+<div class="p2"><b>Tous les jours à 2 h 34</b> (défaut)Tous les mots de passe sont envoyés : sauvegarde « complète ».</div>
+</div>
+<div class="tw"><table><thead><tr><th></th><th>Méthode classique</th><th>Méthode alternative</th></tr></thead><tbody>
+<tr><td>Stockage</td><td><b>E-mail</b></td><td><b>Stockage distant</b></td></tr>
+<tr><td>Destinataires</td><td>Utilisateurs dont le profil a le droit <b>Credential recovery</b> (par défaut <b>product_administrator</b> et <b>operation_administrator</b>)</td><td>Administrateurs habilités qui détiennent la clé</td></tr>
+<tr><td>Chiffrement</td><td><b>GPG</b> : e-mail envoyé seulement si une <b>clé publique GPG</b> est configurée pour l'utilisateur, sinon un e-mail signale qu'elle manque</td><td>Fichiers chiffrés avec <b>une seule paire de clés GPG</b>, partagée aux administrateurs ; exporter les fichiers</td></tr>
+<tr><td>Contrainte</td><td>Comptes <b>locaux</b> uniquement : pas de clé publique sur un compte mappé</td><td>Pas besoin de plusieurs paires de clés</td></tr>
+</tbody></table></div>
+<ol>
+<li><b>Générer</b> la paire de clés (GnuPG, Gpg4win avec Kleopatra sous Windows, ou les commandes intégrées au Bastion) : nom, e-mail, export de la clé privée et de la clé publique.</li>
+<li><b>Déposer la clé publique</b> : par l'administrateur (édition de l'utilisateur › GPG key) ou par l'utilisateur lui-même (<b>My preferences › GPG key</b>).</li>
+<li>Vérifier que le profil a <b>Execute</b> sur <b>Credential recovery</b>.</li>
+</ol>
+<p>Notifications envoyées : <b>1.</b> clé GPG absente ; <b>2.</b> mot de passe d'un compte cible changé ; <b>3.</b> identifiants de tous les comptes cibles, chaque jour à 2 h 34.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch11"><span class="num">11.</span> Workflow d'approbation</h2>
+
+<h3 id="ch11-1">11.1 Rôle</h3>
+<div class="grid c3">
+<div class="card"><h4>Contrôle d'accès</h4>Approbation <b>explicite</b> avant d'accéder à une session ou à un identifiant.</div>
+<div class="card"><h4>Réduction du risque</h4>Un <b>point de contrôle manuel</b> contre l'accès non autorisé ou accidentel.</div>
+<div class="card"><h4>Conformité et traçabilité</h4>Toutes les demandes et décisions sont <b>journalisées</b>.</div>
+</div>
+
+<h3 id="ch11-2">11.2 Pour le Session Manager</h3>
+<p>Configuration : un <b>utilisateur approbateur</b> (profil approver), un <b>groupe d'approbateurs</b>, puis
+l'approbation sur l'<b>autorisation</b> en 7 étapes : ouvrir l'autorisation, activer le workflow, régler le
+comportement <b>pendant</b> la time frame, puis <b>hors</b> de la time frame, choisir les groupes d'approbateurs,
+les paramètres facultatifs, le <b>délai d'expiration</b> de l'approbation.</p>
+<div class="tw"><table><thead><tr><th>Moment</th><th>Choix possibles</th></tr></thead><tbody>
+<tr><td>Pendant la time frame autorisée</td><td>No approval required · Automatic approval · Approval with quorum (nombre d'approbations)</td></tr>
+<tr><td>Hors de la time frame</td><td>Access blocked · Automatic approval · Approval with quorum</td></tr>
+</tbody></table></div>
+<div class="tw"><table><thead><tr><th>Modèle</th><th>Déroulé</th></tr></thead><tbody>
+<tr><td>1 approbateur</td><td>Demande d'une durée (ex. 1 h = intervalle d'approbation) → acceptation pour une durée éventuellement <b>réduite</b> (ex. 30 min = intervalle d'accès). Demande <b>fermée</b> si ni acceptée ni refusée à temps.</td></tr>
+<tr><td>Plusieurs approbateurs</td><td>Une <b>première validation</b> fixe une durée, la <b>validation finale</b> l'accès effectif (ex. 15 min) : la durée ne peut que se réduire.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Utilisateur</b> : demande depuis le web, le proxy RDP ou le proxy SSH (heure de début, durée, numéro de ticket, commentaire). Si la configuration le permet <b>hors time frame</b>, il peut <b>planifier</b> une intervention (week-end, heures creuses).</li>
+<li><b>Approbateur</b> : reçoit des notifications, examine, <b>modifie</b> (durée, commentaire obligatoire), approuve ou refuse ; il peut <b>annuler une session approuvée</b> : l'utilisateur est <b>déconnecté automatiquement</b>.</li>
+<li><b>E-mails</b> de demande et de décision envoyés à l'utilisateur et aux approbateurs <b>si un serveur SMTP</b> est configuré.</li>
+</ul>
+
+<h3 id="ch11-3">11.3 Pour le Password Manager</h3>
+<p>Même configuration (approbateur, groupe, autorisation). L'utilisateur demande à faire un <b>check out</b> ; une fois
+accepté : check out, consultation, check in. Les mots de passe ne se consultent <b>que par l'interface web</b> (HTTPS).</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch12"><span class="num">12.</span> Audit</h2>
+
+<h3 id="ch12-1">12.1 Sessions en cours</h3>
+<div class="grid c3">
+<div class="card"><h4>Four eyes</h4>L'auditeur <b>regarde</b> la session en direct ; l'utilisateur voit un bandeau « session auditée ».</div>
+<div class="card"><h4>Four hands</h4>L'auditeur <b>prend la main</b> à côté de l'utilisateur (session partagée, invitation à accepter).</div>
+<div class="card"><h4>Fermer</h4>L'auditeur <b>coupe</b> une connexion en cours (« session killed by admin »).</div>
+</div>
+
+<h3 id="ch12-2">12.2 Historiques</h3>
+<div class="tw"><table><thead><tr><th>Écran</th><th>Contenu</th></tr></thead><tbody>
+<tr><td><b>Session history</b></td><td>Statut : terminée normalement, <b>tuée par un admin</b>, <b>interrompue par le Bastion</b>, auditée. <b>RDP</b> : vidéo découpée en parties, <b>métadonnées</b> à visualiser ou télécharger. <b>SSH</b> : enregistrement au format <b>ttyrec</b> (lu avec <b>ttyplay</b>) ou <b>texte</b>. Sessions <b>RAWTCPIP</b> aussi.</td></tr>
+<tr><td><b>Account history</b></td><td>Comment les <b>comptes secondaires</b> sont utilisés</td></tr>
+<tr><td><b>Approval history</b></td><td>Les approbations accordées</td></tr>
+<tr><td><b>Authentication history</b></td><td>Comportement des comptes <b>primaires</b> à l'authentification (export CSV)</td></tr>
+<tr><td><b>Connection statistics</b></td><td>Graphiques ; filtre <b>Unused resources</b> : utilisateurs ou cibles inutilisés sur une période (comptes à supprimer)</td></tr>
+</tbody></table></div>
+
+<h3 id="ch12-3">12.3 Enregistrements : chiffrement, stockage, rétention</h3>
+<ul>
+<li><b>Recording options</b> (Session management) : <b>pas de chiffrement ni de somme de contrôle</b> · <b>pas de chiffrement, avec somme de contrôle</b> (<b>par défaut</b>) · <b>chiffrement activé</b>.</li>
+<li>Algorithme : <b>AES-256-CBC</b> ; signature par empreinte <b>HMAC-SHA-256</b>, <b>vérifiée à la lecture</b>. Un enregistrement chiffré n'est lisible que par <b>le Bastion qui l'a produit</b>.</li>
+<li><b>Stockage distant</b> (System › Remote storage) : ex. <b>SMB/CIFS</b> (version, serveur, port 445, répertoire, compte).</li>
+<li><b>Rétention par défaut</b> : suppression des enregistrements de plus de <b>36 mois</b> ; suppression des enregistrements locaux quand l'espace libre passe sous <b>10 %</b> (en commençant par ceux de plus de <b>15 jours</b>) ; clé d'archive « passphrase ».</li>
+</ul>
+
+<h3 id="ch12-4">12.4 Export et import en ligne de commande</h3>
+<div class="tw"><table><thead><tr><th>Option de <code>WABSessionLogExport</code></th><th>Effet</th></tr></thead><tbody>
+<tr><td><code>-p</code></td><td>Ne <b>pas supprimer</b> les sessions (sans -p, l'export purge)</td></tr>
+<tr><td><code>-a</code></td><td>Ne pas créer de fichier d'archive</td></tr>
+<tr><td><code>-s DATE</code> / <code>-e DATE</code></td><td>Sessions commencées <b>après</b> / <b>avant</b> la date (AAAA-MM-JJ)</td></tr>
+<tr><td><code>--sessions</code>, <code>--protocol</code>, <code>--target</code>, <code>--target-group</code>, <code>--user</code>, <code>--user-group</code></td><td>Filtres (protocoles RDP, SSH…)</td></tr>
+<tr><td><code>--passphrase</code></td><td>Phrase de chiffrement de l'archive</td></tr>
+</tbody></table></div>
+<p><code>WABSessionLogImport -f fichier</code> réimporte une archive (utile après un retour arrière sur appliance physique).</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch13"><span class="num">13.</span> Access Manager</h2>
+
+<h3 id="ch13-1">13.1 Rôle et architecture</h3>
+<p>Solution d'<b>accès distant sécurisé</b> pour contrôler, surveiller et protéger les connexions externes aux systèmes
+critiques : accès <b>web, sans VPN</b>, par un portail avec <b>MFA</b>, <b>sans exposer les identifiants</b>, dans
+l'esprit <b>Zero Trust</b>. L'<b>isolation des sessions</b> garantit que l'externe n'atteint jamais directement
+l'infrastructure interne.</p>
+<div class="viz"><div class="t">Flux de l'Access Manager</div>
+<svg viewBox="0 0 900 210" role="img" aria-label="Utilisateur externe, Access Manager en DMZ, Bastion, cibles">
+<g class="vz-step"><rect class="vz-box" x="10" y="70" width="150" height="70" rx="8"/><text class="vz-lbl" x="85" y="100" text-anchor="middle">Utilisateur</text><text class="vz-sub" x="85" y="118" text-anchor="middle">organisation 1, 2, 3</text></g>
+<g class="vz-step"><line class="vz-wire" x1="160" y1="105" x2="240" y2="105"/><text class="vz-sub" x="200" y="95" text-anchor="middle">HTTPS</text></g>
+<g class="vz-step"><rect class="vz-dec" x="240" y="60" width="170" height="90" rx="8"/><text class="vz-lbl" x="325" y="92" text-anchor="middle">Access Manager</text><text class="vz-sub" x="325" y="110" text-anchor="middle">DMZ, derrière pare-feu</text><text class="vz-sub" x="325" y="126" text-anchor="middle">auth. LDAP/S, MFA</text></g>
+<g class="vz-step"><line class="vz-wire" x1="410" y1="90" x2="520" y2="90"/><line class="vz-wire" x1="410" y1="120" x2="520" y2="120"/><text class="vz-sub" x="465" y="82" text-anchor="middle">HTTPS / API</text><text class="vz-sub" x="465" y="140" text-anchor="middle">RDP / SSH</text></g>
+<g class="vz-step"><rect class="vz-filt" x="520" y="60" width="150" height="90" rx="8"/><text class="vz-lbl vz-t-filt" x="595" y="100" text-anchor="middle">Bastion</text><text class="vz-sub" x="595" y="118" text-anchor="middle">autorisations</text></g>
+<g class="vz-step"><line class="vz-wire" x1="670" y1="105" x2="740" y2="105"/><text class="vz-sub" x="705" y="95" text-anchor="middle">RDP, SSH, VNC…</text><rect class="vz-ok" x="740" y="70" width="150" height="70" rx="8"/><text class="vz-lbl vz-t-ok" x="815" y="110" text-anchor="middle">Cibles</text></g>
+</svg></div>
+<p>L'Access Manager parle au Bastion en <b>HTTPS / API</b> (administration, liste des autorisations) et fait passer
+les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles. Il sert <b>plusieurs organisations</b>.</p>
+
+<h3 id="ch13-2">13.2 Configuration principale</h3>
+<ul>
+<li>L'Access Manager <b>ne fonctionne pas seul</b> : il doit être relié à un Bastion. On <b>génère une clé d'API</b> sur le Bastion (Configuration › API keys), puis on ajoute le Bastion dans l'AM : <b>nom</b>, <b>adresse IP ou FQDN</b>, <b>clé d'API</b>, <b>fuseau horaire des approbations</b>.</li>
+<li><b>Utilisateurs locaux</b> : création et édition des utilisateurs primaires dans l'AM.</li>
+<li><b>Autorisations</b> : dossiers (créer, modifier, supprimer), tri, <b>synchronisation</b> ; l'environnement de chaque utilisateur est <b>indépendant</b>.</li>
+</ul>
+<div class="grid c3">
+<div class="card"><h4>RDP</h4>Se connecter, copier du texte <b>vers</b> et <b>depuis</b> la session, <b>envoyer</b> un fichier, <b>récupérer</b> un fichier. Applications : icône de roue dentée, mêmes outils (elles reposent sur RDP).</div>
+<div class="card"><h4>SSH</h4>Shell SSH, session <b>SFTP</b>, envoi/téléchargement en <b>SCP</b>, <b>commande distante</b> ; ces actions s'activent ou se désactivent.</div>
+<div class="card"><h4>Mots de passe</h4>Authorizations › Passwords, icône de <b>cadenas</b> : login et mot de passe du compte secondaire.</div>
+</div>
+
+<h3 id="ch13-3">13.3 Configuration avancée</h3>
+<ul>
+<li><b>Personnalisation</b> : <b>politique de mot de passe local par organisation</b> (Configuration › Password policies, ex. selon la loi locale) ; <b>thème</b> et couleurs à l'image de l'entreprise.</li>
+<li><b>Audit</b> : les vidéos enregistrées par le Bastion se relisent aussi depuis l'AM, qui les garde <b>3 jours</b> en local (supprimées si non consultées, toujours disponibles sur le Bastion ou le stockage distant).
+  <ul>
+  <li><b>Auditeur générique</b> : un utilisateur au profil <b>auditor</b> créé sur le Bastion ; dans l'AM (paramètres du Bastion), activer <b>« Allow Session Search »</b>, une date de début et ses identifiants.</li>
+  <li><b>Auditeur spécifique</b> : compte d'auditeur créé dans l'AM, qui n'existe pas forcément sur le Bastion.</li>
+  <li>À la connexion, un auditeur <b>ne voit aucune donnée de session par défaut</b> : il doit chercher. RDP : métadonnées ; SSH : <b>transcription complète</b>.</li>
+  <li>L'<b>Audit log</b> de l'AM trace l'usage de l'<b>AM lui-même</b> (toutes organisations), <b>pas</b> les sessions du Bastion.</li>
+  </ul></li>
+<li><b>Paramètres</b> : <b>Application</b> (comportement), <b>certificat serveur</b> (certificat auto-généré par défaut, à remplacer par celui de l'entreprise), <b>journaux</b> (niveau par défaut <b>INFO</b> ; <b>DEBUG</b> seulement sur des composants précis, à la demande du support), <b>base de données</b> (sauvegarde, restauration).</li>
+<li><b>Sauvegarde CLI</b> : en root, <code>wabam-backup</code> puis un mot de passe ; restauration : <code>wabam-restore</code> avec le fichier et le mot de passe.</li>
+<li><b>Mise à jour</b> : télécharger l'ISO, la déposer, la monter dans <code>/mnt</code> (<code>mount -o loop</code>), lancer <code>access-manager-upgrade.sh</code>, redémarrer.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch14"><span class="num">14.</span> Le support WALLIX</h2>
+<ul>
+<li><b>Trois missions</b> : assistance experte sur les produits, aide à la mise en œuvre (missions personnalisées), formation des administrateurs aux bonnes pratiques.</li>
+<li><b>Avant d'ouvrir un cas</b> : consulter la <b>documentation</b> (doc.wallix.com, authentification au portail) et la <b>base de connaissances</b> (ex. message « TLS certificate is missing » en RDP) ; garder son <b>numéro de contrat</b> à portée.</li>
+<li><b>Ticket non conforme</b> : pas d'explication, pas de fichier, capture ni syslog. <b>Conforme</b> : problème clair dans l'objet, toutes les informations, fichiers de debug et capture joints.</li>
+<li><b>7 bonnes pratiques</b> : coordonnées · objet concis et informatif · contexte · détails et messages ou codes d'erreur · ce qui a déjà été tenté · pièces jointes (debug) · plateforme et <b>version</b>.</li>
+<li>Fichiers : en général le <b>syslog</b> suffit, le support peut demander les <b>logs de debug</b> ; joindre aussi les fichiers <b>wabcheck</b>.</li>
+<li>Formulaire : organisation (le bon contrat), produit et version, <b>impact</b> (si personne ne peut travailler, le support rappelle), objet, description, pièces jointes. Urgence : on peut <b>appeler</b>.</li>
+<li>Suivi : l'ingénieur passe le cas « In Progress » et répond par une <b>demande</b> d'informations ou de tests, une <b>suggestion</b>, un <b>appel</b>, ou une <b>information</b> (où trouver la réponse).</li>
+<li>Délai de réponse : <b>Bronze 1 jour</b>, <b>Gold 2 heures</b>.</li>
+<li>Nouvelle fonctionnalité : ouverture d'une <b>MPL</b> pour la gestion produit (réponse en plusieurs mois), numéro communiqué, ticket fermé.</li>
+<li>Clôture par l'ingénieur ou par le client ; retour d'avis ; un cas fermé se <b>rouvre</b> (statut « Re-Open », ou automatiquement par un nouveau commentaire).</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch15"><span class="num">15.</span> Les labs : l'ordre des opérations</h2>
+<div class="grid c2">
+<div class="card"><h4>Lab 1 — connexions RDP et SSH</h4>
+1. Utilisateur local (profil user, authentification local_password).<br>
+2. Groupe d'utilisateurs contenant cet utilisateur.<br>
+3. Deux équipements (Windows en RDP, Linux en SSH) avec leur <b>service</b>, et leurs comptes locaux (domaines <code>winserver-local</code>, <code>linuxserver-local</code>).<br>
+4. Domaine global (Real name <code>wallix.lab</code>) et un compte global.<br>
+5. Groupe de cibles : Account (comptes locaux, compte global vers le DC), Account mapping et Interactive login sur le Linux.<br>
+6. Autorisation groupe → groupe, protocoles, <b>enregistrement</b> et <b>cibles critiques</b> cochés.<br>
+7. Tester en GUI, client RDP, WALLIX-PuTTY, avec plusieurs comptes.</div>
+<div class="card"><h4>Lab 2 — consultation des mots de passe</h4>
+1. Deux checkout policies : sans verrou, et avec verrou (1 h, extension 15 min, maximum 2 h).<br>
+2. Les appliquer : la première au compte global, la seconde au compte Linux.<br>
+3. Ajouter les comptes au groupe de cibles dans <b>Password management targets</b>.<br>
+4. Vérifier le mode <b>Sessions and secrets</b> de l'autorisation.<br>
+5. Tester le checkout avec l'utilisateur.</div>
+</div>
+<p class="muted">En pratique, les utilisateurs viennent le plus souvent d'un <b>annuaire</b>, et un utilisateur a <b>de nombreuses autorisations</b>.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch16"><span class="num">16.</span> Mises en situation</h2>
+
+<details class="case"><summary>Cas 1 — Un prestataire doit intervenir sur un serveur sans connaître le mot de passe<span class="sit">Quelle méthode de connexion choisir ?</span></summary><div>
+<b>Account</b> : le compte secondaire est stocké dans le Bastion, qui l'injecte à la connexion. Le prestataire ne voit jamais le mot de passe. Ajouter l'enregistrement de session, et l'approbation si la cible est sensible. Account mapping supposerait que le compte du prestataire existe sur la cible ; interactive login, qu'il connaisse les identifiants.</div></details>
+
+<details class="case"><summary>Cas 2 — 300 serveurs Linux partagent le même compte local « exploit »<span class="sit">Comment le déclarer sans 300 comptes ?</span></summary><div>
+Un <b>domaine global</b> et un <b>compte global</b> « exploit », publiés vers les équipements dans le groupe de cibles (méthode Account, « a device and global accounts »). Un domaine local imposerait un compte par équipement.</div></details>
+
+<details class="case"><summary>Cas 3 — Les administrateurs veulent se connecter aux serveurs Windows avec leur compte AD<span class="sit">Quoi configurer ?</span></summary><div>
+Authentification externe AD sur le Bastion (une source, pas un répartiteur), domaine AD et <b>mapping</b> des groupes AD vers les groupes du Bastion ; méthode <b>Account mapping</b> sur les cibles : l'administrateur réutilise les identifiants avec lesquels il s'est connecté au Bastion.</div></details>
+
+<details class="case"><summary>Cas 4 — Le Bastion redémarre la nuit et les services ne repartent pas<span class="sit">Cause probable ?</span></summary><div>
+Une <b>passphrase</b> a été définie : il faut la saisir à chaque redémarrage pour déverrouiller la base. Elle ne peut pas être retirée ; si elle est perdue, rien ne permet de la récupérer : réinstallation.</div></details>
+
+<details class="case"><summary>Cas 5 — Une session RDP se fige pendant l'intervention<span class="sit">Quel mécanisme est en cause ?</span></summary><div>
+La <b>Session Probe</b> ne répond plus au <b>keepalive</b> : par défaut (option recommandée), le Bastion <b>gèle</b> la session jusqu'au retour de la sonde. Désactiver cette protection (ignorer) permettrait à un attaquant de contourner la surveillance en faisant planter la sonde.</div></details>
+
+<details class="case"><summary>Cas 6 — Empêcher un utilisateur RDP de rebondir en RDP ou SSH vers d'autres machines<span class="sit">Quelle règle ?</span></summary><div>
+Des <b>règles de connexions sortantes</b> de la Session Probe : <code>$allow</code> (et <code>$notify</code>) vers la seule machine permise, puis <code>$deny:0.0.0.0/0:3389</code> et <code>$deny:0.0.0.0/0:22</code>.</div></details>
+
+<details class="case"><summary>Cas 7 — Un mot de passe consulté par un administrateur ne doit plus être valable ensuite<span class="sit">Comment ?</span></summary><div>
+Checkout policy <b>avec verrou</b> et <b>changement au check-in</b> : à la restitution, le plugin change le mot de passe sur la cible. Il faut un domaine avec password change policy et plugin, et le changement automatique activé sur le compte.</div></details>
+
+<details class="case"><summary>Cas 8 — Le plugin Unix échoue à changer le mot de passe d'un compte<span class="sit">Que vérifier ?</span></summary><div>
+Les 4 étapes : en tant que l'utilisateur, en administrateur, en administrateur avec <b>sudo</b>, puis <b>su -</b> vers root. Si l'administrateur n'a pas sudo, il faut que le <b>mot de passe root</b> soit configuré.</div></details>
+
+<details class="case"><summary>Cas 9 — Le Bastion est en panne et il faut d'urgence le mot de passe d'un routeur<span class="sit">Quel mécanisme ?</span></summary><div>
+Le <b>break glass</b> : les mots de passe ont été envoyés, chiffrés en GPG, à chaque rotation et chaque jour à 2 h 34, par e-mail aux comptes locaux ayant Credential recovery et une clé GPG, ou dans un stockage distant.</div></details>
+
+<details class="case"><summary>Cas 10 — Un approbateur veut accorder 30 minutes au lieu de l'heure demandée, puis arrêter l'intervention<span class="sit">Est-ce possible ?</span></summary><div>
+Oui : l'approbateur <b>modifie la durée</b> (avec un commentaire) avant d'approuver, et peut <b>annuler</b> une session approuvée : l'utilisateur est alors déconnecté.</div></details>
+
+<details class="case"><summary>Cas 11 — Montée de version d'un Bastion physique qui tourne mal<span class="sit">Comment revenir en arrière ?</span></summary><div>
+Sauvegarder configuration et enregistrements (<code>WABSessionLogExport</code>), réinstaller l'ancienne version par ISO, restaurer la configuration, renvoyer l'archive en SCP, l'importer avec <code>WABSessionLogImport</code>. Sur virtuel ou cloud, il suffit de restaurer le snapshot.</div></details>
+
+<details class="case"><summary>Cas 12 — Un auditeur se connecte à l'Access Manager et ne voit aucune session<span class="sit">Normal ?</span></summary><div>
+Oui : par défaut aucune donnée de session n'est affichée, il faut lancer une <b>recherche</b> ; la recherche exige un auditeur générique sur le Bastion et « Allow Session Search » dans les paramètres du Bastion côté AM. L'Audit log de l'AM, lui, ne trace que l'usage de l'AM.</div></details>
+
+<!-- ===================================================================== -->
+<h2 id="qcm-sec"><span class="num">17.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
+<p><b>Une seule bonne réponse par question</b>, ordre tiré au hasard, correction expliquée.</p>
+<div id="qcm"></div>
+
+  </main>
+</div>
+
+<button id="top" title="Haut de page">↑</button>
+<script src="qcm.js?v=2"></script>
+<script src="../assets/app.js?v=35"></script>
+<script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'cyb5002');</script>
+</body>
+</html>
