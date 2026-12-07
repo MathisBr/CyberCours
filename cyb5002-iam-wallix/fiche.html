@@ -163,6 +163,12 @@ Compte admin perdu ? En CLI, avec les droits wabsuper : <code>WABRestoreDefaultA
 <p>Elle <b>chiffre la clé de déchiffrement de la base de données</b> : confidentialité renforcée, mais un
 administrateur doit la <b>saisir après chaque redémarrage</b> pour débloquer la base et lancer les services.
 Son usage n'est <b>pas obligatoire</b>.</p>
+<p>Écran Configuration › Encryption › General, au premier déploiement : choisir le niveau de protection de la clé de chiffrement.</p>
+<div class="grid c2">
+<div class="card"><h4>Custom passphrase (recommandé)</h4>La clé est protégée par <b>votre</b> passphrase. Après un redémarrage, le Bastion est <b>inutilisable tant qu'elle n'est pas saisie</b>. À conserver en lieu sûr : la perdre, c'est perdre toutes les données, <b>y compris sur le stockage distant</b> (impossibles à déchiffrer).</div>
+<div class="card"><h4>Default passphrase</h4>Case « No, I do not want a custom passphrase protection » : la clé est protégée par une <b>passphrase par défaut, faible</b> ; après un redémarrage, le Bastion est utilisable immédiatement.</div>
+</div>
+<p>Conseil affiché : <b>faire une sauvegarde juste après avoir configuré le chiffrement</b>, pour que la clé de chiffrement soit stockée. La validation d'une passphrase ouvre une fenêtre d'avertissement (Yes / No).</p>
 <div class="tw"><table><thead><tr><th>Situation</th><th>Règle</th></tr></thead><tbody>
 <tr><td>Passphrase choisie à l'installation</td><td>Impossible de la <b>retirer</b> ; <b>modifiable à tout moment</b> (menu de chiffrement : ancienne puis nouvelle)</td></tr>
 <tr><td>Pas de passphrase à l'installation</td><td>Impossible d'en <b>ajouter une plus tard</b> : choix définitif</td></tr>
@@ -204,7 +210,11 @@ la date d'expiration et les compteurs : <b>utilisateurs simultanés</b>, <b>conn
 <h3 id="ch4-1">4.1 État et journaux</h3>
 <p>Menu <b>System › Status</b> : journaux <b>apache, sql, kernel, auth, wabaudit, syslog, debug, wabwatchdog, messages</b>.
 Le menu <b>Syslog</b> montre les journaux système et ceux de <b>tous les services</b> du Bastion (en CLI :
-<code>/var/log/syslog</code>).</p>
+<code>/var/log/syslog</code>) : zone « Most recent events » et bouton <b>Download syslog file</b>.</p>
+<ul>
+<li><b>System › Status</b> affiche : version, nom d'hôte, version du noyau, numéro de série, RAM totale et utilisée, espace de <code>/var/wab</code>, <b>sessions en cours</b>, horloge système, uptime, CPU, swap, espace libre ; puis les <b>interfaces réseau</b> (MAC, IP/masque, IPv6, VIP, paquets, erreurs) et les <b>systèmes de fichiers</b> (/, /boot, /var, /var/wab : espace et inodes libres).</li>
+<li>Bloc <b>Debug information</b> (pour le support) : 4 choix — <b>Latest basic log files (recommandé)</b>, Latest basic and advanced log files, Basic log files with full history, Basic and advanced log files with full history — puis <b>Download debug information</b>.</li>
+</ul>
 
 <h3 id="ch4-2">4.2 Sauvegarde, purge, restauration</h3>
 <div class="tw"><table><thead><tr><th></th><th>Interface web</th><th>Ligne de commande</th></tr></thead><tbody>
@@ -213,6 +223,8 @@ Le menu <b>Syslog</b> montre les journaux système et ceux de <b>tous les servic
 <tr><td>Purge</td><td>—</td><td><code>WABBackupPurge --standard-backup 10d --min-free 5Gb</code> (ou <code>--critical-backup</code>)</td></tr>
 </tbody></table></div>
 <div class="grid c2">
+<div class="card"><h4>Formulaires</h4><b>Create configuration backup</b> : clé + confirmation, « Create » puis « Download created backup file ».<br>
+<b>Restore configuration</b> : clé de sauvegarde (obligatoire), <b>passphrase du Bastion</b> (seulement si les données du fichier sont chiffrées, c.-à-d. si le Bastion sauvegardé avait une passphrase), fichier ; à la fin, l'administrateur est <b>déconnecté</b>.</div>
 <div class="card"><h4>Sauvegarde automatique</h4>Tous les jours à <b>18 h 50</b> (fuseau du Bastion), dans <code>/var/wab/backups</code>,
 chiffrée avec une <b>clé par défaut</b> — à remplacer par une clé de <b>16 caractères</b> (Configuration › Configuration options › Global).</div>
 <div class="card"><h4>Purge automatique</h4>Tous les jours à <b>3 h 42</b> ; par défaut, suppression des sauvegardes de plus de <b>30 jours</b>.
@@ -266,7 +278,8 @@ Exemple manuel : tout ce qui a plus de 10 jours, puis les plus anciennes jusqu'�
 </tbody></table></div>
 
 <h3 id="ch4-6">4.6 Services et ports</h3>
-<p>Le Bastion tourne sur <b>Debian 12</b> (services wabgui, redis, MySQL, Apache, wabwatchdog).</p>
+<p>Le Bastion tourne sur <b>Debian 12</b>. <b>wabwatchdog</b> surveille les proxys RDP et SSH et <b>wabgui</b> (l'interface,
+servie par <b>Apache</b>) ; <b>redis</b> fonctionne avec la base <b>MySQL</b> ; openssh (administration) et SNMP sont des services à part.</p>
 <div class="tw"><table><thead><tr><th>Sens</th><th>Service</th><th>Port</th></tr></thead><tbody>
 <tr><td rowspan="5">Entrant</td><td>Proxy RDP</td><td>TCP 3389</td></tr>
 <tr><td>Proxy SSH</td><td>TCP 22</td></tr>
@@ -297,6 +310,11 @@ Exemple manuel : tout ce qui a plus de 10 jours, puis les plus anciennes jusqu'�
 </svg></div>
 
 <h3 id="ch5-2">5.2 Les trois méthodes de connexion secondaire</h3>
+<div class="viz"><div class="t">Qui fournit le mot de passe de la cible ? (cliquer)</div><div class="vz-grid g3">
+<button class="vz-c k-blue"><span class="n">Le Bastion</span><h5>Account</h5><span class="q">Un compte précis, stocké</span><span class="more"><span class="t">Retenir</span>Le compte secondaire (local ou global) est dans le coffre du Bastion, qui l'injecte. L'utilisateur <b>ne connaît pas</b> le mot de passe. Seule méthode compatible avec la rotation et le checkout.</span></button>
+<button class="vz-c k-green"><span class="n">L'utilisateur, sans rien saisir</span><h5>Account mapping</h5><span class="q">« Moi-même » sur la cible</span><span class="more"><span class="t">Retenir</span>Le Bastion rejoue le <b>login et le mot de passe primaires</b>. Il faut que ce compte existe sur la cible (typiquement un compte AD). Aucun compte secondaire à créer.</span></button>
+<button class="vz-c k-amber"><span class="n">L'utilisateur, en saisissant</span><h5>Interactive login</h5><span class="q">N'importe quel compte connu</span><span class="more"><span class="t">Retenir</span>L'utilisateur <b>tape</b> les identifiants au moment de la connexion. Aucun compte secondaire à créer ; la session reste tracée et enregistrable.</span></button>
+</div><div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div></div>
 <div class="tw"><table><thead><tr><th>Méthode</th><th>Quand</th><th>Identifiants utilisés sur la cible</th></tr></thead><tbody>
 <tr><td><b>Account</b></td><td>L'utilisateur se connecte avec un <b>compte précis</b></td><td>Compte secondaire <b>stocké dans le Bastion</b> (l'utilisateur ne connaît pas le mot de passe)</td></tr>
 <tr><td><b>Account mapping</b></td><td>L'utilisateur se connecte <b>en son nom</b></td><td>Le <b>même login et mot de passe</b> que pour le Bastion (son compte primaire est réutilisé)</td></tr>
@@ -310,6 +328,16 @@ l'administration, renforcent la sécurité et passent à l'échelle. Le groupe d
 méthode (account, account mapping, interactive login), en comptes d'<b>équipement</b> ou d'<b>application</b>.
 L'autorisation fixe :</p>
 <ul><li>les <b>protocoles et sous-protocoles</b> permis ;</li><li>l'<b>enregistrement de session</b> ;</li><li>le <b>workflow d'approbation</b>.</li></ul>
+<div class="viz"><div class="t">La chaîne d'objets à configurer, de l'utilisateur au compte cible</div>
+<svg viewBox="0 0 900 230" role="img" aria-label="Utilisateur, groupe, autorisation, groupe de cibles, équipement, service, compte">
+<g class="vz-step"><rect class="vz-box" x="5" y="80" width="120" height="60" rx="8"/><text class="vz-lbl" x="65" y="106" text-anchor="middle">Utilisateur</text><text class="vz-sub" x="65" y="124" text-anchor="middle">compte primaire</text></g>
+<g class="vz-step"><line class="vz-wire" x1="125" y1="110" x2="150" y2="110"/><rect class="vz-box" x="150" y="80" width="130" height="60" rx="8"/><text class="vz-lbl" x="215" y="106" text-anchor="middle">User group</text><text class="vz-sub" x="215" y="124" text-anchor="middle">time frame, restrictions</text></g>
+<g class="vz-step"><line class="vz-wire" x1="280" y1="110" x2="310" y2="110"/><rect class="vz-filt" x="310" y="60" width="160" height="100" rx="8"/><text class="vz-lbl vz-t-filt" x="390" y="86" text-anchor="middle">Autorisation</text><text class="vz-sub" x="390" y="104" text-anchor="middle">mode : sessions / secrets</text><text class="vz-sub" x="390" y="120" text-anchor="middle">protocoles, enregistrement</text><text class="vz-sub" x="390" y="136" text-anchor="middle">critique, approbation</text></g>
+<g class="vz-step"><line class="vz-wire" x1="470" y1="110" x2="500" y2="110"/><rect class="vz-box" x="500" y="60" width="150" height="100" rx="8"/><text class="vz-lbl" x="575" y="86" text-anchor="middle">Target group</text><text class="vz-sub" x="575" y="106" text-anchor="middle">session management :</text><text class="vz-sub" x="575" y="122" text-anchor="middle">account · mapping · interactive</text><text class="vz-sub" x="575" y="140" text-anchor="middle">password management</text></g>
+<g class="vz-step"><line class="vz-wire" x1="650" y1="90" x2="690" y2="45"/><line class="vz-wire" x1="650" y1="130" x2="690" y2="175"/>
+<rect class="vz-ok" x="690" y="15" width="205" height="60" rx="8"/><text class="vz-lbl vz-t-ok" x="792" y="40" text-anchor="middle">Équipement + service</text><text class="vz-sub" x="792" y="58" text-anchor="middle">RDP, SSH… + politique de connexion</text>
+<rect class="vz-dec" x="690" y="145" width="205" height="60" rx="8"/><text class="vz-lbl" x="792" y="170" text-anchor="middle">Compte secondaire</text><text class="vz-sub" x="792" y="188" text-anchor="middle">domaine local ou global</text></g>
+</svg></div>
 
 <h3 id="ch5-4">5.4 Comptes primaires et profils</h3>
 <ul>
@@ -329,6 +357,28 @@ L'autorisation fixe :</p>
 <p>Le Bastion range les comptes secondaires dans des <b>domaines</b>. Un équipement ou une application peut avoir
 <b>plusieurs domaines locaux</b> (Device1-LocalDomain1, Device1-LocalDomain2…) : chacun peut porter sa propre
 politique de mot de passe (voir <a href="#ch10">chapitre 10</a>).</p>
+<div class="viz"><div class="t">Domaine local : un compte, une cible — domaine global : un compte, plusieurs cibles</div>
+<svg viewBox="0 0 900 250" role="img" aria-label="Domaines locaux attachés à une cible, domaine global partagé">
+<g class="vz-step"><text class="vz-lbl vz-t-filt" x="200" y="20" text-anchor="middle">DOMAINES LOCAUX</text>
+<rect class="vz-ok" x="30" y="35" width="150" height="50" rx="8"/><text class="vz-lbl vz-t-ok" x="105" y="65" text-anchor="middle">Device1</text>
+<rect class="vz-box" x="10" y="115" width="110" height="44" rx="6"/><text class="vz-sub" x="65" y="135" text-anchor="middle">Device1-</text><text class="vz-sub" x="65" y="149" text-anchor="middle">LocalDomain1</text>
+<rect class="vz-box" x="130" y="115" width="110" height="44" rx="6"/><text class="vz-sub" x="185" y="135" text-anchor="middle">Device1-</text><text class="vz-sub" x="185" y="149" text-anchor="middle">LocalDomain2</text>
+<line class="vz-wire" x1="80" y1="85" x2="65" y2="115"/><line class="vz-wire" x1="130" y1="85" x2="185" y2="115"/>
+<rect class="vz-ok" x="270" y="35" width="130" height="50" rx="8"/><text class="vz-lbl vz-t-ok" x="335" y="65" text-anchor="middle">Application1</text>
+<rect class="vz-box" x="275" y="115" width="120" height="44" rx="6"/><text class="vz-sub" x="335" y="135" text-anchor="middle">Application1-</text><text class="vz-sub" x="335" y="149" text-anchor="middle">LocalDomain1</text>
+<line class="vz-wire" x1="335" y1="85" x2="335" y2="115"/>
+<text class="vz-sub" x="200" y="195" text-anchor="middle">chaque domaine local : ses comptes, sa checkout policy,</text><text class="vz-sub" x="200" y="211" text-anchor="middle">sa password change policy, son plugin</text></g>
+<g class="vz-step"><line class="vz-wire" x1="450" y1="10" x2="450" y2="240"/></g>
+<g class="vz-step"><text class="vz-lbl vz-t-filt" x="680" y="20" text-anchor="middle">DOMAINE GLOBAL</text>
+<rect class="vz-filt" x="600" y="35" width="160" height="56" rx="8"/><text class="vz-lbl vz-t-filt" x="680" y="58" text-anchor="middle">GlobalDomain1</text><text class="vz-sub" x="680" y="76" text-anchor="middle">Real name : wallix.lab</text>
+<rect class="vz-dec" x="790" y="40" width="105" height="46" rx="6"/><text class="vz-sub" x="842" y="60" text-anchor="middle">contrôleur</text><text class="vz-sub" x="842" y="74" text-anchor="middle">de domaine (AD)</text><line class="vz-wire" x1="760" y1="63" x2="790" y2="63"/>
+<rect class="vz-ok" x="480" y="150" width="90" height="40" rx="6"/><text class="vz-lbl vz-t-ok" x="525" y="175" text-anchor="middle">Device1</text>
+<rect class="vz-ok" x="590" y="150" width="90" height="40" rx="6"/><text class="vz-lbl vz-t-ok" x="635" y="175" text-anchor="middle">Device2</text>
+<rect class="vz-ok" x="700" y="150" width="90" height="40" rx="6"/><text class="vz-lbl vz-t-ok" x="745" y="175" text-anchor="middle">Device3</text>
+<rect class="vz-ok" x="810" y="150" width="85" height="40" rx="6"/><text class="vz-lbl vz-t-ok" x="852" y="175" text-anchor="middle">Device4</text>
+<line class="vz-wire" x1="650" y1="91" x2="525" y2="150"/><line class="vz-wire" x1="670" y1="91" x2="635" y2="150"/><line class="vz-wire" x1="690" y1="91" x2="745" y2="150"/><line class="vz-wire" x1="710" y1="91" x2="852" y2="150"/>
+<text class="vz-sub" x="680" y="220" text-anchor="middle">un compte global, aucun équipement choisi à la création</text></g>
+</svg></div>
 <div class="tw"><table><thead><tr><th></th><th>Domaine local</th><th>Domaine global</th></tr></thead><tbody>
 <tr><td>Portée</td><td>Comptes liés à <b>une cible</b> (équipement ou application), accès isolé à cette cible</td><td>Comptes partagés par <b>plusieurs cibles</b>, éventuellement gérés par un contrôleur de domaine</td></tr>
 <tr><td>Gestion</td><td>Comptes créés <b>un par un</b> pour chaque cible : plus fin</td><td><b>Centralisée</b> : moins de doublons</td></tr>
@@ -347,9 +397,21 @@ sert à se connecter aux serveurs du domaine : le domaine global porte alors un 
 
 <h3 id="ch6-1">6.1 Utilisateurs et groupes</h3>
 <ul>
-<li><b>Utilisateur local</b> (Users › Accounts) : nom, e-mail, profil, authentification <code>local_password</code> et mot de passe. Une <b>politique de mot de passe local</b> se règle dans Configuration › Local password policy.</li>
+<li><b>Utilisateur local</b> (Users › Accounts) : User name, Display name, <b>Email</b> (obligatoire), GPG key, Preferred language, <b>Profile</b> (auditor, approver, operation_administrator, product_administrator, system_administrator, user), case <i>Disabled</i>, <b>Account expiration date</b> (YYYY-MM-DD hh:mm), Groups.</li>
+<li><b>Authentifications</b> : liste <i>Available / Selected</i> parmi <code>local_password</code>, <code>local_sshkey</code>, <code>local_x509</code> (ou une source externe, <a href="#ch9-3">9.3</a>) ; <b>Force password change</b> (Yes/No, défaut No) ; <b>IP restrictions</b> (IP, sous-réseaux, domaine) pour limiter d'où l'utilisateur se connecte.</li>
+<li><b>Liste des utilisateurs</b> : colonnes User name, Display name, Profile, Authentication, Groups, Status, Last connection ; une icône clé distingue les profils d'administration.</li>
 <li><b>Groupe</b> (Users › Groups) : nom, <b>time frames</b> (obligatoire, par défaut <code>allthetime</code>), membres locaux ; onglets <b>Mappings</b> (groupes LDAP/AD associés) et <b>Restrictions</b> ; notifications d'approbation (langue, liste d'e-mails séparés par « ; »).</li>
 </ul>
+<div class="callout"><div class="t">Politique de mot de passe des comptes locaux (Configuration › Local password policy)</div>
+Elle s'applique aux <b>comptes primaires locaux</b> du Bastion, à ne pas confondre avec les règles de génération des mots de passe des <b>cibles</b> (<a href="#ch10-3">10.3</a>). Valeurs affichées dans le support :
+<div class="tw"><table><thead><tr><th>Paramètre</th><th>Valeur montrée</th></tr></thead><tbody>
+<tr><td>Expiration</td><td>365 jours (ou <i>No expiration</i>), avertissement <b>20 jours</b> avant</td></tr>
+<tr><td>Échecs d'authentification tolérés par utilisateur</td><td>5 (ou sans restriction)</td></tr>
+<tr><td>Anciens mots de passe refusés</td><td>4</td></tr>
+<tr><td>Complexité</td><td>longueur minimale 12 ; au moins 1 caractère spécial, 1 majuscule, 1 minuscule, 1 chiffre ; case « nom d'utilisateur et mot de passe peuvent être similaires » décochée</td></tr>
+<tr><td>Clés SSH des utilisateurs</td><td>algorithmes autorisés ECDSA (NIST p256/p384/p521), ED25519, RSA ; <b>RSA d'au moins 4096 bits</b></td></tr>
+<tr><td>Mots de passe interdits</td><td>liste (un mot par ligne), importable et téléchargeable</td></tr>
+</tbody></table></div></div>
 <div class="callout def"><div class="t">Time frame</div>La <b>période pendant laquelle les utilisateurs peuvent se connecter</b> aux cibles : nom, calendrier hebdomadaire ou plage de dates, dates de début et de fin, heures, jours de la semaine. Exemple : uniquement en août, de 8 h à 18 h, tous les jours. Option : ne pas fermer la session à la fin de la période.</div>
 <div class="callout"><div class="t">Restrictions sur un groupe (expressions régulières)</div>
 Action <b>notify</b> ou <b>kill</b>, une règle, un sous-protocole (ex. SSH SHELL SESSION).
@@ -362,9 +424,10 @@ Action <b>notify</b> ou <b>kill</b>, une règle, un sous-protocole (ex. SSH SHEL
 
 <h3 id="ch6-2">6.2 Équipements, services, politiques de connexion</h3>
 <ul>
-<li><b>Équipement</b> (Targets › Devices) : nom, adresse IP ou nom DNS.</li>
-<li><b>Service</b> : <b>obligatoire</b> sur un équipement, plusieurs possibles ; il indique <b>par quel protocole</b> on s'y connecte et porte une <b>politique de connexion</b>.</li>
-<li><b>Suppression</b> : le Bastion <b>refuse</b> de supprimer un équipement encore utilisé ou lié à un autre élément.</li>
+<li><b>Équipement</b> (Targets › Devices) : nom, alias facultatif, champ <b>« IP address, FQDN or subnet »</b> (un sous-réseau est accepté). Onglets General, Services, Local domains, Local accounts, Global accounts, Groups, Certificates, Tags : ceux après General s'ouvrent une fois l'équipement enregistré (<i>Apply</i>).</li>
+<li><b>Service</b> : <b>obligatoire</b> sur un équipement, plusieurs possibles ; il indique <b>par quel protocole</b> on s'y connecte et porte une <b>politique de connexion</b>. Modale <i>New service</i> : Service name, protocole (<b>RDP, VNC, SSH, RLOGIN, TELNET, RAWTCPIP</b>), <b>Port</b> (3389 pour RDP, 22 pour SSH), Connection policy (par défaut celle qui porte le nom du protocole).</li>
+<li><b>Six politiques de connexion par défaut</b>, une par protocole : RAWTCPIP, RDP, RLOGIN, SSH, TELNET, VNC (menu Configuration › Connection policies, à côté de Recording options).</li>
+<li><b>Suppression</b> : sélection multiple puis bouton <i>Delete</i> ; le Bastion <b>refuse</b> de supprimer un équipement encore utilisé ou lié à un autre élément. Des <b>tags</b> s'ajoutent ou se retirent en masse.</li>
 </ul>
 <div class="callout warn"><div class="t">Recommandation WALLIX</div>Ne <b>jamais modifier les politiques par défaut</b>, sauf demande du support : les <b>dupliquer</b> et modifier la copie.</div>
 
@@ -375,7 +438,18 @@ Action <b>notify</b> ou <b>kill</b>, une règle, un sous-protocole (ex. SSH SHEL
 <li><b>Compte de domaine global</b> : Targets › Domains › (domaine) ou Targets › Accounts › <b>Global accounts</b>. Différence clé : <b>on ne choisit pas d'équipement</b>, un domaine global n'est lié à aucune cible.</li>
 <li>Faut-il un compte d'équipement par cible ? <b>Non</b> : l'account mapping et l'interactive login n'en ont pas besoin, et les comptes globaux couvrent plusieurs cibles.</li>
 </ul>
-<div class="callout def"><div class="t">Checkout policy</div>Contrôle la <b>consultation</b> des identifiants à privilèges. Paramètres : nom, <b>verrou</b> (lock) et, s'il est activé, une <b>durée</b> de checkout, une <b>extension</b> et une <b>durée maximale</b> (lab : 1 h, +15 min, 2 h max). Avec verrou, le <b>premier utilisateur</b> a un accès <b>exclusif</b> au compte. Elle ne concerne que les <b>mots de passe consultés</b>, pas la durée des sessions.</div>
+<div class="callout def"><div class="t">Checkout policy</div>Contrôle la <b>consultation</b> des identifiants à privilèges. Paramètres : nom, <b>verrou</b> (lock) et, s'il est activé, une <b>durée</b> de checkout, une <b>extension</b> et une <b>durée maximale</b> (lab : 1 h, +15 min, 2 h max). Avec verrou, le <b>premier utilisateur</b> a un accès <b>exclusif</b> au compte. Elle ne concerne que les <b>mots de passe consultés</b>, pas la durée des sessions (« Checkout duration only applies to password checkout, not for session management »). Champs : <i>Enable lock</i>, <i>Checkout duration</i>, <i>Checkout duration extension</i>, <i>Maximum checkout duration</i> (h/min/s), et l'option <b>Change password at check-in</b>.</div>
+<p>Le formulaire d'un compte a les onglets <b>General / Password / SSH private key</b>, la <b>checkout policy</b> (obligatoire), les cases <b>Automatic password change</b> et <b>Automatic SSH key change</b>, et une <b>Resource association</b> (équipement + service RDP) requise pour créer des cibles d'applications et de clusters.</p>
+<div class="tw"><table><thead><tr><th>Élément du formulaire</th><th>Ce qu'il faut savoir</th></tr></thead><tbody>
+<tr><td>Modale <i>New account</i> (compte d'équipement)</td><td>Device, <b>New local domain</b> (le domaine local peut être créé au passage), Account name, <b>Account login</b>, Checkout policy (<i>default</i>)</td></tr>
+<tr><td>Changement automatique</td><td>Les cases <b>Automatic password change</b> et <b>Automatic SSH key change</b> sont <b>cochées par défaut</b> ; on peut les décocher compte par compte</td></tr>
+<tr><td>Onglet Password</td><td>Nouveau mot de passe + confirmation, <i>Delete password</i>, case <b>Propagate credential change</b> (grisée tant que le changement de mot de passe n'est pas activé sur le <b>domaine</b>)</td></tr>
+<tr><td>Onglet SSH private key</td><td><b>Private key generation</b> ou <b>Private key uploading</b>, et le champ <i>Private key signature system</i></td></tr>
+<tr><td>Compte de domaine global</td><td>Pas de choix d'équipement ; champ <b>Certificate validity</b> (semaines à secondes) ; mêmes cases de changement automatique</td></tr>
+</tbody></table></div>
+<div class="callout"><div class="t">Le menu Targets et la fiche d'un domaine global</div>
+Menu <b>Targets</b> : Devices, Applications, Domains, Accounts (Global / Device / Application accounts), <b>Clusters</b>, Groups, <b>Password vault plugins</b>, Checkout policies, <b>Discovery</b>.<br>
+Fiche d'un <b>domaine global</b> : Domain name, <b>Domain real name</b> (le vrai nom, ex. un domaine AD), Description, <b>CA public key</b>, <b>Kerberos realm / KDC / port</b>, <b>Administrator account</b> ; ses comptes s'ajoutent par Domain accounts › Add an account.</div>
 
 <h3 id="ch6-4">6.4 Groupe de cibles</h3>
 <p>Targets › Groups : un nom, puis deux familles de cibles.</p>
@@ -383,6 +457,11 @@ Action <b>notify</b> ou <b>kill</b>, une règle, un sous-protocole (ex. SSH SHEL
 <div class="card"><h4>Session management targets</h4><b>Account</b> (équipement + compte local, ou équipement + compte global, ou application) · <b>Account mapping</b> (équipement + service) · <b>Interactive login</b> (équipement + service).</div>
 <div class="card"><h4>Password management targets</h4>Les comptes dont on autorise la <b>consultation du mot de passe</b> : équipement + comptes locaux, ou domaine global + comptes.</div>
 </div>
+<ul>
+<li>Onglets du groupe de cibles : General, Session management targets, Password management targets, <b>Restrictions</b>.</li>
+<li>Types de cibles de session : <b>Account</b>, <b>Scenario account</b>, <b>Account mapping</b>, <b>Interactive login</b>.</li>
+<li>Pour un <b>Account</b>, le champ <i>From</i> propose : un équipement et ses comptes locaux · un équipement et des comptes globaux · une application et ses comptes locaux · une application et des comptes globaux. Pour <b>Account mapping</b> et <b>Interactive login</b> : un équipement et ses <b>services</b> (pas de compte à choisir).</li>
+</ul>
 
 <h3 id="ch6-5">6.5 Autorisation</h3>
 <div class="tw"><table><thead><tr><th>Paramètre</th><th>Contenu</th></tr></thead><tbody>
@@ -404,16 +483,28 @@ d'ajouter ou retirer des colonnes, de télécharger <b>WALLIX-PuTTY</b> et un fi
 options avancées en haut à droite).</p>
 <div class="grid c2">
 <div class="card"><h4>RDP</h4>Deux fichiers : <b>accès permanent</b> ou <b>mot de passe à usage unique (OTP)</b>. Utilisable avec <b>n'importe quel client</b> Bureau à distance.</div>
-<div class="card"><h4>SSH</h4><b>SSH web</b> dans le navigateur, ou <b>WALLIX-PuTTY</b> : contrairement au RDP, SSH <b>impose WALLIX-PuTTY</b> pour un client lourd.</div>
+<div class="card"><h4>SSH</h4><b>SSH web</b> dans le navigateur, ou <b>WALLIX-PuTTY</b> : contrairement au RDP, SSH <b>impose WALLIX-PuTTY</b> pour un client lourd. Fichiers <code>.puttywab</code> (accès permanent) et <code>_otp.puttywab</code> (usage unique), lisibles <b>seulement par WALLIX-PuTTY</b>.</div>
 </div>
+<ul>
+<li><b>My authorizations</b> se divise en <b>Sessions</b>, <b>Secrets</b> et <b>Approval requests</b>. Colonnes : Actions, Device/Application, Account, Domain, Authorization, Service, Time frames, Last connection. Trois icônes d'action : connexion web, téléchargement du fichier d'accès, demande d'approbation. Un service à Session Probe apparaît sur sa propre ligne (ex. <code>RDP_PROBE</code>) ; un compte <i>Interactive</i> correspond à l'interactive login, un compte au nom de l'utilisateur à l'account mapping.</li>
+<li><b>My preferences</b> : onglets Profile, Password, GPG key, My authorizations. Ce dernier règle le <b>client RDP par défaut</b> (résolution, profondeur de couleur), le <b>client SSH par défaut</b> (wallix-putty) et propose les boutons <i>RDP configuration file</i> et <i>WALLIX-PuTTY</i>. Ces réglages ne valent que pour les connexions lancées <b>depuis l'interface web</b>.</li>
+</ul>
 
 <h3 id="ch7-2">7.2 Les sélecteurs et l'avertissement d'enregistrement</h3>
 <ul>
-<li>En se connectant directement au proxy (RDP ou SSH), l'utilisateur arrive sur le <b>sélecteur</b> qui liste ses cibles. En SSH : <b>F</b> pour filtrer, puis le <b>numéro</b> de la connexion.</li>
+<li>En se connectant directement au proxy (RDP ou SSH), l'utilisateur arrive sur le <b>sélecteur</b> qui liste ses cibles.</li>
+<li><b>RDP direct</b> : l'écran WALLIX demande <b>Target (optional)</b>, Login et Password ; le client Windows signale un certificat au nom incorrect et d'autorité non reconnue, à accepter. Le sélecteur RDP a un bouton <i>Filter</i>, les colonnes Authorization / Target / Protocol et les boutons Logout / Connect.</li>
+<li><b>SSH direct</b> : tableau ID | Site | Authorization ; <b>F</b> pour filtrer (login, cible ou connexion), taper l'<b>ID</b> pour se connecter, <b>h</b> pour l'aide, <b>Ctrl-D</b> pour quitter. Sur un compte à checkout, le message « Account successfully checked out » s'affiche.</li>
+<li><b>Interactive login</b> : en RDP, écran <i>Target Information Required</i> (Device, Login, Password) ; en SSH, le Bastion demande le login cible puis le mot de passe.</li>
+<li><b>Fin de session</b> : en RDP, écran <i>Connection closed</i> avec <b>Close</b> ou <b>Back to Selector</b> ; en SSH, la question « Session closed, back to selector ? [y/N] ».</li>
 <li>Quelle que soit la méthode, un <b>avertissement d'enregistrement</b> s'affiche si l'enregistrement est actif. En <b>RDP</b>, l'utilisateur doit l'<b>accepter</b> ; en <b>SSH</b>, il est <b>accepté automatiquement</b> mais reste affiché (<b>RGPD</b>).</li>
 <li>Une connexion interactive permet de <b>revenir au sélecteur</b> ou de <b>quitter</b> sans se reconnecter : décisions en temps réel, changement de tâche.</li>
-<li>Le <b>message d'avertissement</b> (disclaimer) se personnalise dans Configuration › Connection messages, en <b>5 langues</b>.</li>
+<li>Le <b>message d'avertissement</b> (disclaimer) se personnalise dans Configuration › Connection messages, en <b>5 langues</b>, avec <b>deux zones</b> :</li>
 </ul>
+<div class="grid c2">
+<div class="card"><h4>Primary connection</h4>Bannière (ex. « WARNING… ») affichée lors de la connexion <b>au Bastion</b>, <b>avant l'authentification</b>.</div>
+<div class="card"><h4>Secondary connection</h4>Écran <i>Information</i> affiché <b>avant la session sur la cible</b>, avec les boutons <b>OK</b> ou <b>Refused</b>.</div>
+</div>
 
 <h3 id="ch7-3">7.3 Contourner le sélecteur</h3>
 <p>Un utilisateur habitué saisit directement la cible au format attendu (enregistrable dans MobaXterm, mRemoteNG) :</p>
@@ -422,7 +513,7 @@ options avancées en haut à droite).</p>
 <tr><td>SSH</td><td><code>ssh compte_cible@domaine@serveur:SERVICE:autorisation:compte_primaire@bastion</code></td></tr>
 </tbody></table></div>
 <p>Ordre : <b>compte secondaire</b> @ <b>domaine</b> (local ou global) @ <b>serveur</b> : <b>service</b> : <b>autorisation</b>
-(facultative) — en SSH suivi de <b>: compte primaire @ adresse du Bastion</b>. Un <b>compte global</b> donne accès
+(facultative) — en SSH suivi de <b>: compte primaire @ adresse du Bastion</b>. En RDP, la même chaîne se tape dans le champ <b>Target (optional)</b> de l'écran de connexion. Un <b>compte global</b> donne accès
 à plusieurs cibles avec les mêmes identifiants, sans compte local par cible.</p>
 
 <!-- ===================================================================== -->
@@ -444,7 +535,10 @@ Activer <b>RDS (Remote Desktop Services)</b> sur le Windows Server ; donner à l
 <li>Étapes avec compte : <b>créer l'application</b> → <b>créer le compte</b> → <b>publier la connexion</b> (groupe de cibles) → vérifier.</li>
 <li>Les paramètres utilisent des <b>variables</b> <code>${USER}</code> et <code>${PASSWORD}</code>, remplacées à la connexion.</li>
 <li>Un compte d'application n'accepte qu'un <b>mot de passe</b> (pas de clé SSH) : seuls les mots de passe peuvent être changés automatiquement.</li>
+<li>Chaque compte d'accès à l'application apparaît comme une <b>autorisation distincte</b> côté utilisateur, sur le service <b>APP</b> (ex. l'application via un compte d'application, via l'account mapping, ou en Interactive).</li>
 </ul>
+<div class="example"><div class="t">Exemple du lab : WinSCP en SFTP</div>
+<i>Application path</i> : <code>C:\Program Files (x86)\WinSCP\winscp.exe</code> · <i>Parameters</i> : <code>sftp://${USER}:${PASSWORD}@&lt;IP du serveur&gt;</code> · compte d'application dans un domaine local de l'application (Account name, Account login), checkout policy <i>default</i>, <i>Automatic password change</i> coché par défaut, et dans l'onglet Password la case <b>Propagate credential change</b> (inactive tant que le changement n'est pas activé sur le domaine).</div>
 
 <h3 id="ch8-2">8.2 AppDriver</h3>
 <p>Outil qui <b>injecte les identifiants dans un navigateur web</b>, uniquement <b>Chromium (Chrome, Edge)</b> pour
@@ -453,6 +547,8 @@ l'instant, inclus par défaut depuis la <b>version 9</b>. Prérequis : RDS et ac
 <div class="card"><h4>Sans Session Probe</h4>Placer <b>AppDriver.exe</b> et les fichiers de configuration <b>LUA</b> sur le serveur RDS, publier l'exécutable dans la collection, créer l'application sur le Bastion avec le <b>chemin sur le serveur</b>.</div>
 <div class="card"><h4>Avec Session Probe</h4>Créer l'application avec le chemin <b>« Bastion AppDriver »</b> et ajouter les paramètres. Ne pas oublier la <b>méthode de connexion</b>.</div>
 </div>
+<div class="example"><div class="t">Exemple du lab : interface web d'un équipement dans Chrome</div>
+<i>Application path</i> : <code>__APP_DRIVER_CHROME_UIA__</code> (la valeur que désigne « Bastion AppDriver ») · <i>Parameters</i> : <code>/e:URL=https://&lt;adresse&gt;/ui/login</code> · cible de l'application : un compte de <b>domaine global</b> sur le service RDP du serveur RDS.</div>
 
 <!-- ===================================================================== -->
 <h2 id="ch9"><span class="num">9.</span> Configuration avancée</h2>
@@ -481,7 +577,7 @@ Principe : <b>moindre privilège</b>.</p>
 <code>$deny|$allow|$notify:IP|réseau/masque:port|plage</code><br>
 Ex. <code>$notify:10.98.14.4:3389,$allow:10.98.14.4:3389,$deny:0.0.0.0/0:3389,$deny:0.0.0.0/0:22</code> : on signale et autorise le RDP vers une seule machine, on interdit tout autre rebond RDP ou SSH.</div>
 <div class="card"><h4>Règles de surveillance des processus</h4>Bloquer ou signaler un processus indésirable.<br>
-<code>$deny|$notify:nom_du_processus</code> ; <code>$deny:@</code> utilise le caractère générique « @ ».</div>
+<code>$deny|$notify:nom_du_processus</code>, règles séparées par des virgules. Ex. <code>$deny:putty.exe</code>. Le caractère <b>@</b> désigne <b>tous les processus enfants de l'application Bastion</b> : <code>$deny:@</code>. Nécessite la Session Probe. Un processus bloqué déclenche un <b>message jaune</b> « The process '…' was interrupted in accordance with security policies » (masquable par clic ou touche Inser).</div>
 </div>
 
 <h3 id="ch9-3">9.3 Authentification externe (LDAP / AD)</h3>
@@ -493,11 +589,23 @@ Ex. <code>$notify:10.98.14.4:3389,$allow:10.98.14.4:3389,$deny:0.0.0.0/0:3389,$d
 <div class="step"><b>3. Connexion</b><br>Utilisateur local à authentification AD : son login ; utilisateur de domaine : <code>login@domaine</code>, ou son seul login si le domaine est désigné <b>domaine par défaut</b>.</div>
 </div>
 <button class="btn primary" onclick="playSteps('anim-ldap')">▶ Lancer l'animation</button>
+<p>Types de sources externes ajoutables : <b>Kerberos, Kerberos-Password, LDAP, Active Directory, PingID, RADIUS, SAML, TACACS+</b>.</p>
+<div class="tw"><table><thead><tr><th>Bloc du formulaire LDAP/AD</th><th>Champs (valeurs montrées)</th></tr></thead><tbody>
+<tr><td>Réseau</td><td>Name, Server, <b>Port 389</b>, Timeout 3 s, <b>Encryption None / StartTLS / SSL</b>, CA certificate (PEM), case « Use primary domain name for Two-Factor Authentication (2FA) », bouton <i>Test network parameters</i></td></tr>
+<tr><td>Authentification</td><td>Bind method <b>simple (password)</b>, User (DN d'un compte de lecture de l'annuaire), Password, bouton <i>Test authentication</i></td></tr>
+<tr><td>Attributs</td><td><b>Base DN</b> (<code>dc=…</code> pour AD, <code>ou=…</code> pour LDAP) ; Login attribute et User name attribute = <b><code>sAMAccountName</code> en AD</b>, <b><code>uid</code> en LDAP</b> ; Group attribute <code>memberOf</code>, Display name <code>displayName</code>, Email <code>mail</code>, Language <code>preferredLanguage</code>, SSH public key (facultatif), Default email domain et Default language obligatoires</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Utilisateur local à authentification externe</b> : dans <i>Authentication and backup servers</i>, on sélectionne la source (ex. le serveur AD) au lieu de <code>local_password</code>.</li>
+<li><b>Domaine d'authentification</b> : types LDAP, Active Directory, <b>Azure AD</b>, Other IdPs ; champs Domain server name, Authentication domain name, case <b>Default domain</b>, Directory (la source), Secondary authentication ; onglets General / Mappings.</li>
+<li><b>Mapping</b> (<i>New mapping</i>) : User group, <b>User group profile</b> (changer le profil du groupe change celui de tous ses mappings), case « groupe par défaut pour les utilisateurs sans groupe dans ce domaine », Group = DN du groupe (<code>CN=…,OU=…,DC=…</code>). La liste des utilisateurs a un filtre <i>Display users on domain</i>.</li>
+</ul>
 
 <h3 id="ch9-4">9.4 Import en masse et découverte</h3>
 <ul>
 <li><b>Import en masse</b> des utilisateurs LDAP/AD, ou <b>import CSV</b>.</li>
-<li><b>Discovery</b> en trois temps : <b>Define → Discover → Onboard</b>. Deux types : <b>réseau</b> (scans RDP ou SSH sur un port) et <b>Active Directory</b> (rattaché à une authentification externe, sur un attribut, ex. <code>objectClass=Computer</code>). Les deux peuvent être <b>planifiés</b>.</li>
+<li><b>Import / Export</b> (Configuration) : on choisit les données (Users, User groups, Devices, Applications, Accounts, Authorizations, Target groups, Global et Local domains, LDAP/AD domains et leurs mappings, Clusters, Profiles, Restrictions) et les séparateurs de champ et de liste. Import = fichier <b>CSV</b> ; export en <b>csv, zip ou tar.gz</b> ; les <b>secrets</b> sont exportés masqués (<code>[hidden]</code>).</li>
+<li><b>Discovery</b> en trois temps : <b>Define → Discover → Onboard</b>. Deux types : <b>réseau</b> (scans RDP ou SSH sur un port) et <b>Active Directory</b> (rattaché à une authentification externe, sur un attribut, ex. <code>objectClass=Computer</code>) ou <b>Microsoft Azure</b>. Les deux peuvent être <b>planifiés</b>. Le scan réseau prend des <b>sous-réseaux</b> (un /25 = 126 adresses), des couples protocole/port (SSH 22, RDP 3389, extensibles) et des <b>SSH banner filters</b> (expressions régulières, ex. <code>[uU]buntu</code>). Les résultats tombent dans Targets › Discovery › Devices, onglets <b>To onboard</b> et <b>Hidden</b> ; un historique garde date, type, statut et durée.</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -522,6 +630,7 @@ Ex. <code>$notify:10.98.14.4:3389,$allow:10.98.14.4:3389,$deny:0.0.0.0/0:3389,$d
 <button class="btn primary" onclick="playSteps('anim-checkout')">▶ Lancer l'animation</button>
 <p>Sans verrou, plusieurs utilisateurs peuvent consulter le mot de passe en même temps ; avec verrou, l'utilisateur
 fait <b>check out</b>, consulte, puis <b>check in</b> (ou attend la fin de la durée) et le compte est bloqué pour les autres pendant ce temps.</p>
+<p>Côté utilisateur : menu <b>My authorizations</b> › <b>Sessions</b> / <b>Secrets</b> / <b>Approval requests</b>. Dans Secrets (colonnes : appareil ou application, compte, domaine, autorisation, time frames), l'icône de clé fait le checkout : login et mot de passe masqués, boutons copier et afficher, <b>compte à rebours</b> de la durée restante et bouton de <b>check-in</b>.</p>
 
 <h3 id="ch10-3">10.3 Rotation</h3>
 <p>Bénéfice : des identifiants <b>non statiques</b>, donc moins de risque de réutilisation non autorisée ou
@@ -542,12 +651,25 @@ HP iLO, IBM 3270, IBM AIX, Juniper SRX, LDAP, MySQL, Oracle, Palo Alto PAN-OS, U
 Windows, WindowsService. Certains ont des <b>prérequis sur la cible</b>. Le <b>domaine</b> relie le plugin à ses
 cibles et dit au Bastion quels comptes sont gérés par la politique.</p>
 
+<div class="steps" id="anim-plugins">
+<div class="step"><b>1. En tant que l'utilisateur</b> <span class="who">Windows et Unix</span><br>Le plugin se connecte avec le compte cible lui-même et change son mot de passe.</div>
+<div class="step"><b>2. En tant qu'administrateur</b> <span class="who">Windows et Unix</span><br>Échec de l'étape 1 : connexion avec le compte administrateur du domaine, qui change le mot de passe du compte cible. Sous Windows, <b>c'est la réconciliation</b> et la dernière étape.</div>
+<div class="step"><b>3. Administrateur + sudo</b> <span class="who">Unix seulement</span><br>Si l'administrateur n'est pas root et que l'étape 2 échoue : il relance la commande avec <b>sudo</b>.</div>
+<div class="step"><b>4. Administrateur + su -</b> <span class="who">Unix seulement</span><br>Dernier recours : escalade vers root par <b>su -</b>, d'où le <b>mot de passe root</b> à configurer.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-plugins')">▶ Lancer l'animation</button>
 <div class="grid c2">
 <div class="card"><h4>Plugins Windows : 2 étapes</h4>1. Se connecter <b>en tant que l'utilisateur</b> et changer le mot de passe.<br>2. En cas d'échec, se connecter en <b>administrateur</b> et changer le mot de passe du compte : c'est la <b>réconciliation</b>.</div>
 <div class="card"><h4>Plugins Unix : 4 étapes</h4>1. En tant que l'utilisateur.<br>2. En administrateur.<br>3. Si l'administrateur n'est pas root : de nouveau en administrateur avec <b>sudo</b>.<br>4. En administrateur puis <b>su -</b> vers root : d'où l'importance de <b>configurer le mot de passe root</b>.</div>
 </div>
-<p>Côté administrateur : changer les mots de passe de <b>tous les comptes d'un domaine local</b>, d'<b>un compte</b>,
-ou saisir un mot de passe <b>manuellement</b>.</p>
+<div class="tw"><table><thead><tr><th>Fiche du domaine (Edit this local domain)</th><th>Champs</th></tr></thead><tbody>
+<tr><td>Communs</td><td>Name, Description, CA private key (générer ou téléverser), <b>Enable password change</b>, <b>Administrator account</b>, Password change policy, Password change plugin. Affichage : domaine <i>Global</i>, <i>Local for a device</i> ou <i>Local for an application</i></td></tr>
+<tr><td>Plugin <b>Windows</b></td><td><b>Password Change Method</b> = <b>Samba</b> ou <b>WinRM</b> ; <i>Port</i> (utilisé seulement en WinRM) ; <i>Administrator domain</i>, domaine Windows de l'administrateur (utilisé seulement en Samba)</td></tr>
+<tr><td>Plugin <b>Unix</b></td><td>Port (22), <b>Root password</b> (pour l'étape su -), <i>Keep other keys</i> (garder ou non les autres clés SSH du compte, False dans la capture)</td></tr>
+</tbody></table></div>
+<p>Côté administrateur : changer les mots de passe de <b>tous les comptes d'un domaine local</b> (bouton <i>Change passwords</i> sur la fiche du domaine), d'<b>un compte</b>
+(bouton <b>Automatic credential change</b> dans la liste des comptes, en choisissant mot de passe et/ou clé SSH ; la colonne <i>Password change on domain</i> dit si le domaine l'autorise),
+ou saisir un mot de passe <b>manuellement</b> dans l'onglet Password du compte : cocher <i>Automatic credential change</i> fait <b>propager</b> le mot de passe saisi sur la cible.</p>
 
 <h3 id="ch10-4">10.4 Changement au check-in</h3>
 <div class="steps" id="anim-checkin">
@@ -561,6 +683,15 @@ ou saisir un mot de passe <b>manuellement</b>.</p>
 <h3 id="ch10-5">10.5 Break glass</h3>
 <p>En cas de panne du Bastion, mécanisme pour <b>récupérer les mots de passe stockés dans le Bastion sur un autre
 système</b> : il garantit la <b>haute disponibilité</b> des accès.</p>
+<div class="viz"><div class="t">Break glass : où partent les mots de passe</div>
+<svg viewBox="0 0 900 230" role="img" aria-label="Bastion qui envoie les mots de passe chiffrés GPG par e-mail ou vers un stockage distant">
+<g class="vz-step"><rect class="vz-filt" x="20" y="70" width="170" height="90" rx="8"/><text class="vz-lbl vz-t-filt" x="105" y="100" text-anchor="middle">Bastion</text><text class="vz-sub" x="105" y="120" text-anchor="middle">rotation → nouveau mot de passe</text><text class="vz-sub" x="105" y="136" text-anchor="middle">2 h 34 → tous les mots de passe</text></g>
+<g class="vz-step"><rect class="vz-dec" x="270" y="85" width="140" height="60" rx="8"/><text class="vz-lbl" x="340" y="110" text-anchor="middle">Chiffrement GPG</text><text class="vz-sub" x="340" y="128" text-anchor="middle">clé publique</text><line class="vz-wire" x1="190" y1="115" x2="270" y2="115"/></g>
+<g class="vz-step"><line class="vz-wire" x1="410" y1="105" x2="500" y2="55"/><rect class="vz-ok" x="500" y="20" width="200" height="70" rx="8"/><text class="vz-lbl vz-t-ok" x="600" y="45" text-anchor="middle">Classique : e-mail</text><text class="vz-sub" x="600" y="63" text-anchor="middle">comptes locaux, droit Credential recovery</text><text class="vz-sub" x="600" y="78" text-anchor="middle">une clé GPG par destinataire</text>
+<line class="vz-wire" x1="700" y1="55" x2="740" y2="55"/><rect class="vz-box" x="740" y="30" width="150" height="50" rx="8"/><text class="vz-sub" x="815" y="52" text-anchor="middle">déchiffrement</text><text class="vz-sub" x="815" y="66" text-anchor="middle">avec la clé privée</text></g>
+<g class="vz-step"><line class="vz-wire" x1="410" y1="125" x2="500" y2="175"/><rect class="vz-ok" x="500" y="140" width="200" height="70" rx="8"/><text class="vz-lbl vz-t-ok" x="600" y="165" text-anchor="middle">Alternative : stockage distant</text><text class="vz-sub" x="600" y="183" text-anchor="middle">fichiers chiffrés, à exporter</text><text class="vz-sub" x="600" y="198" text-anchor="middle">une seule paire de clés partagée</text>
+<line class="vz-wire" x1="700" y1="175" x2="740" y2="175"/><rect class="vz-box" x="740" y="150" width="150" height="50" rx="8"/><text class="vz-sub" x="815" y="172" text-anchor="middle">Bastion en panne :</text><text class="vz-sub" x="815" y="186" text-anchor="middle">accès toujours possible</text></g>
+</svg></div>
 <div class="phase-band">
 <div class="p1"><b>À chaque rotation</b>Le nouveau mot de passe est envoyé : sauvegarde « incrémentale ».</div>
 <div class="p2"><b>Tous les jours à 2 h 34</b> (défaut)Tous les mots de passe sont envoyés : sauvegarde « complète ».</div>
@@ -576,6 +707,13 @@ système</b> : il garantit la <b>haute disponibilité</b> des accès.</p>
 <li><b>Déposer la clé publique</b> : par l'administrateur (édition de l'utilisateur › GPG key) ou par l'utilisateur lui-même (<b>My preferences › GPG key</b>).</li>
 <li>Vérifier que le profil a <b>Execute</b> sur <b>Credential recovery</b>.</li>
 </ol>
+<div class="tw"><table><thead><tr><th>Geste</th><th>Commande ou écran</th></tr></thead><tbody>
+<tr><td>Créer la paire</td><td><code>gpg --gen-key</code> (Real name, e-mail)</td></tr>
+<tr><td>Exporter</td><td><code>gpg --output prive.asc --armor --export-secret-keys</code> (clé privée, à garder) · <code>gpg --output public.asc --armor --export</code> (clé publique, fichier <b>.asc</b> à déposer)</td></tr>
+<tr><td>Déposer</td><td>My preferences › GPG key : glisser-déposer (« Upload a public GPG key »), puis l'<b>empreinte</b> (GPG key fingerprint) s'affiche ; « No GPG key found » si absente ; bouton <i>Delete existing GPG key</i></td></tr>
+<tr><td>Lire l'archive quotidienne</td><td>L'e-mail contient <code>credentials.zip</code>, un fichier chiffré par compte. Linux : <code>unzip -c -- credentials.zip compte@domaine.asc | gpg -d | iconv -f utf-16</code> ; Windows : <code>7z.exe e -so -- credentials.zip … | gpg2.exe -d</code></td></tr>
+</tbody></table></div>
+<p>Dans les propriétés d'un profil, la ligne <b>Credential recovery</b> n'admet qu'un niveau : <b>Execute</b> (les autres droits vont de View à Modify).</p>
 <p>Notifications envoyées : <b>1.</b> clé GPG absente ; <b>2.</b> mot de passe d'un compte cible changé ; <b>3.</b> identifiants de tous les comptes cibles, chaque jour à 2 h 34.</p>
 
 <!-- ===================================================================== -->
@@ -597,6 +735,15 @@ les paramètres facultatifs, le <b>délai d'expiration</b> de l'approbation.</p>
 <tr><td>Pendant la time frame autorisée</td><td>No approval required · Automatic approval · Approval with quorum (nombre d'approbations)</td></tr>
 <tr><td>Hors de la time frame</td><td>Access blocked · Automatic approval · Approval with quorum</td></tr>
 </tbody></table></div>
+<div class="viz"><div class="t">Une demande d'accès dans le temps</div>
+<svg viewBox="0 0 900 250" role="img" aria-label="Durée demandée, durée accordée, annulation">
+<g class="vz-step"><line class="vz-wire" x1="40" y1="200" x2="870" y2="200"/><text class="vz-sub" x="870" y="220" text-anchor="end">temps</text>
+<text class="vz-lbl" x="40" y="30">Demande : début + durée (ex. 1 h) + ticket + commentaire</text></g>
+<g class="vz-step"><rect class="vz-box" x="120" y="50" width="640" height="34" rx="6"/><text class="vz-lbl" x="440" y="72" text-anchor="middle">Durée demandée = intervalle d'approbation (1 h)</text><text class="vz-sub" x="120" y="100">si personne ne répond : demande fermée</text></g>
+<g class="vz-step"><rect class="vz-ok" x="120" y="115" width="320" height="34" rx="6"/><text class="vz-lbl vz-t-ok" x="280" y="137" text-anchor="middle">Durée accordée (30 min) : 1 approbateur</text></g>
+<g class="vz-step"><rect class="vz-filt" x="120" y="158" width="160" height="30" rx="6"/><text class="vz-sub" x="200" y="178" text-anchor="middle">plusieurs : 15 min</text><text class="vz-sub" x="300" y="178">quorum : la validation finale fixe l'accès</text></g>
+<g class="vz-step"><rect class="vz-bad" x="600" y="115" width="250" height="34" rx="6"/><text class="vz-lbl vz-t-bad" x="725" y="137" text-anchor="middle">Annulation → déconnexion</text></g>
+</svg></div>
 <div class="tw"><table><thead><tr><th>Modèle</th><th>Déroulé</th></tr></thead><tbody>
 <tr><td>1 approbateur</td><td>Demande d'une durée (ex. 1 h = intervalle d'approbation) → acceptation pour une durée éventuellement <b>réduite</b> (ex. 30 min = intervalle d'accès). Demande <b>fermée</b> si ni acceptée ni refusée à temps.</td></tr>
 <tr><td>Plusieurs approbateurs</td><td>Une <b>première validation</b> fixe une durée, la <b>validation finale</b> l'accès effectif (ex. 15 min) : la durée ne peut que se réduire.</td></tr>
@@ -604,12 +751,18 @@ les paramètres facultatifs, le <b>délai d'expiration</b> de l'approbation.</p>
 <ul>
 <li><b>Utilisateur</b> : demande depuis le web, le proxy RDP ou le proxy SSH (heure de début, durée, numéro de ticket, commentaire). Si la configuration le permet <b>hors time frame</b>, il peut <b>planifier</b> une intervention (week-end, heures creuses).</li>
 <li><b>Approbateur</b> : reçoit des notifications, examine, <b>modifie</b> (durée, commentaire obligatoire), approuve ou refuse ; il peut <b>annuler une session approuvée</b> : l'utilisateur est <b>déconnecté automatiquement</b>.</li>
-<li><b>E-mails</b> de demande et de décision envoyés à l'utilisateur et aux approbateurs <b>si un serveur SMTP</b> est configuré.</li>
+<li><b>Formulaire de l'approbateur</b> : <b>Duration</b> au format <code>[heures]h[minutes]m</code>, au plus la durée demandée (ex. 1h) ; <b>Timeout</b> (délai pour ouvrir la session) : <b>0 = pas de délai</b>, maximum <b>10m</b> ; commentaire obligatoire ; boutons Approve / Reject.</li>
+<li><b>E-mails</b> de demande et de décision envoyés à l'utilisateur et aux approbateurs <b>si un serveur SMTP</b> est configuré. Celui de l'approbateur contient un <b>lien de réponse</b> direct vers la demande.</li>
+<li><b>Groupe d'approbateurs</b> : un groupe d'utilisateurs ordinaire (onglets General / Mappings / Restrictions, time frame, membres au profil approver).</li>
 </ul>
 
 <h3 id="ch11-3">11.3 Pour le Password Manager</h3>
 <p>Même configuration (approbateur, groupe, autorisation). L'utilisateur demande à faire un <b>check out</b> ; une fois
 accepté : check out, consultation, check in. Les mots de passe ne se consultent <b>que par l'interface web</b> (HTTPS).</p>
+<ul>
+<li><b>Demande</b> (icône avion en papier sur le secret) : Start time, Duration (h/min), <b>Ticket</b> et <b>Comment</b> <b>obligatoires</b>.</li>
+<li><b>Côté approbateur</b> : bandeau « You have one approval to review », liste rafraîchie automatiquement (toutes les <b>5 s</b>), colonnes Status, <b>Quorum</b> (approbations obtenues / requises, ex. 1/1), Ticket, User, Target, Beginning, End, Duration, Answers.</li>
+</ul>
 
 <!-- ===================================================================== -->
 <h2 id="ch12"><span class="num">12.</span> Audit</h2>
@@ -620,14 +773,15 @@ accepté : check out, consultation, check in. Les mots de passe ne se consultent
 <div class="card"><h4>Four hands</h4>L'auditeur <b>prend la main</b> à côté de l'utilisateur (session partagée, invitation à accepter).</div>
 <div class="card"><h4>Fermer</h4>L'auditeur <b>coupe</b> une connexion en cours (« session killed by admin »).</div>
 </div>
+<p>Écran <i>Current sessions</i> : rafraîchi automatiquement (5 s) ; colonnes Status, User, Target, Target host/IP, protocole source/destination, Start time, Duration ; icônes <b>kill</b> (lien rompu), <b>observation</b> (loupe) et clé.</p>
 
 <h3 id="ch12-2">12.2 Historiques</h3>
 <div class="tw"><table><thead><tr><th>Écran</th><th>Contenu</th></tr></thead><tbody>
-<tr><td><b>Session history</b></td><td>Statut : terminée normalement, <b>tuée par un admin</b>, <b>interrompue par le Bastion</b>, auditée. <b>RDP</b> : vidéo découpée en parties, <b>métadonnées</b> à visualiser ou télécharger. <b>SSH</b> : enregistrement au format <b>ttyrec</b> (lu avec <b>ttyplay</b>) ou <b>texte</b>. Sessions <b>RAWTCPIP</b> aussi.</td></tr>
-<tr><td><b>Account history</b></td><td>Comment les <b>comptes secondaires</b> sont utilisés</td></tr>
-<tr><td><b>Approval history</b></td><td>Les approbations accordées</td></tr>
-<tr><td><b>Authentication history</b></td><td>Comportement des comptes <b>primaires</b> à l'authentification (export CSV)</td></tr>
-<tr><td><b>Connection statistics</b></td><td>Graphiques ; filtre <b>Unused resources</b> : utilisateurs ou cibles inutilisés sur une période (comptes à supprimer)</td></tr>
+<tr><td><b>Session history</b></td><td>Statut : terminée normalement, <b>tuée par un admin</b>, <b>interrompue par le Bastion</b>, auditée. <b>RDP</b> : vidéo générée à la demande (on peut continuer à utiliser l'interface), <b>vidéo complète</b> téléchargeable (<i>Full video</i>) et vignettes par <b>chapitres</b> ; <b>métadonnées</b> (<i>Session data</i>) à visualiser ou télécharger : événements comme l'établissement de session ou l'ouverture de canaux. <b>SSH</b> : enregistrement au format <b>ttyrec</b> (lu avec <b>ttyplay</b>) ou <b>texte</b>. <b>RAWTCPIP</b> : téléchargeable en <b>pcap</b>, à ouvrir dans <b>Wireshark</b>.</td></tr>
+<tr><td><b>Account history</b></td><td>Comment les <b>comptes secondaires</b> sont utilisés ; <b>Password change history</b> : date, utilisateur, commentaire de chaque changement de mot de passe d'un compte</td></tr>
+<tr><td><b>Approval history</b></td><td>Les demandes : Status, <b>Quorum</b> (ex. 1/1, 0/1), Ticket, User, Target, Beginning, End, Duration, Answers ; le détail montre le commentaire de chaque approbateur</td></tr>
+<tr><td><b>Authentication history</b></td><td>Comportement des comptes <b>primaires</b> à l'authentification : Timestamp, User name, <b>Source IP</b>, Result, <b>Diagnosis</b> (ex. identifié en local, authentifié par <code>local_password</code> ; ou « Authentication failed » sur un nom inconnu). Export CSV</td></tr>
+<tr><td><b>Connection statistics</b></td><td><b>8 graphiques</b> sur une période (Start/End date, <i>Generate charts</i>) : connexions aux cibles par équipement, par compte cible, par utilisateur, par durée et par date ; connexions au Bastion par utilisateur ; durée totale par utilisateur ; maximum de connexions parallèles par date. Barres succès/échec, réglage <b>top N</b> (35 au plus) ou top N inversé, export CSV de chaque graphique. Filtre <b>Unused resources</b> : utilisateurs ou cibles inutilisés sur une période (comptes à supprimer)</td></tr>
 </tbody></table></div>
 
 <h3 id="ch12-3">12.3 Enregistrements : chiffrement, stockage, rétention</h3>
@@ -646,7 +800,10 @@ accepté : check out, consultation, check in. Les mots de passe ne se consultent
 <tr><td><code>--sessions</code>, <code>--protocol</code>, <code>--target</code>, <code>--target-group</code>, <code>--user</code>, <code>--user-group</code></td><td>Filtres (protocoles RDP, SSH…)</td></tr>
 <tr><td><code>--passphrase</code></td><td>Phrase de chiffrement de l'archive</td></tr>
 </tbody></table></div>
-<p><code>WABSessionLogImport -f fichier</code> réimporte une archive (utile après un retour arrière sur appliance physique).</p>
+<p>Exemple : <code>WABSessionLogExport -s 2024-10-15 -e 2024-11-04 --protocol SSH</code>. L'archive est créée sous
+<code>/var/wab/recorded/export_sessions/</code> (extension <code>.archive</code>) et, sans <code>-p</code>, les sessions
+exportées sont <b>purgées de la base</b>. La politique se règle aussi dans Configuration options › <i>Session log policy</i>.</p>
+<p><code>WABSessionLogImport -f fichier</code> réimporte une archive (utile après un retour arrière sur appliance physique) ; chaque session réimportée est signalée « imported into database ».</p>
 
 <!-- ===================================================================== -->
 <h2 id="ch13"><span class="num">13.</span> Access Manager</h2>
@@ -666,7 +823,8 @@ l'infrastructure interne.</p>
 <g class="vz-step"><line class="vz-wire" x1="670" y1="105" x2="740" y2="105"/><text class="vz-sub" x="705" y="95" text-anchor="middle">RDP, SSH, VNC…</text><rect class="vz-ok" x="740" y="70" width="150" height="70" rx="8"/><text class="vz-lbl vz-t-ok" x="815" y="110" text-anchor="middle">Cibles</text></g>
 </svg></div>
 <p>L'Access Manager parle au Bastion en <b>HTTPS / API</b> (administration, liste des autorisations) et fait passer
-les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles. Il sert <b>plusieurs organisations</b>.</p>
+les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles (RDP, SSH, VNC, TELNET, RLOGIN). L'AM authentifie
+les utilisateurs auprès du contrôleur de domaine en <b>LDAP/S</b> et récupère leurs <b>autorisations depuis le Bastion</b>. Il sert <b>plusieurs organisations</b>.</p>
 
 <h3 id="ch13-2">13.2 Configuration principale</h3>
 <ul>
@@ -679,6 +837,16 @@ les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles. Il 
 <div class="card"><h4>SSH</h4>Shell SSH, session <b>SFTP</b>, envoi/téléchargement en <b>SCP</b>, <b>commande distante</b> ; ces actions s'activent ou se désactivent.</div>
 <div class="card"><h4>Mots de passe</h4>Authorizations › Passwords, icône de <b>cadenas</b> : login et mot de passe du compte secondaire.</div>
 </div>
+<div class="tw"><table><thead><tr><th>Écran</th><th>Détail</th></tr></thead><tbody>
+<tr><td>Clé d'API (Bastion, Configuration › API keys)</td><td>Name et <b>IP limitations</b> ; la clé est générée aléatoirement et <b>ne se relit plus</b> une fois la fenêtre fermée : la copier avant</td></tr>
+<tr><td><i>Add a Bastion</i> (AM)</td><td>Organization, Name, Host, API Key, Cluster, <b>Strip Domain</b>, Approval Time Zone, <b>Allow Session Search</b>, « Use as an authenticator / identifier », bouton <b>Test Connection</b></td></tr>
+<tr><td>Menu de configuration de l'AM</td><td>Organizations, Domains, LDAP Servers, RADIUS Servers, SAML Identity Providers, Password Policies, Themes, Bastions, Profiles, Users</td></tr>
+<tr><td>Utilisateur local AM</td><td>Onglets Identity / Rights : Login, Email, Approval Time Zone, mot de passe, <b>Force Password Change</b>, Language, bouton <b>Unlock User</b>, Description</td></tr>
+<tr><td>Explorateur d'autorisations</td><td>Create / Edit / Delete Folder, Sort authorizations, <b>Synchronize</b> ; onglets <b>Explorer / Search / Tag Explorer</b> ; menus Authorizations (Sessions, Passwords) et Approval</td></tr>
+<tr><td>Session RDP web</td><td>Barre : Send Keys, disposition du clavier, <b>Clipboard</b>, Disconnect. Clipboard : <b>Send Content</b> (copier vers la session), <b>Show Clipboard</b> (récupérer ce qu'on a copié dans la session), <b>Upload File</b> (envoyer un fichier), <b>Download File</b> (récupérer un fichier copié dans la session), Clear Clipboard</td></tr>
+<tr><td>Cible SSH</td><td>Fenêtre « Choose an SSH action » : <b>shell SSH</b>, <b>session SFTP</b> (explorateur web), <b>SCP Upload</b>, <b>SCP Download</b> (chemin distant à saisir), <b>Remote Command</b> (une commande, sortie affichée). Un compte à checkout est extrait avant la connexion</td></tr>
+<tr><td>Authorizations › Passwords</td><td>L'œil affiche le mot de passe <b>30 s, 1 min ou 2 min</b> ; bouton <b>Check-in</b> sur un compte verrouillé ; bouton de téléchargement de l'<b>AM Universal Tunneling</b></td></tr>
+</tbody></table></div>
 
 <h3 id="ch13-3">13.3 Configuration avancée</h3>
 <ul>
@@ -691,9 +859,22 @@ les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles. Il 
   <li>L'<b>Audit log</b> de l'AM trace l'usage de l'<b>AM lui-même</b> (toutes organisations), <b>pas</b> les sessions du Bastion.</li>
   </ul></li>
 <li><b>Paramètres</b> : <b>Application</b> (comportement), <b>certificat serveur</b> (certificat auto-généré par défaut, à remplacer par celui de l'entreprise), <b>journaux</b> (niveau par défaut <b>INFO</b> ; <b>DEBUG</b> seulement sur des composants précis, à la demande du support), <b>base de données</b> (sauvegarde, restauration).</li>
-<li><b>Sauvegarde CLI</b> : en root, <code>wabam-backup</code> puis un mot de passe ; restauration : <code>wabam-restore</code> avec le fichier et le mot de passe.</li>
+<li><b>Sauvegarde CLI</b> : en root, <code>wabam-backup --backupDir /tmp</code> puis un mot de passe (deux fois) → fichier <code>backup_[date]-[heure].wambk</code> (dump MariaDB du schéma de l'AM, avec somme de contrôle) ; restauration : <code>wabam-restore --backupFile … --backupPassword …</code>.</li>
 <li><b>Mise à jour</b> : télécharger l'ISO, la déposer, la monter dans <code>/mnt</code> (<code>mount -o loop</code>), lancer <code>access-manager-upgrade.sh</code>, redémarrer.</li>
 </ul>
+<p>Quatre familles de fonctions avancées : gestion avancée des utilisateurs, personnalisation de l'interface, audit et supervision, outils d'administration et de maintenance. Le détail des écrans :</p>
+<div class="tw"><table><thead><tr><th>Écran</th><th>Détail</th></tr></thead><tbody>
+<tr><td>Theme</td><td>Onglets Logos / Colors / Tag Colors ; Name, Page Title, logos d'en-tête et de connexion, images de fond, Display Copyright ; Save puis Apply</td></tr>
+<tr><td>Password Policies</td><td><b>Une par organisation</b></td></tr>
+<tr><td>Édition d'un Bastion</td><td>En plus des champs de création : Change API Key, <b>Reset Bastion Certificate</b>, Reset SSH / RDP Fingerprint, version d'API affichée ; avec <i>Allow Session Search</i> = Yes, <b>Search Start Date</b> et login de l'auditeur obligatoires</td></tr>
+<tr><td>Auditeur spécifique</td><td>Profil <b>Auditor</b>, champ <b>Restricted Source IPs</b> (une IP par ligne). Les comptes venus du Bastion ont un login <code>utilisateur@NomDuBastion</code></td></tr>
+<tr><td>Audit Log</td><td>Filtres Organization, Action, Object Type, Object Name, Outcome, Actor, dates, mots-clés</td></tr>
+<tr><td>Session Audit</td><td>Recherche par mot-clé ou formulaire : utilisateurs, protocoles, dates, équipements et comptes cibles, Bastions, statut. Résultats : <i>View session detail</i> (Bastion, utilisateur, id de session, protocole, IP source, cible, métadonnées horodatées) et <i>Replay session</i> (en popup ou nouvel onglet, <i>Download video</i>)</td></tr>
+<tr><td>Settings › Application</td><td>Sections Bastion (ex. délai de connexion 30), Language, <b>Automatic Audit Purge</b>, RDP, REST API, Session Audit, SCP, Session, SFTP, SSH, Tag, User Interface, Universal Tunneling, Web ; bouton <i>Restore built-in values</i></td></tr>
+<tr><td>Settings › Server Certificate</td><td>Fichier <b>PKCS#12 (.p12)</b>, mot de passe facultatif ; le serveur <b>redémarre automatiquement</b> après le dépôt</td></tr>
+<tr><td>Settings › Logs</td><td>Niveaux OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE, ALL ; un niveau <i>Default</i> et un par composant (Application, Configuration, Target Access, Third Party) ; téléchargement d'une archive ZIP des journaux</td></tr>
+<tr><td>Settings › Database</td><td><i>Encryption Key</i> ; Save Database (export par organisation) ; Restore Database à partir d'un zip, en mode <b>Create</b> (nouvelles organisations) ou <b>Reset</b> (réinitialise les organisations existantes)</td></tr>
+</tbody></table></div>
 
 <!-- ===================================================================== -->
 <h2 id="ch14"><span class="num">14.</span> Le support WALLIX</h2>
@@ -703,12 +884,19 @@ les connexions <b>RDP / SSH</b> ; le Bastion se connecte ensuite aux cibles. Il 
 <li><b>Ticket non conforme</b> : pas d'explication, pas de fichier, capture ni syslog. <b>Conforme</b> : problème clair dans l'objet, toutes les informations, fichiers de debug et capture joints.</li>
 <li><b>7 bonnes pratiques</b> : coordonnées · objet concis et informatif · contexte · détails et messages ou codes d'erreur · ce qui a déjà été tenté · pièces jointes (debug) · plateforme et <b>version</b>.</li>
 <li>Fichiers : en général le <b>syslog</b> suffit, le support peut demander les <b>logs de debug</b> ; joindre aussi les fichiers <b>wabcheck</b>.</li>
-<li>Formulaire : organisation (le bon contrat), produit et version, <b>impact</b> (si personne ne peut travailler, le support rappelle), objet, description, pièces jointes. Urgence : on peut <b>appeler</b>.</li>
-<li>Suivi : l'ingénieur passe le cas « In Progress » et répond par une <b>demande</b> d'informations ou de tests, une <b>suggestion</b>, un <b>appel</b>, ou une <b>information</b> (où trouver la réponse).</li>
-<li>Délai de réponse : <b>Bronze 1 jour</b>, <b>Gold 2 heures</b>.</li>
-<li>Nouvelle fonctionnalité : ouverture d'une <b>MPL</b> pour la gestion produit (réponse en plusieurs mois), numéro communiqué, ticket fermé.</li>
-<li>Clôture par l'ingénieur ou par le client ; retour d'avis ; un cas fermé se <b>rouvre</b> (statut « Re-Open », ou automatiquement par un nouveau commentaire).</li>
+<li>Portail : tuiles <i>downloads</i>, base de connaissances (<i>pam</i>, recherche par mots-clés) et <i>IDaaS</i> ; la documentation Bastion comprend notamment Release Notes, Deployment, Administration, User, Auditor, SIEM et Operation Guides, et le guide de migration vers Bastion 12.</li>
+<li>Formulaire (<i>Submit a request</i>) : organisation (le bon contrat), produit (Bastion, Access Manager, WALLIX ONE remote access) et version, <b>impact</b> en trois niveaux (opérationnel · opérationnel mais plusieurs utilisateurs gênés · non fonctionnel ; s'il y a impact, le support rappelle), objet (le portail suggère des articles), description, pièces jointes. Urgence : on peut <b>appeler</b>. Le syslog se récupère par System › Syslog › <i>Download syslog file</i> (zip).</li>
+<li>Suivi : l'ingénieur passe le cas « In Progress » et répond par l'un de quatre types : <b>#1 REQUEST</b> (demande d'informations ou de tests), <b>#2 SUGGESTION</b> (solution proposée), <b>#3 CALL</b> (appel pour déboguer ou revoir la solution), <b>#4 INFO</b> (où trouver la réponse).</li>
+<li>Délai de réponse : <b>Bronze 1 jour</b>, <b>Gold 2 heures</b> (tableau ci-dessous).</li>
+<li>Nouvelle fonctionnalité : ouverture d'une <b>MPL</b> pour la gestion produit (réponse en plusieurs mois), référence <code>MPL-&lt;numéro&gt;</code> communiquée par e-mail avec un suivi de l'avancement, ticket fermé.</li>
+<li>Clôture par l'ingénieur une fois le cas résolu <b>et validé avec le client</b>, ou par le client si le problème a disparu (WALLIX aimerait alors savoir ce qui l'a résolu) ; retour d'avis ; un cas fermé se <b>rouvre</b> (statut « Re-Open », ou automatiquement par un nouveau commentaire).</li>
 </ul>
+<div class="tw"><table><thead><tr><th>Niveau de maintenance</th><th>Bronze</th><th>Gold</th></tr></thead><tbody>
+<tr><td>Nouvelles versions, hotfixes, portail en libre-service 24/7</td><td>Oui</td><td>Oui</td></tr>
+<tr><td>Accès au support</td><td>Lundi-vendredi hors fériés France et Canada ; 8 h-19 h CET (EMEA), 8 h-17 h EST (Amérique du Nord)</td><td><b>24/7</b></td></tr>
+<tr><td>Comptes d'accès au portail</td><td>2</td><td>6</td></tr>
+<tr><td>Délai de réponse</td><td><b>J+1</b></td><td><b>H+2</b></td></tr>
+</tbody></table></div>
 
 <!-- ===================================================================== -->
 <h2 id="ch15"><span class="num">15.</span> Les labs : l'ordre des opérations</h2>
@@ -778,7 +966,7 @@ Oui : par défaut aucune donnée de session n'est affichée, il faut lancer une 
 </div>
 
 <button id="top" title="Haut de page">↑</button>
-<script src="qcm.js?v=2"></script>
+<script src="qcm.js?v=3"></script>
 <script src="../assets/app.js?v=35"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'cyb5002');</script>
 </body>
