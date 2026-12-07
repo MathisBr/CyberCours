@@ -86,8 +86,8 @@ body {
   position: sticky; top: 0; z-index: 60;
   display: flex; align-items: center; gap: 14px;
   padding: 10px 18px;
-  background: color-mix(in srgb, var(--bg-soft) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg-soft) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
   border-bottom: 1px solid var(--border);
 }
 .topbar .brand { font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 9px; }
@@ -103,6 +103,7 @@ body {
   transition: .14s ease; white-space: nowrap;
 }
 .btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:active:not(:disabled) { transform: scale(0.97); transition: transform 100ms ease-out; }
 .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .btn.primary:hover { filter: brightness(1.1); color: #fff; }
 .btn.ghost { background: transparent; }
@@ -558,6 +559,17 @@ html[data-theme="dark"] .pkt-txt { fill: #0d1117; }
 .panel-hl.s-evil { fill: var(--danger-soft); }
 .panel-hl.s-ok   { fill: var(--ok-soft); }
 .panel-hl.s-warn { fill: var(--warn-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .node.s-pwn .node-box, .link.s-evil .link-wire { animation: none; }
+  .progress > i { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar { background: var(--bg-soft); backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .topbar, .btn, #search { border-color: var(--fg-mute); }
+}
 
 /* ---------- Barre de commande ---------- */
 .scene-bar {

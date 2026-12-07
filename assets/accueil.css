@@ -76,6 +76,7 @@ html[data-theme="dark"] .cours.k-purple { --k: #b391f2; }
   background: var(--bg-alt); border: 1px solid transparent; transition: border-color .15s, transform .15s;
 }
 .res:hover, .res:focus-visible { border-color: var(--k); transform: translateX(2px); }
+.res:active { transform: scale(0.985); transition: transform 100ms ease-out; }
 .res:focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }
 .res .tag {
   font-size: .64rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
@@ -88,6 +89,10 @@ html[data-theme="dark"] .cours.k-purple { --k: #b391f2; }
 .res .meta { font-size: .78rem; color: var(--fg-soft); text-align: right; white-space: nowrap; }
 .res .bar { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: var(--border-soft); overflow: hidden; }
 .res .bar i { display: block; height: 100%; width: 0; background: var(--k); border-radius: 999px; transition: width .6s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .res:hover, .res:focus-visible { transform: none; }
+  .res .bar i { transition: none; }
+}
 
 /* ---- Programme ---- */
 .prog { border-top: 1px dashed var(--border); padding-top: 8px; }

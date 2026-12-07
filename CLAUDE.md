@@ -63,6 +63,37 @@ Une page de cours sans `#toc` n'a pas d'onglets ; un lien `page.html#qcm` ouvre 
 `grep -n` pour situer, puis `Read` avec `offset`/`limit`, et `Edit` ciblé. Les composants sont
 documentés ci-dessous : inutile d'ouvrir une autre fiche pour les retrouver.
 
+## Sous-agents : le bon modèle pour chaque tâche
+
+Ce fichier **autorise et demande** de déléguer à des sous-agents (outil `Agent`, paramètre `model`)
+les tâches qui ne demandent pas le modèle de la session, pour ne consommer que ce qu'il faut. La
+répartition ci-dessous vient d'un test comparatif mené sur ce site (25/11/2026) : sur la même
+épreuve, Sonnet et Haiku ont évité tous les pièges de sources et écrit des QCM justes, mais le QCM
+de Haiku mettait la bonne réponse en plus courte 9 fois sur 10.
+
+| Modèle | Tâches à lui confier |
+|---|---|
+| **haiku** | Tout ce qui est mécanique ou vérifiable : lancer `sources.py` et résumer `INDEX.md` ; extraire les sections ou les encadrés d'une transcription ; **vérifier une affirmation dans le verbatim** (horodatage à l'appui) ; chercher où une notion figure dans une fiche ; proposer un tri de la sortie de `couverture.py` (bruit / notion) ; lister les fichiers modifiés et rédiger le message de commit. |
+| **sonnet** | Le travail courant de rédaction : synthétiser une transcription longue en notes structurées ; rédiger ou compléter un chapitre de fiche ; écrire un lot de questions de QCM sur un chapitre ; relire un chapitre contre ses sources. |
+| **le modèle de la session** (le plus capable) | Orchestrer ; décider de la structure d'une fiche nouvelle ; arbitrer entre sources contradictoires ; relire et intégrer ce que les sous-agents rendent ; relecture finale d'une fiche et de son QCM avant un partiel. |
+
+Règles de délégation :
+
+- **Ne pas déléguer ce qui tient en deux ou trois appels d'outils** : le brief coûte plus que la tâche.
+- **Paralléliser** les tâches indépendantes (une transcription par sous-agent, par exemple), en un seul message.
+- **Brief complet** : un sous-agent ne sait que ce qu'on lui écrit. Donner les chemins exacts, les
+  sections de ce fichier à respecter (règles 1 à 3 et format pour un QCM), le format de sortie, et
+  rappeler que les blocs « > 🎯 [POINT EXAMEN …] » des transcriptions sont **ajoutés par l'outil de
+  transcription** : seules les lignes horodatées `[mm:ss]` sont les paroles de l'enseignant.
+- **Les sous-agents écrivent dans le dossier temporaire de la session (scratchpad), jamais dans le
+  site.** Le modèle de la session relit, vérifie et intègre lui-même.
+- **Toute production d'un sous-agent est vérifiée avant intégration** : `qcmcheck.py` sur un QCM,
+  contrôle par sondage des faits dans le verbatim, et mesure du **rang de longueur** de la bonne
+  réponse (sur 4 options, viser environ 25 % par rang : ni toujours la plus longue, ni toujours la
+  plus courte, ni toujours la deuxième). Un QCM écrit par haiku se relit systématiquement.
+- Un sous-agent ne commite, ne pousse et ne publie rien (sur ce PC, le site n'est de toute façon pas
+  un dépôt git : il est poussé depuis un autre poste).
+
 ## Composants (assets/core.css, viz.css, app.js)
 
 Tout est déjà stylé, thème sombre compris. Une fiche n'a **ni `<style>` ni `<script>` propres**.
