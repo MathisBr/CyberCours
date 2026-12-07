@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYB5002 — Ce que le prof a signalé</title>
+<link rel="stylesheet" href="../assets/core.css?v=28">
+<link rel="stylesheet" href="../assets/viz.css?v=12">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> CYB5002 <small>· signaux d'examen</small></div>
+  <div class="spacer"></div>
+  <a class="home" href="fiche.html">← La fiche</a>
+  <a class="home" href="../index.html">Accueil</a>
+  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+</header>
+
+<main class="px-wrap">
+
+<div class="hero" style="margin-top:22px">
+  <h1>Ce que le prof a signalé</h1>
+  <p class="lead">Relecture des quatre enregistrements du 7 décembre (chapitre IAM l'après-midi, puis installation, système et
+  Session Manager) et du mini-quiz 1 de la WALLIX Academy. Sous chaque citation, la réponse à savoir donner et le lien vers la fiche.</p>
+</div>
+
+<div class="callout"><div class="t">Méthode</div>
+Seules les paroles horodatées de l'enseignant comptent : les encadrés « point examen » ajoutés par l'outil de transcription sont écartés.
+Les citations sont resserrées sans en changer le sens. Quand la transcription déforme un nom technique, la fiche suit le support
+(<code>/var/wab/backups</code>, compte <code>wabupgrade</code>, versions long-term quand Y = 0).
+</div>
+
+<div class="px-seance">L'examen</div>
+
+<div class="px-item fort"><div class="src">7 déc., 2e partie · 01:02 <span class="th">Le format</span></div>
+<blockquote>L'examen c'est un QCM de 40 questions sur une durée de 1 heure. […] C'est uniquement sur ce qui a été vu aujourd'hui et demain. Et il faut avoir 80 % de réussite pour avoir la certification.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+40 questions, 1 heure (minuteur lancé à l'ouverture), 80 % pour être certifié, soit 32 bonnes réponses. Langue changeable (français / anglais)
+en cours d'examen, en cliquant sur ses initiales, sans conséquence. Le support d'ouverture annonçait 20 questions, 45 min et 70 % :
+c'est l'annonce orale de l'enseignant qui fait foi pour cette session.
+<a class="lien" href="fiche.html#essentiel">→ L'essentiel</a></div></div>
+
+<div class="px-item fort"><div class="src">7 déc., 2e partie · 45:13 <span class="th">Le type de questions</span></div>
+<blockquote>— Et du coup, ça sera des questions comme ça ? — Ouais, ça va être de ce type-là. — La certif ? — L'examen final, ouais, la certif.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Les questions de l'examen ressemblent à celles des mini-quiz : des cas pratiques courts, parfois à <b>plusieurs bonnes réponses</b>
+(« choisir au moins une réponse »). Les quatre questions du mini-quiz 1 sont reprises plus bas.</div></div>
+
+<div class="px-item"><div class="src">7 déc., 1re partie · 05:06 <span class="th">Ce qui sera interrogé</span></div>
+<blockquote>C'est je pense surtout sur ce qu'on va faire demain où vous allez avoir des questions dans le QCM.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Le chapitre IAM du premier après-midi est une introduction ; le gros des questions porte sur les produits PAM (Bastion, Access Manager),
+c'est-à-dire les supports WCA-P.
+<a class="lien" href="fiche.html#ch1">→ Fiche chapitre 1</a></div></div>
+
+<div class="px-seance">Les notions</div>
+
+<div class="px-item fort"><div class="src">7 déc., 3e partie · 20:32 <span class="th">La durée de la checkout policy</span></div>
+<blockquote>Cette mention de temps, ça s'applique uniquement pour le password checkout. Pour la partie session, la partie temps ne s'applique pas. Cette question-là, je sais que c'est une question qui peut tomber au moment du QCM. C'est important de le retenir.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Les durées de la checkout policy (durée, extension, maximum) ne valent que pour la <b>consultation d'un mot de passe</b>, jamais pour la
+durée d'une session. La policy <i>default</i> n'a pas de verrou.
+<a class="lien" href="fiche.html#ch6-3">→ Fiche §6.3</a></div></div>
+
+<div class="px-item"><div class="src">7 déc., 2e partie · 13:52 <span class="th">La passphrase</span></div>
+<blockquote>Le choix que vous faites maintenant est définitif, on ne pourra pas revenir en arrière. […] Si vous perdez votre passphrase, vous êtes bon pour une réinstallation complète.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Choisie à la première connexion : modifiable, jamais supprimable ; refusée au départ, impossible à ajouter ensuite. Ressaisie à chaque
+redémarrage. Perdue : ni le support ni la R&amp;D ne peuvent aider, et les sauvegardes la redemandent.
+<a class="lien" href="fiche.html#ch3-2">→ Fiche §3.2</a></div></div>
+
+<div class="px-item"><div class="src">7 déc., 2e partie · 16:02 et 3e partie · 11:36 <span class="th">« Très important »</span></div>
+<blockquote>Une fois qu'on a créé l'équipement, très important, on va devoir lui ajouter un service. […] On va renseigner sa langue par défaut, son profil, très important.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Un équipement sans <b>service</b> est inutilisable : le service donne le protocole, le port, la politique de connexion et les
+sous-protocoles. Un compte primaire tire tous ses droits d'administration de son <b>profil</b>.
+<a class="lien" href="fiche.html#ch6-2">→ Fiche §6.2</a></div></div>
+
+<div class="px-seance">Le mini-quiz 1 (entraînement, non noté)</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 1 · question 1 <span class="th">Prestataires externes</span></div>
+<blockquote>Des prestataires externes doivent accéder à des serveurs Windows via le Bastion : que faire ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+Les faire entrer par un <b>VPN</b> puis se connecter au Bastion dans ce tunnel. Jamais d'ouverture du Bastion sur Internet, ni en 443 ni en
+3389 : il reste dans un réseau isolé. L'autre solution du cours est l'<b>Access Manager</b> en DMZ, absent des choix proposés.
+<a class="lien" href="fiche.html#ch2-1">→ Fiche §2.1</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 1 · question 2 <span class="th">Hyperviseurs supportés (plusieurs réponses)</span></div>
+<blockquote>Quels sont les systèmes de virtualisation supportés officiellement par le WALLIX Bastion ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Microsoft Hyper-V, VMware, KVM</b>. Ni VirtualBox ni QEMU ne figurent dans les bonnes réponses.
+<a class="lien" href="fiche.html#ch2-2">→ Fiche §2.2</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 1 · question 3 <span class="th">L'Access Manager</span></div>
+<blockquote>L'Access Manager : est une appliance physique ? doit fonctionner avec le Bastion ? est un composant du Bastion ? peut fonctionner sans le Bastion ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+Il <b>doit fonctionner avec le Bastion</b> : c'est un produit séparé (pas un composant du Bastion), qui n'a pas de sens seul.
+<a class="lien" href="fiche.html#ch13-2">→ Fiche §13.2</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 1 · question 4 <span class="th">Restaurer sur un autre Bastion</span></div>
+<blockquote>Je restaure la configuration du Bastion1 sur le Bastion2 nouvellement installé : quelle passphrase renseigner ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+La passphrase du <b>Bastion1</b> (celui qui a produit la sauvegarde), s'il en avait une, en plus de la clé de sauvegarde.
+<a class="lien" href="fiche.html#ch4-2">→ Fiche §4.2</a></div></div>
+
+</main>
+
+<button id="top" title="Haut de page">↑</button>
+<script src="../assets/app.js?v=35"></script>
+</body>
+</html>

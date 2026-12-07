@@ -34,8 +34,9 @@ window.CATALOGUE = [
   couleur: "blue",
   resume: "Le PAM avec WALLIX Bastion : personne ne touche une cible en direct, le Bastion ouvre la session avec un compte secondaire, l'enregistre, la fait approuver et fait tourner ses mots de passe.",
   programme: [
+    "IAM : cinq piliers, identité et accès ; gamme WALLIX (Trustelem, BestSafe, IAG)",
     "PAM, Bastion, Session, Password et Access Manager ; certification WCA-P",
-    "Installation : physique, virtuelle, cloud ; dimensionnement",
+    "Architecture : VPN ou Access Manager, deux cartes, haute disponibilité, maître/esclaves ; installation",
     "CLI wabadmin sur 2242, passphrase, licence, 6 profils, droits et limitations",
     "Sauvegarde, purge, restauration, versions X.Y.Z.B, mise à jour, retour arrière, ports",
     "Compte primaire et secondaire ; Account, Account mapping, Interactive login",
@@ -52,8 +53,10 @@ window.CATALOGUE = [
   ],
   ressources: [
     { type: "fiche", page: "fiche.html", titre: "Fiche de révision",
-      desc: "Les 17 supports WALLIX WCA-P (installation, Session, Password et Access Manager, approbation, audit, support) et les labs 0 à 2",
-      qcm: { src: "qcm.js", cle: "cyb5002" } }
+      desc: "Les 17 supports WALLIX WCA-P (installation, Session, Password et Access Manager, approbation, audit, support) et les labs 0 à 2, les quatre transcriptions et le mini-quiz 1",
+      qcm: { src: "qcm.js", cle: "cyb5002" } },
+    { type: "examen", page: "points-examen.html", titre: "Ce que le prof a signalé",
+      desc: "Format de l'examen (40 questions, 1 h, 80 %), checkout et sessions, mini-quiz 1 corrigé" }
   ]
 },
 

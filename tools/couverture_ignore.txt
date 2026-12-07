@@ -2863,3 +2863,42 @@ cyb5002-iam-wallix | WE
 cyb5002-iam-wallix | WILL
 cyb5002-iam-wallix | YOU
 cyb5002-iam-wallix | YYYY
+
+# CYB5002 (transcriptions) : notions traitées en français dans la fiche (maître/esclaves, sans verrou, mappés, wabwatchdog, IdP, OpenID Connect), titres de l'outil de transcription, PDM = PEDM mal prononcé, AZERTY = indice de la clé de sauvegarde par défaut (non reproduite)
+cyb5002-iam-wallix | 10 derniers jours
+cyb5002-iam-wallix | 18h50
+cyb5002-iam-wallix | 30 derniers backups
+cyb5002-iam-wallix | 30 derniers jours
+cyb5002-iam-wallix | 35 derniers jours
+cyb5002-iam-wallix | AZERTY
+cyb5002-iam-wallix | Absence d'alerting
+cyb5002-iam-wallix | Absence d'imputabilité (traçabilité)
+cyb5002-iam-wallix | Absence de journalisation des commandes
+cyb5002-iam-wallix | Access Managers
+cyb5002-iam-wallix | Architecture Master / Slave
+cyb5002-iam-wallix | Comptes mappés (mapped)
+cyb5002-iam-wallix | Conséquences d'une infrastructure sans contrôle
+cyb5002-iam-wallix | Dimensionnement
+cyb5002-iam-wallix | Définition
+cyb5002-iam-wallix | Et ça peut être également sur du
+cyb5002-iam-wallix | Identification et confiance
+cyb5002-iam-wallix | Identity Provider
+cyb5002-iam-wallix | Master
+cyb5002-iam-wallix | Master/Slave
+cyb5002-iam-wallix | Modes d'autorisation
+cyb5002-iam-wallix | Moyens d'identification
+cyb5002-iam-wallix | OIDC
+cyb5002-iam-wallix | OS sous-jacent
+cyb5002-iam-wallix | Objectifs principaux
+cyb5002-iam-wallix | PDM
+cyb5002-iam-wallix | Question fréquente au QCM
+cyb5002-iam-wallix | Slave
+cyb5002-iam-wallix | Slaves
+cyb5002-iam-wallix | Surfaces d'attaque couvertes
+cyb5002-iam-wallix | Utilisateurs concernés
+cyb5002-iam-wallix | WAB Watchdog
+cyb5002-iam-wallix | Win Server
+cyb5002-iam-wallix | Without lock
+cyb5002-iam-wallix | Ça nous permettra d'être en
+cyb5002-iam-wallix | Écosystème global
+cyb5002-iam-wallix | Étudiant
