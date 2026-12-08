@@ -22,7 +22,9 @@
 <div class="hero" style="margin-top:22px">
   <h1>Ce que le prof a signalé</h1>
   <p class="lead">Relecture des quatre enregistrements du 7 décembre (chapitre IAM l'après-midi, puis installation, système et
-  Session Manager) et du mini-quiz 1 de la WALLIX Academy. Sous chaque citation, la réponse à savoir donner et le lien vers la fiche.</p>
+  Session Manager), des six du 8 décembre (accès utilisateur, applications, configuration avancée, Password Manager, approbation,
+  audit, Access Manager, support) et des mini-quiz 1 à 6 de la WALLIX Academy. Sous chaque citation, la réponse à savoir donner et le
+  lien vers la fiche.</p>
 </div>
 
 <div class="callout"><div class="t">Méthode</div>
@@ -45,7 +47,15 @@ c'est l'annonce orale de l'enseignant qui fait foi pour cette session.
 <blockquote>— Et du coup, ça sera des questions comme ça ? — Ouais, ça va être de ce type-là. — La certif ? — L'examen final, ouais, la certif.</blockquote>
 <div class="rep"><div class="t">À retenir</div>
 Les questions de l'examen ressemblent à celles des mini-quiz : des cas pratiques courts, parfois à <b>plusieurs bonnes réponses</b>
-(« choisir au moins une réponse »). Les quatre questions du mini-quiz 1 sont reprises plus bas.</div></div>
+(« choisir au moins une réponse »). Les questions des mini-quiz 1 à 6 sont reprises plus bas : on y trouve des vrai / faux, des questions à une réponse et d'autres à
+une ou plusieurs réponses, notées partiellement (2 bonnes cases sur 3 = 0,67 point).</div></div>
+
+<div class="px-item"><div class="src">8 déc., 6e partie · 33:49 <span class="th">La date</span></div>
+<blockquote>— Est-ce que ça peut nous aider à mieux comprendre pour la certification qu'on va passer vendredi ? — Ça ne peut que vous aider à mieux comprendre le fonctionnement du bastion.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+La certification se passe le <b>vendredi 11 décembre</b>. Les labs supplémentaires (domaine AD relié au Bastion, applications Chrome et
+WinSCP à connexion automatique) sont facultatifs : de l'entraînement à la manipulation, pas des questions annoncées.
+<a class="lien" href="fiche.html#ch15">→ Fiche chapitre 15</a></div></div>
 
 <div class="px-item"><div class="src">7 déc., 1re partie · 05:06 <span class="th">Ce qui sera interrogé</span></div>
 <blockquote>C'est je pense surtout sur ce qu'on va faire demain où vous allez avoir des questions dans le QCM.</blockquote>
@@ -77,6 +87,22 @@ Un équipement sans <b>service</b> est inutilisable : le service donne le protoc
 sous-protocoles. Un compte primaire tire tous ses droits d'administration de son <b>profil</b>.
 <a class="lien" href="fiche.html#ch6-2">→ Fiche §6.2</a></div></div>
 
+<div class="px-item fort"><div class="src">8 déc., 3e partie · 01:40 à 04:46 <span class="th">Quand la durée approuvée commence</span></div>
+<blockquote>C'est pas quand l'utilisateur commence que les trente minutes décomptent, c'est à partir du moment où l'approbateur a validé la demande. Donc ça c'est un peu à prendre en compte, à connaître si on le met en place.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+La durée accordée court <b>dès la validation</b>, pas dès la connexion. Avec plusieurs approbateurs, elle court dès la <b>première</b>
+validation alors que l'utilisateur n'entre qu'après la <b>dernière</b> : sur 1 h demandée, il peut ne rester que 15 min. Sans réponse,
+la demande expire à la fin de la durée demandée. L'approbateur peut réduire la durée, jamais l'allonger.
+<a class="lien" href="fiche.html#ch11-2">→ Fiche §11.2</a></div></div>
+
+<div class="px-item"><div class="src">8 déc., 6e partie · 28:18 <span class="th">« Très important » : la version</span></div>
+<blockquote>Très important aussi, ça va être de fournir la version du produit que vous utilisez, parce qu'en fonction de chaque version, chaque version a un peu ses petites spécificités et ses problèmes.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Un bon ticket donne un maximum de détails : le problème précis, ce qui a déjà été tenté, les pièces jointes (syslog par System › Syslog,
+<i>debug information</i> en ZIP par System › Status) et la <b>version exacte</b>. « Il y a un problème, c'est urgent » fait perdre du
+temps à tout le monde.
+<a class="lien" href="fiche.html#ch14">→ Fiche chapitre 14</a></div></div>
+
 <div class="px-seance">Le mini-quiz 1 (entraînement, non noté)</div>
 
 <div class="px-item fort"><div class="src">Mini-quiz 1 · question 1 <span class="th">Prestataires externes</span></div>
@@ -103,6 +129,103 @@ Il <b>doit fonctionner avec le Bastion</b> : c'est un produit séparé (pas un c
 <div class="rep"><div class="t">Réponse</div>
 La passphrase du <b>Bastion1</b> (celui qui a produit la sauvegarde), s'il en avait une, en plus de la clé de sauvegarde.
 <a class="lien" href="fiche.html#ch4-2">→ Fiche §4.2</a></div></div>
+
+<div class="px-seance">Le mini-quiz 2 : Session Manager</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 2 · question 1 <span class="th">RemoteApp en SSH</span></div>
+<blockquote>Peut-on configurer une application en RemoteApp sur une connexion SSH ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Non, c'est impossible</b>. Une application passe toujours par une session RDP sur un serveur RDS ; ni un serveur SSH installé sur le
+RDS, ni le rôle RDS sur un serveur SSH, ni le choix d'un équipement SSH dans l'application n'y changent rien.
+<a class="lien" href="fiche.html#ch8-1">→ Fiche §8.1</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 2 · question 2 <span class="th">Compte secondaire obligatoire ?</span></div>
+<blockquote>Il est obligatoire de définir un compte secondaire pour une cible : vrai seulement en RDP ? en SSH ? pour les applications ? non ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Non</b>, dans aucun cas : avec l'<b>Interactive login</b>, l'utilisateur saisit lui-même les identifiants de la cible, sans compte
+stocké dans le Bastion ; l'account mapping réutilise ses identifiants primaires.
+<a class="lien" href="fiche.html#ch5-2">→ Fiche §5.2</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 2 · question 3 <span class="th">Un groupe d'utilisateurs primaires (plusieurs réponses)</span></div>
+<blockquote>Dans un groupe d'utilisateurs primaires, on peut : ajouter des utilisateurs primaires ? des comptes secondaires ? une action à exécuter si une chaîne est détectée ? les time frames de connexion ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Ajouter des utilisateurs primaires</b>, <b>régler les time frames</b> et <b>ajouter une action sur chaîne détectée</b> (les restrictions,
+notify ou kill). Les comptes secondaires vont dans les <b>groupes de cibles</b>, pas dans les groupes d'utilisateurs.
+<a class="lien" href="fiche.html#ch6-1">→ Fiche §6.1</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 2 · question 4 <span class="th">Protocoles vers les cibles (plusieurs réponses)</span></div>
+<blockquote>Le Bastion peut se connecter aux cibles avec les protocoles : TELNET, SSH, HTTPS, VNC, RDP ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>RDP, SSH, VNC, TELNET</b>. <b>Pas HTTPS</b> : le HTTPS sert à joindre l'interface web du Bastion ; une interface web cible s'ouvre
+dans un navigateur publié en application (AppDriver), donc en RDP.
+<a class="lien" href="fiche.html#ch9-1">→ Fiche §9.1</a></div></div>
+
+<div class="px-seance">Le mini-quiz 3 : Password Manager</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 3 · question 1 <span class="th">Où appliquer la politique de changement (plusieurs réponses)</span></div>
+<blockquote>La politique de changement de mot de passe doit être appliquée : au groupe de cibles ? au compte secondaire ? au domaine global ? au domaine local ? à l'autorisation ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Au domaine local</b> et <b>au domaine global</b> : le domaine porte la password change policy et le plugin. Le compte secondaire
+reçoit la <b>checkout policy</b> et la case de changement automatique, pas la politique de changement.
+<a class="lien" href="fiche.html#ch10-3">→ Fiche §10.3</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 3 · question 2 <span class="th">Mots de passe d'autres utilisateurs primaires</span></div>
+<blockquote>Avec le Password Manager, je peux autoriser des utilisateurs primaires à consulter les mots de passe d'autres utilisateurs primaires. Vrai ou faux ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Faux</b> : on ne consulte que les mots de passe des <b>comptes secondaires</b> publiés dans un groupe de cibles.
+<a class="lien" href="fiche.html#ch10-1">→ Fiche §10.1</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 3 · question 3 <span class="th">Break glass et GPG</span></div>
+<blockquote>Avec le bris de glace, le mail contenant les mots de passe est chiffré par le Bastion avec la clé publique GPG de l'utilisateur. Vrai ou faux ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Vrai</b> : le Bastion chiffre avec la <b>clé publique</b> déposée sur le compte (local) ; le destinataire déchiffre avec sa clé privée.
+<a class="lien" href="fiche.html#ch10-5">→ Fiche §10.5</a></div></div>
+
+<div class="px-seance">Le mini-quiz 4 : approbation</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 4 · question 1 <span class="th">Approbation et Password Manager</span></div>
+<blockquote>Le processus d'approbation n'est pas compatible avec le Password Manager. Vrai ou faux ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Faux</b> : on peut soumettre à approbation la consultation d'un mot de passe, avec la même configuration que pour les sessions
+(approbateur, groupe, autorisation).
+<a class="lien" href="fiche.html#ch11-3">→ Fiche §11.3</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 4 · question 2 <span class="th">Historique des approbations</span></div>
+<blockquote>Peut-on consulter l'historique des approbations ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Oui</b> : Audit › <b>Approval history</b> (statut, quorum, ticket, commentaires de chaque approbateur, demandes acceptées puis annulées).
+<a class="lien" href="fiche.html#ch12-2">→ Fiche §12.2</a></div></div>
+
+<div class="px-seance">Le mini-quiz 5 : audit</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 5 · questions 1 et 3 <span class="th">Enregistrements et MP4</span></div>
+<blockquote>Peut-on télécharger l'enregistrement d'une session sous forme de vidéo MP4 ? Les enregistrements sont-ils stockés en MP4 sur le Bastion ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Oui</b>, on peut télécharger la vidéo en MP4 ; mais <b>non</b>, elle n'est pas stockée ainsi : le Bastion garde un format qui lui est
+propre (plus compact, illisible hors du Bastion) et génère la vidéo à la demande.
+<a class="lien" href="fiche.html#ch12-2">→ Fiche §12.2</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 5 · question 2 <span class="th">Supprimer un enregistrement</span></div>
+<blockquote>Je peux supprimer les enregistrements de sessions depuis l'interface web du Bastion. Vrai ou faux ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Faux</b> : ils partent par la politique de rétention (36 mois, purge sous 10 % d'espace libre) ou par la ligne de commande
+(export sans <code>-p</code>, qui purge).
+<a class="lien" href="fiche.html#ch12-3">→ Fiche §12.3</a></div></div>
+
+<div class="px-seance">Le mini-quiz 6 : Access Manager</div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 6 · questions 1 et 2 <span class="th">L'AM et les enregistrements</span></div>
+<blockquote>L'Access Manager télécharge-t-il tous les enregistrements du Bastion pour les stocker dans sa base ? Peut-on consulter un enregistrement depuis l'AM ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Non</b> au premier : il récupère un enregistrement quand un auditeur le consulte (gardé 3 jours). <b>Oui</b> au second : menu
+<b>Session Audit</b> d'un auditeur de l'AM, une fois <i>Allow Session Search</i> configuré avec un compte auditeur du Bastion.
+<a class="lien" href="fiche.html#ch13-3">→ Fiche §13.3</a></div></div>
+
+<div class="px-item fort"><div class="src">Mini-quiz 6 · question 3 <span class="th">Plusieurs organisations</span></div>
+<blockquote>Je peux créer plusieurs organisations séparées sur l'Access Manager. Vrai ou faux ?</blockquote>
+<div class="rep"><div class="t">Réponse</div>
+<b>Vrai</b> : chaque organisation est un tenant, avec ses utilisateurs, profils, groupes, méthodes de connexion et Bastions.
+<a class="lien" href="fiche.html#ch13-1">→ Fiche §13.1</a></div></div>
 
 </main>
 

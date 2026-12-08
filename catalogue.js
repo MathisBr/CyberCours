@@ -53,10 +53,10 @@ window.CATALOGUE = [
   ],
   ressources: [
     { type: "fiche", page: "fiche.html", titre: "Fiche de révision",
-      desc: "Les 17 supports WALLIX WCA-P (installation, Session, Password et Access Manager, approbation, audit, support) et les labs 0 à 2, les quatre transcriptions et le mini-quiz 1",
+      desc: "Les 17 supports WALLIX WCA-P (installation, Session, Password et Access Manager, approbation, audit, support) et les labs 0 à 2, les dix transcriptions des 7 et 8 décembre et les mini-quiz 1 à 6",
       qcm: { src: "qcm.js", cle: "cyb5002" } },
     { type: "examen", page: "points-examen.html", titre: "Ce que le prof a signalé",
-      desc: "Format de l'examen (40 questions, 1 h, 80 %), checkout et sessions, mini-quiz 1 corrigé" }
+      desc: "Format de l'examen (40 questions, 1 h, 80 %, vendredi 11/12), checkout et sessions, décompte des approbations, mini-quiz 1 à 6 corrigés" }
   ]
 },
 

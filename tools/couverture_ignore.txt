@@ -2902,3 +2902,41 @@ cyb5002-iam-wallix | Without lock
 cyb5002-iam-wallix | Ça nous permettra d'être en
 cyb5002-iam-wallix | Écosystème global
 cyb5002-iam-wallix | Étudiant
+
+# CYB5002 (transcriptions du 8/12) : consignes de lab en anglais, titres de l'outil de transcription, notions traitées en français (rétention, révocation, statuts, gestionnaire des tâches), WSA = plateforme de labs, PGP = GPG
+cyb5002-iam-wallix | 36 derniers mois
+cyb5002-iam-wallix | 8h à 19h
+cyb5002-iam-wallix | Apply then
+cyb5002-iam-wallix | Authorization > Manage Authorization
+cyb5002-iam-wallix | Blocage par défaut
+cyb5002-iam-wallix | Bypass du sélecteur
+cyb5002-iam-wallix | CLI (`wabsessionlog`)
+cyb5002-iam-wallix | Customer Support
+cyb5002-iam-wallix | Demandes de fonctionnalités
+cyb5002-iam-wallix | Distinction des vues
+cyb5002-iam-wallix | Domain Controller
+cyb5002-iam-wallix | Domain Controller (DC)
+cyb5002-iam-wallix | Donc on clique sur le numéro
+cyb5002-iam-wallix | Déconnexion forcée
+cyb5002-iam-wallix | I'm connected
+cyb5002-iam-wallix | Jokers de processus enfants
+cyb5002-iam-wallix | Justification et traçabilité
+cyb5002-iam-wallix | Logs (Verbosité)
+cyb5002-iam-wallix | Manage authorization
+cyb5002-iam-wallix | Modes de restauration
+cyb5002-iam-wallix | Module 1
+cyb5002-iam-wallix | Module numéro 2
+cyb5002-iam-wallix | Navigate to authorization
+cyb5002-iam-wallix | Navigate to target accounts
+cyb5002-iam-wallix | Once it's done
+cyb5002-iam-wallix | Prestations en télétravail
+cyb5002-iam-wallix | Ressources non utilisées
+cyb5002-iam-wallix | Réouverture
+cyb5002-iam-wallix | Révocation à tout moment
+cyb5002-iam-wallix | Statuts de fin de session
+cyb5002-iam-wallix | Sécurisation des accès critiques
+cyb5002-iam-wallix | Task Manager
+cyb5002-iam-wallix | Then session management
+cyb5002-iam-wallix | WSA
+cyb5002-iam-wallix | PGP
+cyb5002-iam-wallix | TP
