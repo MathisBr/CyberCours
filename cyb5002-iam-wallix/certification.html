@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYB5002 — Certification blanche</title>
+<link rel="stylesheet" href="../assets/core.css?v=29">
+<link rel="stylesheet" href="../assets/viz.css?v=12">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> CYB5002 <small>· certification blanche</small></div>
+  <div class="spacer"></div>
+  <a class="home" href="fiche.html">← La fiche</a>
+  <a class="home" href="../index.html">Accueil</a>
+  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+</header>
+
+<main class="px-wrap">
+
+<div class="hero" style="margin-top:22px">
+  <h1>Certification blanche WCA-P <span id="count-badge" class="badge acc"></span></h1>
+  <p class="lead">Une banque de questions au format de l'examen du vendredi 11 décembre : cases à cocher sans savoir
+  combien de réponses sont attendues, vrai / faux, cas pratiques courts. Elles complètent le QCM de la fiche
+  sans le recopier : les mêmes notions, prises sous un autre angle.</p>
+</div>
+
+<div class="callout"><div class="t">Le format reproduit</div>
+<p><b>Examen blanc</b> : 40 questions tirées au hasard, 60 minutes, correction seulement à la fin, verdict au
+seuil de <b>80 %</b> (32 points sur 40). Ces valeurs sont réglées par défaut ; il suffit de cliquer sur
+« Examen blanc ». Le mode entraînement corrige question par question, avec l'explication.</p>
+<p style="margin-bottom:0"><b>Toutes les questions sont en cases à cocher</b>, même celles qui n'ont qu'une bonne réponse :
+à l'examen, la consigne « choisir au moins une réponse » ne dit pas combien il en faut.</p>
+</div>
+
+<div class="callout warn"><div class="t">Ce que cette page ne peut pas garantir</div>
+<p>Les questions sont rédigées d'après la fiche, pas tirées de l'examen WALLIX. Les mini-quiz montrent une
+<b>notation partielle</b> (2 bonnes cases sur 3 = 0,67 point) ; la page fait de même et <b>retire autant par case fausse
+cochée</b>, sans descendre sous zéro. La règle exacte de pénalité de l'examen n'a pas été annoncée : viser
+au-dessus de 80 % ici, sans cocher au hasard.</p>
+<p style="margin-bottom:0">Les mini-quiz corrigés et le format annoncé par l'enseignant :
+<a href="points-examen.html">Ce que le prof a signalé</a>.</p>
+</div>
+
+<div id="qcm"></div>
+
+</main>
+
+<script src="qcm-certif.js?v=1"></script>
+<script src="../assets/app.js?v=37"></script>
+<script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'cyb5002-certif', { nombre: 40, minutes: 60, partiel: true, seuil: 80, fiche: 'fiche.html' });</script>
+</body>
+</html>

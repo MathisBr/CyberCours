@@ -429,6 +429,7 @@ html[data-theme="dark"] mark { background: #7a5c00; color: #fff; }
 .verdict { font-weight: 700; margin-top: 16px; font-size: 1.02rem; }
 .verdict.good { color: var(--ok); }
 .verdict.bad { color: var(--danger); }
+.verdict.mid { color: var(--warn); }
 
 .qcm-controls input[type=number] { width: 78px; }
 
@@ -673,6 +674,10 @@ kbd { font-family: var(--mono); font-size: .78em; padding: 1px 5px; border: 1px 
 .rev-t { margin-top: 1.4em; }
 .rev { margin: 10px 0; border-left: 4px solid var(--border); }
 .rev.ok { border-left-color: var(--ok); } .rev.ko { border-left-color: var(--danger); }
+.rev.mi { border-left-color: var(--warn); }
+.rev-pts { font-weight: 400; color: var(--warn); font-size: .85rem; }
+.score-box .seuil { font-weight: 700; margin: 6px 0; }
+.score-box .seuil.good { color: var(--ok); } .score-box .seuil.bad { color: var(--danger); }
 .rev-h { font-weight: 600; margin-bottom: 6px; }
 .rev-l { font-size: .9rem; margin: 3px 0; }
 .rev-mode { font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--fg-mute); margin: 0; }

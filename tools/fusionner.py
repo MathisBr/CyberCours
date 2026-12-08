@@ -204,7 +204,7 @@ def fusionner(F):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{titre_page}</title>
-<link rel="stylesheet" href="../assets/core.css?v=28">
+<link rel="stylesheet" href="../assets/core.css?v=29">
 <link rel="stylesheet" href="../assets/viz.css?v=12">
 </head>
 <body>
@@ -242,7 +242,7 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 
 <button id="top" title="Haut de page">↑</button>
 <script src="qcm.js?v=@V@"></script>
-<script src="../assets/app.js?v=35"></script>
+<script src="../assets/app.js?v=37"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, '{F['cle']}');</script>
 </body>
 </html>
@@ -310,7 +310,7 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{F['code']} — Ce que les profs ont signalé</title>
-<link rel="stylesheet" href="../assets/core.css?v=28">
+<link rel="stylesheet" href="../assets/core.css?v=29">
 <link rel="stylesheet" href="../assets/viz.css?v=12">
 </head>
 <body>
@@ -343,7 +343,7 @@ passages qui semblent reconstitués par l'outil. Les citations sont resserrées,
 </main>
 
 <button id="top" title="Haut de page">↑</button>
-<script src="../assets/app.js?v=35"></script>
+<script src="../assets/app.js?v=37"></script>
 </body>
 </html>
 """

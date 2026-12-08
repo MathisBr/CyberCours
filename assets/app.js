@@ -536,13 +536,22 @@
     mode: 'train',    // train | cards | exam
     serie: [], idx: 0, order: [],
     answered: 0, correct: 0, wrongIds: [], validated: false,
-    exam: null        // { fin: horodatage, timer, reponses: [{ q, sel, ok }] }
+    exam: null,       // { fin: horodatage, timer, reponses: [{ q, sel, ok, pts }] }
+    opts: {}          // réglages facultatifs, voir initQCM
   };
   /* Délai avant qu'une question réussie redevienne « due », par boîte (en jours). */
   var INTERVALLES = [0, 0, 1, 3, 7, 16];
   var JOUR = 86400000;
 
-  window.initQCM = function (data, chapters, storageKey) {
+  /* opts (facultatif), pour imiter un examen précis :
+       nombre, minutes   valeurs proposées par défaut (sinon 20 et 20)
+       partiel           true : une question à plusieurs réponses rapporte une fraction de point,
+                         (cases justes cochées − cases fausses cochées) / nombre de bonnes réponses,
+                         jamais moins de 0 ; sinon tout ou rien
+       seuil             pourcentage de réussite affiché comme verdict en fin de série
+       fiche             page de la fiche pour le lien « Revoir ce chapitre » quand le QCM est ailleurs */
+  window.initQCM = function (data, chapters, storageKey, opts) {
+    Q.opts = opts || {};
     Q.all = data || [];
     Q.chapters = chapters || {};
     Q.key = 'majcyb.' + (storageKey || 'qcm');
@@ -667,7 +676,7 @@
             '<option value="0">Tous</option><option value="1">1 · Base</option>' +
             '<option value="2">2 · Intermédiaire</option><option value="3">3 · Expert</option>' +
           '</select></label>' +
-          '<label>Nombre <input id="q-count" type="number" min="1" max="500" value="20"></label>' +
+          '<label>Nombre <input id="q-count" type="number" min="1" max="500" value="' + (Q.opts.nombre || 20) + '"></label>' +
         '</div>' +
         '<div class="qcm-modes">' +
           '<div><span class="m-lbl">Entraînement</span>' +
@@ -678,7 +687,7 @@
           '<div><span class="m-lbl">Autres modes</span>' +
             '<button class="btn" id="q-cards" title="Question, puis réponse, puis « je savais / à revoir »">Cartes mémoire</button>' +
             '<button class="btn" id="q-exam" title="Chronométré, correction seulement à la fin">Examen blanc</button>' +
-            '<label>Durée <input id="q-minutes" type="number" min="1" max="240" value="20"> min</label></div>' +
+            '<label>Durée <input id="q-minutes" type="number" min="1" max="240" value="' + (Q.opts.minutes || 20) + '"> min</label></div>' +
         '</div>' +
         '<div class="qcm-controls" style="margin-top:8px">' +
           '<label class="q-skip"><input type="checkbox" id="q-skipseen"' + (skipSeenOn() ? ' checked' : '') + '> ' +
@@ -699,6 +708,8 @@
       '</div>' +
       '<p class="q-help">Ordre des questions et des propositions tiré au hasard. ' +
       (Q.mono ? 'Une seule bonne réponse par question. ' : 'Plusieurs réponses peuvent être correctes. ') +
+      (Q.opts.partiel ? 'Notation partielle : chaque case juste rapporte sa part du point, chaque case fausse en retire autant. ' : '') +
+      (Q.opts.seuil ? 'Seuil de réussite : ' + Q.opts.seuil + ' %. ' : '') +
       'Raccourcis : <kbd>1</kbd>–<kbd>4</kbd> ou <kbd>A</kbd>–<kbd>D</kbd> pour répondre, <kbd>Entrée</kbd> pour valider.</p>';
 
     var $ = function (id) { return document.getElementById(id); };
@@ -811,9 +822,29 @@
   /* ---------- Une question ---------- */
   function lienFiche(q) {
     /* Les chapitres du QCM sont calqués sur les <h2 id="chN"> de la fiche. */
-    return document.getElementById('ch' + q.ch)
-      ? '<a href="#ch' + q.ch + '" class="q-revoir" data-revoir="ch' + q.ch + '">📖 Revoir ce chapitre dans la fiche</a>' : '';
+    if (document.getElementById('ch' + q.ch))
+      return '<a href="#ch' + q.ch + '" class="q-revoir" data-revoir="ch' + q.ch + '">📖 Revoir ce chapitre dans la fiche</a>';
+    return Q.opts.fiche
+      ? '<a href="' + Q.opts.fiche + '#ch' + q.ch + '" class="q-revoir" target="_blank" rel="noopener">📖 Revoir ce chapitre dans la fiche</a>' : '';
   }
+
+  /* Remonter au QCM : en haut de page dans une fiche à onglets, sinon au début du bloc #qcm
+     (page d'examen dont l'introduction précède le QCM). */
+  function hautQcm() {
+    var h = document.getElementById('qcm');
+    var y = document.getElementById('toc') || !h ? 0 : Math.max(0, h.getBoundingClientRect().top + window.scrollY - 70);
+    window.scrollTo({ top: y, behavior: 'auto' });
+  }
+
+  /* Points d'une réponse : 1 ou 0, ou une fraction si la notation partielle est active. */
+  function points(sel, q) {
+    if (sameSet(sel, q.a)) return 1;
+    if (!Q.opts.partiel || q.a.length < 2 || !sel.length) return 0;
+    var justes = 0, fausses = 0;
+    sel.forEach(function (i) { if (q.a.indexOf(i) !== -1) justes++; else fausses++; });
+    return Math.max(0, (justes - fausses) / q.a.length);
+  }
+  function fmtPts(p) { return (Math.round(p * 100) / 100).toString().replace('.', ','); }
 
   function renderQuestion() {
     var q = Q.serie[Q.idx];
@@ -875,7 +906,7 @@
       $('q-next').onclick = next;
       if ($('q-skipq')) $('q-skipq').onclick = function () { recordExam([]); };
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    hautQcm();
   }
 
   function syncOpts() {
@@ -898,7 +929,7 @@
     if (!sel.length) return;
     if (Q.mode === 'exam') return recordExam(sel);
     Q.validated = true;
-    var ok = sameSet(sel, q.a);
+    var ok = sameSet(sel, q.a), pts = points(sel, q);
     document.querySelectorAll('#q-opts .opt').forEach(function (o) {
       var idx = parseInt(o.dataset.idx, 10);
       var good = q.a.indexOf(idx) !== -1, chosen = sel.indexOf(idx) !== -1;
@@ -908,10 +939,12 @@
       else if (chosen) { o.classList.add('bad'); o.insertAdjacentHTML('beforeend', '<span class="mark">✘ à écarter</span>'); }
     });
     Q.answered++;
-    if (ok) Q.correct++; else Q.wrongIds.push(q.id);
+    Q.correct += pts;
+    if (!ok) Q.wrongIds.push(q.id);
     persist(q.id, ok);
     document.getElementById('q-feedback').innerHTML =
-      '<div class="verdict ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✔ Correct' : '✘ Incorrect') + '</div>' +
+      '<div class="verdict ' + (ok ? 'good' : (pts > 0 ? 'mid' : 'bad')) + '">' +
+        (ok ? '✔ Correct' : (pts > 0 ? '◐ Partiellement juste (' + fmtPts(pts) + ' point)' : '✘ Incorrect')) + '</div>' +
       '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' + (ok ? '' : lienFiche(q));
     document.getElementById('q-pct').textContent = Math.round(Q.correct / Q.answered * 100) + ' %';
     document.getElementById('q-validate').classList.add('hidden');
@@ -921,10 +954,11 @@
 
   /* Examen : la réponse est enregistrée sans être corrigée, puis on enchaîne. */
   function recordExam(sel) {
-    var q = Q.serie[Q.idx], ok = sel.length > 0 && sameSet(sel, q.a);
-    Q.exam.reponses.push({ q: q, sel: sel, ok: ok });
+    var q = Q.serie[Q.idx], ok = sel.length > 0 && sameSet(sel, q.a), pts = points(sel, q);
+    Q.exam.reponses.push({ q: q, sel: sel, ok: ok, pts: pts });
     Q.answered++;
-    if (ok) Q.correct++; else Q.wrongIds.push(q.id);
+    Q.correct += pts;
+    if (!ok) Q.wrongIds.push(q.id);
     if (sel.length) persist(q.id, ok);
     next();
   }
@@ -961,6 +995,8 @@
     var total = Q.serie.length;
     var pct = Math.round(Q.correct / total * 100);
     var cls = pct >= 80 ? 'good' : (pct >= 60 ? 'mid' : 'bad');
+    /* Verdict sur le score exact : 31,8 / 40 arrondi à 80 % n'atteint pas le seuil. */
+    var reussi = Q.opts.seuil && Q.correct >= total * Q.opts.seuil / 100 - 1e-9;
     var msg = pct >= 90 ? 'Niveau examen atteint. Attaque les questions « Expert » et les autres chapitres.'
       : pct >= 75 ? 'Bonne maîtrise. Reprends les questions ratées puis refais une série complète.'
       : pct >= 50 ? 'Base acquise mais fragile : relis les chapitres concernés avant de rejouer.'
@@ -970,12 +1006,14 @@
     if (exam && Q.exam) {
       var faites = Q.exam.reponses.length;
       /* Questions jamais atteintes (temps écoulé) : comptées fausses, sans être enregistrées. */
-      Q.serie.slice(faites).forEach(function (q) { Q.exam.reponses.push({ q: q, sel: [], ok: false }); });
+      Q.serie.slice(faites).forEach(function (q) { Q.exam.reponses.push({ q: q, sel: [], ok: false, pts: 0 }); });
       revue = '<h3 class="rev-t">Correction</h3>' + Q.exam.reponses.map(function (r, k) {
         var q = r.q;
         var votre = r.sel.length ? r.sel.map(function (i) { return q.o[i]; }).join(' · ') : '<i>sans réponse</i>';
-        return '<div class="qcm-panel rev ' + (r.ok ? 'ok' : 'ko') + '">' +
-          '<div class="rev-h">' + (r.ok ? '✔' : '✘') + ' ' + (k + 1) + '. ' + q.q + '</div>' +
+        var partiel = !r.ok && r.pts > 0;
+        return '<div class="qcm-panel rev ' + (r.ok ? 'ok' : (partiel ? 'mi' : 'ko')) + '">' +
+          '<div class="rev-h">' + (r.ok ? '✔' : (partiel ? '◐' : '✘')) + ' ' + (k + 1) + '. ' + q.q +
+            (partiel ? ' <span class="rev-pts">(' + fmtPts(r.pts) + ' point)</span>' : '') + '</div>' +
           (r.ok ? '' : '<div class="rev-l"><b>Votre réponse :</b> ' + votre + '</div>') +
           '<div class="rev-l"><b>Bonne réponse :</b> ' + q.a.map(function (i) { return q.o[i]; }).join(' · ') + '</div>' +
           '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' + (r.ok ? '' : lienFiche(q)) +
@@ -990,7 +1028,13 @@
       '<div class="qcm-panel score-box">' +
         (exam ? '<p class="rev-mode">Examen blanc</p>' : '') +
         '<div class="big ' + cls + '">' + pct + ' %</div>' +
-        '<p><b>' + Q.correct + ' / ' + total + '</b> ' + (Q.mode === 'cards' ? 'cartes sues' : 'bonnes réponses') + '</p>' +
+        '<p><b>' + fmtPts(Q.correct) + ' / ' + total + '</b> ' + (Q.mode === 'cards' ? 'cartes sues' : (Q.opts.partiel ? 'points' : 'bonnes réponses')) + '</p>' +
+        (Q.opts.seuil && Q.mode !== 'cards'
+          ? '<p class="seuil ' + (reussi ? 'good' : 'bad') + '">' + (reussi
+              ? '✔ Seuil de ' + Q.opts.seuil + ' % atteint'
+              : '✘ Seuil de ' + Q.opts.seuil + ' % non atteint : il manque ' +
+                fmtPts(total * Q.opts.seuil / 100 - Q.correct) + ' point(s)') + '</p>'
+          : '') +
         '<p style="color:var(--fg-soft)">' + msg + '</p>' +
         (Q.wrongIds.length ? '<p style="font-size:.85rem;color:var(--fg-mute)">' + Q.wrongIds.length +
           ' question(s) ajoutée(s) à la liste « à revoir ».</p>' : '') +
@@ -1003,7 +1047,7 @@
     document.getElementById('e-smart').onclick = function () { start('smart'); };
     document.getElementById('e-wrong').onclick = function () { start('wrong'); };
     document.getElementById('e-again').onclick = quit;
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    hautQcm();
   }
 
   /* ---------- Revoir dans la fiche, puis revenir au QCM ---------- */

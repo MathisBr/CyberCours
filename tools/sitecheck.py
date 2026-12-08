@@ -106,7 +106,7 @@ for c in catalogue:
             if not os.path.isfile(q):
                 problems.append(f"catalogue : QCM absent -> {q}")
             html = open(page, encoding="utf-8").read()
-            m = re.search(r"initQCM\([^)]*'([^']+)'\)", html)
+            m = re.search(r"initQCM\([^,]+,[^,]+,\s*'([^']+)'", html)  # 3e argument ; un 4e (réglages) est permis
             if not m or m.group(1) != r["qcm"]["cle"]:
                 problems.append(f"{page} : clé initQCM {m.group(1) if m else '?'} != catalogue {r['qcm']['cle']}")
             if f'src="{r["qcm"]["src"]}' not in html:
