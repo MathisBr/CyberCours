@@ -25,12 +25,41 @@
 window.CATALOGUE = [
 
 {
+  code: "INF5057",
+  titre: "Cybersurveillance (SOC et SIEM)",
+  dossier: "inf5057-cybersurveillance",
+  sources: "../Cybersurveillance",
+  exclure: ["LAB-ELK-*", "Fiche_Revision_*"],
+  etat: "en cours",
+  couleur: "green",
+  resume: "Du NOC au SOC : des gens, des processus et un SIEM qui traduisent les événements redoutés du client en règles de détection, puis alertent, investiguent et aident à réagir.",
+  programme: [
+    "Du NOC au SOC : héritage de la supervision réseau, MSP/MSSP, rappels d'architecture",
+    "Le SOC : définition, niveaux L1/L2/L3, H24 et follow the sun, SOC interne, externe ou hybride",
+    "Processus : circuit d'une alerte, PDCA et OODA, vrais et faux positifs, services, SIEM ≠ SOC",
+    "Le schéma du SOC : contrat, SIRP, SOC support team, logs et information humaine, volumétrie et RGPD",
+    "SIEM : collecter, normaliser, enrichir, agréger, archiver, détecter, alerter, afficher ; agents ou syslog",
+    "Options : VRM, CTI et verrou CVE ↔ CPE, CSIRT/CERT et DFIR, UEBA, SOAR",
+    "Traduction : événements redoutés → IOC → règles ; YARA (fichiers) et Sigma (logs) ; SPL, AQL, YARA-L",
+    "Économie, droit et déontologie du SOC",
+    "SIEM du marché ; ELK = ETL dans l'ordre L → E → K ; Beats ; lab 1 (Logstash, fail2ban, GeoIP, Kibana)"
+  ],
+  ressources: [
+    { type: "fiche", page: "fiche.html", titre: "Fiche de révision",
+      desc: "Les deux supports, les enregistrements de la séance 1 et le lab 1 ; schéma du SOC animé, le lab 1 tel qu'il a été fait (pièges, pipelines corrigés, questions types) ; douze mises en situation ; relue contre chaque source",
+      qcm: { src: "qcm.js", cle: "inf5057" } },
+    { type: "examen", page: "points-examen.html", titre: "Ce que le prof a signalé",
+      desc: "Format du contrôle (vendredi 18/12, 3/4 schéma du SOC, 1/4 labs), définitions par cœur, ordre L → E → K, YARA et Sigma" }
+  ]
+},
+
+{
   code: "CYB5002",
   titre: "Gestion des identités et des accès (PAM WALLIX)",
   dossier: "cyb5002-iam-wallix",
   sources: "../Gestion des identités et des accès",
   exclure: ["Règlement_intérieur_*"],
-  etat: "en cours",
+  etat: "terminé",
   couleur: "blue",
   resume: "Le PAM avec WALLIX Bastion : personne ne touche une cible en direct, le Bastion ouvre la session avec un compte secondaire, l'enregistre, la fait approuver et fait tourner ses mots de passe.",
   programme: [

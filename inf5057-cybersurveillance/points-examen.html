@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INF5057 — Ce que le prof a signalé pour l'examen</title>
+<link rel="stylesheet" href="../assets/core.css?v=29">
+<link rel="stylesheet" href="../assets/viz.css?v=15">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> INF5057 <small>· signaux d'examen</small></div>
+  <div class="spacer"></div>
+  <a class="home" href="fiche.html">← La fiche</a>
+  <a class="home" href="../index.html">Accueil</a>
+  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+</header>
+
+<main class="px-wrap">
+
+<div class="hero" style="margin-top:22px">
+  <h1>Ce que le prof a signalé pour l'examen</h1>
+  <p class="lead">Relecture des enregistrements de la <b>séance 1</b> (14/12/2026), avec un seul critère :
+  les passages où l'enseignant désigne <b>lui-même</b> ce qui compte ou ce qui sera au contrôle. Sous
+  chaque citation, <b>la réponse à savoir donner</b> et le lien vers la fiche. Page à compléter après
+  les séances suivantes.</p>
+</div>
+
+<div class="callout danger"><div class="t">Le format annoncé</div>
+Un <b>contrôle sur table le vendredi</b> (18/12), après trois matinées de cours et trois labs, « simple »
+et « sur tout ce qu'on a vu ». <b>Trois quarts des questions sur le schéma du SOC</b> — surtout le
+discours autour —, <b>un quart sur les labs</b> (« dans le lab 2, vous avez fait ci, comment ? »).
+<p style="margin-bottom:0"><b>Écarté</b> : les questions posées pour animer le cours, les anecdotes, et
+les étiquettes « point examen » des transcriptions, ajoutées par l'outil de transcription et non
+prononcées par l'enseignant. Les citations sont resserrées (tics de langage retirés), sans en changer le
+sens.</p>
+</div>
+
+<div class="callout ok"><div class="t">Les signaux les plus forts</div>
+<b>1.</b> Le <b>schéma du SOC</b> et le discours qui l'accompagne : 3/4 des questions.<br>
+<b>2.</b> Les <b>définitions</b> (SOC, SIEM, SIRP, CTI, CSIRT, VRM, UEBA, SOAR…) : « à apprendre par cœur ».<br>
+<b>3.</b> L'ordre <b>L → E → K</b> d'ELK : « c'est une question d'interro ».<br>
+<b>4.</b> Le métier comme <b>traduction</b> : événements redoutés → IOC → règles, et les <b>deux langages
+universels</b> YARA et Sigma.<br>
+<b>5.</b> La <b>CTI croisée avec l'inventaire</b> (CVE ↔ CPE) : « super important ».<br>
+<b>6.</b> Les <b>labs</b> : savoir expliquer ce qu'on a fait et pourquoi (1/4 des questions).
+</div>
+
+<div class="px-item fort"><div class="src">Séance 1 (1<sup>re</sup> partie) · 24:46 <span class="th">Le contrôle</span></div>
+<blockquote>Trois soirs, trois nuits, trois labs. […] Je prendrai un des labs que je corrigerai, et puis
+vendredi vous aurez un contrôle sur table, simple. Un truc simple sur tout ce qu'on a vu.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Tout le cours est au programme, avec un niveau de questions « simple » : définitions, rôle de chaque
+brique, raisonnement sur le schéma. Un des labs est corrigé : il faut les avoir faits.
+<a class="lien" href="fiche.html#essentiel">→ Fiche : L'essentiel</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 67:22 <span class="th">La répartition des questions</span></div>
+<blockquote>Vendredi je vous poserai trois quarts des questions sur le schéma qui était avant, et le reste
+sur ce que vous avez fait en lab. Je dirai : « dans le lab 2, vous avez fait ci, ça… comment vous avez
+fait ça ? »</blockquote>
+<div class="rep"><div class="t">Ce qu'il faut savoir faire</div>
+Redessiner et commenter le schéma du SOC : client et contrat, SIRP, L1/L2/L3, SIEM et ses fonctions,
+sources de logs et information humaine, options VRM, CTI, CSIRT/DFIR, UEBA/SOAR. Pour les labs :
+expliquer chaque étape (collecte, parsing, enrichissement, visualisation) et son pourquoi.
+<a class="lien" href="fiche.html#ch4">→ Fiche §4 : le schéma, construit dans l'ordre du discours</a>
+<a class="lien" href="fiche.html#ch9-lab">→ Fiche §9.4 : le lab 1</a>
+<a class="lien" href="fiche.html#ch9-pratique">→ Fiche §9.5 : comment on a fait le lab 1 et ses pièges</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (1<sup>re</sup> partie) · 74:40 et 66:18 · (2<sup>e</sup> partie) · 13:25 <span class="th">Ce que testent les labs</span></div>
+<blockquote>Dans les trois labs, vous aurez des règles de détection à faire dans trois produits différents.
+Parce que c'est votre boulot. […] Lab numéro 1 : vous aurez à normaliser. […] En entretien d'embauche, ce
+sera : « avez-vous déjà fait une règle pour détecter une fuite d'information ? » C'est le lab 3.</blockquote>
+<div class="rep"><div class="t">Ce qu'il faut savoir faire</div>
+Pour chaque lab, expliquer comment on a <b>normalisé</b> (pipeline Logstash, Grok, conversion de types,
+geoip) et comment on a écrit une <b>règle de détection</b> : où est l'information, quel IOC, quelle règle.
+Lab 1 Elastic, lab 2 Splunk, lab 3 fuite d'information. En binôme, chacun doit pouvoir tout expliquer.
+<a class="lien" href="fiche.html#ch9-lab">→ Fiche §9.4 : le lab 1</a>
+<a class="lien" href="fiche.html#ch9-pratique">→ Fiche §9.5 : comment on a fait le lab 1 et ses pièges</a>
+<a class="lien" href="fiche.html#ch5-norm">→ Fiche §5.2 : normaliser</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 38:00 <span class="th">Le schéma, surtout le discours</span></div>
+<blockquote>Vous imprimez ça dans votre cervelle. Alors ce n'est pas tant le schéma que je vous demande
+d'imprimer, c'est le discours que j'ai mis autour. […] Vous êtes capables d'expliquer : « la CTI, pourquoi
+il y a ça là ? Quel intérêt d'avoir des infos sur l'évolution de l'IT avant qu'on reçoive des alertes ? »</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+Pour chaque boîte, dire <b>à quoi elle sert</b> et <b>ce qu'elle apporte aux autres</b>. Exemple cité :
+l'information humaine sur les changements de l'IT (serveur retiré, mise à jour) évite de traiter comme
+incident les alertes que ces changements vont forcément générer.
+<a class="lien" href="fiche.html#ch4-carburant">→ Fiche §4.4 : logs et information humaine</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (1<sup>re</sup> partie) · 54:12 <span class="th">Les définitions</span></div>
+<blockquote>Ici vous aurez des définitions de tout ce qu'on va déployer dans cette activité. Bien sûr, tout
+ça à apprendre par cœur. C'est du vocabulaire, c'est un minimum.</blockquote>
+<div class="rep"><div class="t">Ce qu'il faut savoir faire</div>
+Définir sans hésiter SOC, SIEM, SIRP, VRM, CTI, CSIRT/CERT, DFIR, UEBA, SOAR, NOC, MSSP, IOC, et
+distinguer SIEM et SOC (un outil n'est pas un centre composé de gens, de processus et d'outils).
+<a class="lien" href="fiche.html#ch2-def">→ Fiche §2.1 : définition du SOC</a>
+<a class="lien" href="fiche.html#ch5-def">→ Fiche §5.1 : définition du SIEM</a>
+<a class="lien" href="fiche.html#ch3-siemsoc">→ Fiche §3.6 : SIEM n'est pas SOC</a>
+<a class="lien" href="fiche.html#acronymes">→ Fiche §11 : tous les acronymes du cours</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 40:00 <span class="th">L'architecture</span></div>
+<blockquote>Par cœur. Je reviens sur notre petite architecture : il y avait un truc qui manquait, c'est le
+SOC interne. Donc un VLAN particulier, parce que les logs de certains serveurs ne doivent aller que là.</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+Le SOC interne a son propre VLAN ; les agents SIEM posés sur les serveurs poussent leurs logs
+<b>uniquement</b> vers lui (cloisonnement, confidentialité des journaux).
+<a class="lien" href="fiche.html#ch4-archi">→ Fiche §4.6 : le SOC dans l'architecture réseau</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 58:18 <span class="th">L'ordre d'ELK</span></div>
+<blockquote>ELK, c'est un ETL : il prend des données en entrée, les transforme et les sort transformées dans
+une base, et on y branche un visuel. Les trois lettres : L, E, K. Il y a un ordre ! On dit « ELK », mais
+l'ordre n'est pas E-L-K. C'est une question d'interro.</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+<b>Logstash</b> (collecte et transformation : le T de l'ETL) → <b>Elasticsearch</b> (stockage et
+indexation) → <b>Kibana</b> (visualisation). Les Beats peuvent alimenter Logstash ou Elasticsearch.
+<a class="lien" href="fiche.html#ch9-elk">→ Fiche §9.2 : ELK, dans l'ordre L → E → K</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 45:49 <span class="th">Un métier de traduction</span></div>
+<blockquote>Votre boulot, c'est un boulot de traduction. Par rapport à son analyse de risque, le RSSI va vous
+décrire des événements redoutés.</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+Analyse de risque → <b>événements redoutés</b> (exprimés par le RSSI) → <b>IOC</b> observables → <b>règles</b>
+de détection dans le langage du SIEM. Le terme « événement redouté » est à employer tel quel
+(1<sup>re</sup> partie, 26:25 : « les termes sont importants, je vais y revenir beaucoup »).
+<a class="lien" href="fiche.html#ch7-traduction">→ Fiche §7.1 : un travail de traduction</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 52:16 <span class="th">Les deux langages universels</span></div>
+<blockquote>Vous allez chercher ça dans un fichier de log, soit dans des fichiers tout simplement. Et ces
+règles, voilà les langages : les deux langages un peu universels à connaître, et puis après c'est en
+fonction du SIEM.</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+<b>YARA</b> pour les <b>fichiers</b> (motifs dans un binaire, un document), <b>Sigma</b> (YAML) pour les
+<b>logs</b>, converti ensuite vers le langage du SIEM (SPL pour Splunk, AQL pour QRadar, YARA-L pour
+Google SecOps…). Attention : l'oral et le grand schéma inversent les deux ; le texte du support et le lab
+suivent cette répartition.
+<a class="lien" href="fiche.html#ch7-yara">→ Fiche §7.2 : YARA et Sigma</a>
+<a class="lien" href="fiche.html#ch7-langages">→ Fiche §7.3 : les langages des SIEM</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 30:00 <span class="th">La CTI croisée avec l'inventaire</span></div>
+<blockquote>Tous ceux qui font de la CTI font ça. Et c'est les deux qui sont intéressants. Des fois, c'est
+plus important que toutes les sondes qu'on va mettre. […] Pour moi, c'est super important, mais
+techniquement, ce n'est souvent pas facile.</blockquote>
+<div class="rep"><div class="t">La réponse attendue</div>
+La CTI générique (CVE publiées, menaces) n'a de valeur qu'<b>une fois croisée avec l'inventaire du
+client</b> (CPE de ses produits et versions) : c'est la plus-value du SOC. La cartographie se fait avec
+un scanner de vulnérabilités (Greenbone/OpenVAS), d'où le lien avec le VRM.
+<a class="lien" href="fiche.html#ch6-cti">→ Fiche §6.2 : CTI et le verrou CVE ↔ CPE</a>
+<a class="lien" href="fiche.html#ch6-vrm">→ Fiche §6.1 : VRM</a></div></div>
+
+<div class="px-item"><div class="src">Séance 1 (1<sup>re</sup> partie) · 50:25 <span class="th">La compétence à travailler</span></div>
+<blockquote>Il y a une compétence particulière à avoir : cette compétence de changement de règles qu'il va
+falloir travailler un petit peu ; tout le reste, vous l'avez déjà.</blockquote>
+<div class="rep"><div class="t">À retenir</div>
+Écrire, ajuster et faire vivre les règles de détection (réduire les faux positifs, valider sur un
+environnement de test) : c'est l'apport propre du SOC par rapport aux compétences réseau déjà acquises.
+<a class="lien" href="fiche.html#ch7-qualite">→ Fiche §7.4 : faire vivre les règles</a></div></div>
+
+</main>
+
+<button id="top" title="Haut de page">↑</button>
+<script src="../assets/app.js?v=39"></script>
+</body>
+</html>

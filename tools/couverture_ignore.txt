@@ -2940,3 +2940,94 @@ cyb5002-iam-wallix | Then session management
 cyb5002-iam-wallix | WSA
 cyb5002-iam-wallix | PGP
 cyb5002-iam-wallix | TP
+inf5057-cybersurveillance | Services au sein d’un SOC
+inf5057-cybersurveillance | AMI
+inf5057-cybersurveillance | BL
+inf5057-cybersurveillance | BMC
+inf5057-cybersurveillance | BYOD4
+inf5057-cybersurveillance | CM
+inf5057-cybersurveillance | DBA
+inf5057-cybersurveillance | FISA
+inf5057-cybersurveillance | FISE
+inf5057-cybersurveillance | FW
+inf5057-cybersurveillance | GSM
+inf5057-cybersurveillance | ISS
+inf5057-cybersurveillance | N1
+inf5057-cybersurveillance | N2
+inf5057-cybersurveillance | N3
+inf5057-cybersurveillance | OS
+inf5057-cybersurveillance | PAX
+inf5057-cybersurveillance | TM
+inf5057-cybersurveillance | VLAN1
+inf5057-cybersurveillance | VLAN2
+inf5057-cybersurveillance | VLAN3
+inf5057-cybersurveillance | VLAN4
+inf5057-cybersurveillance | VS
+inf5057-cybersurveillance | 1 téraoctet/jour
+inf5057-cybersurveillance | 1,4 milliard de dollars
+inf5057-cybersurveillance | 2 téra par jour
+inf5057-cybersurveillance | Alcatraz
+inf5057-cybersurveillance | Alerting
+inf5057-cybersurveillance | Amazon
+inf5057-cybersurveillance | Amazon (AWS)
+inf5057-cybersurveillance | Approche de Wazuh
+inf5057-cybersurveillance | Arbitrage sur la volumétrie des logs
+inf5057-cybersurveillance | Assises de la sécurité
+inf5057-cybersurveillance | Bah c'est vous qui configurez sur du
+inf5057-cybersurveillance | Blocage industriel
+inf5057-cybersurveillance | COMEX
+inf5057-cybersurveillance | Contrainte technique majeure
+inf5057-cybersurveillance | Couverture pragmatique
+inf5057-cybersurveillance | Crédit Agricole
+inf5057-cybersurveillance | Crédit Lyonnais
+inf5057-cybersurveillance | Crédit Mutuel
+inf5057-cybersurveillance | Digitemis
+inf5057-cybersurveillance | Dimensionnement
+inf5057-cybersurveillance | Disparition du niveau L1
+inf5057-cybersurveillance | Donc en France, vous utilisez
+inf5057-cybersurveillance | Déploiement
+inf5057-cybersurveillance | Déploiement progressif
+inf5057-cybersurveillance | European Cyber Week
+inf5057-cybersurveillance | FTP
+inf5057-cybersurveillance | Faute professionnelle et blacklisting
+inf5057-cybersurveillance | Git
+inf5057-cybersurveillance | Grosso modo, c'est des
+inf5057-cybersurveillance | Limitation d'OpenSearch pour la cyber
+inf5057-cybersurveillance | Limites de l'affichage mural
+inf5057-cybersurveillance | Marine nationale
+inf5057-cybersurveillance | Mission clé d'un L2
+inf5057-cybersurveillance | Modalités d'examen (vendredi)
+inf5057-cybersurveillance | Modèle économique
+inf5057-cybersurveillance | Modèle économique et opérationnel
+inf5057-cybersurveillance | Monde idéal vs réalité
+inf5057-cybersurveillance | Netflix
+inf5057-cybersurveillance | Nmap
+inf5057-cybersurveillance | Nœuds de sortie Tor
+inf5057-cybersurveillance | Opportunité entrepreneuriale
+inf5057-cybersurveillance | Outils et langages standards
+inf5057-cybersurveillance | PST5
+inf5057-cybersurveillance | Polyvalence d'ELK (ETL)
+inf5057-cybersurveillance | Positionnement économique
+inf5057-cybersurveillance | Principe
+inf5057-cybersurveillance | Préparation aux labs et entretiens
+inf5057-cybersurveillance | Rendu du Lab 1
+inf5057-cybersurveillance | SOC américain
+inf5057-cybersurveillance | SOC indien
+inf5057-cybersurveillance | STM32
+inf5057-cybersurveillance | SecNumEdu
+inf5057-cybersurveillance | Segmentation et accès distants
+inf5057-cybersurveillance | Sources d'alimentation principales
+inf5057-cybersurveillance | Terminologie
+inf5057-cybersurveillance | Traps SNMP
+inf5057-cybersurveillance | Triptyque du SOC
+inf5057-cybersurveillance | Tuning / Changement de règles
+inf5057-cybersurveillance | Utilité dans un SOC
+inf5057-cybersurveillance | Validation continue
+inf5057-cybersurveillance | Validation par Cyber Range
+inf5057-cybersurveillance | Wallix
+inf5057-cybersurveillance | Équipements périmétriques et postes
+inf5057-cybersurveillance | Étudiant
+inf5057-cybersurveillance | h:a704f686e0ce
+inf5057-cybersurveillance | h:300b909d62a4
+inf5057-cybersurveillance | h:9732c83e3e03
+inf5057-cybersurveillance | Piste alternative retenue

@@ -180,6 +180,8 @@
     watchViz(SECTIONS[i].el);
     setupCards(SECTIONS[i].el);
     setupPicks(SECTIONS[i].el);
+    setupMaps(SECTIONS[i].el);
+    setupRecite(SECTIONS[i].el);
 
     if (anchorId) {
       var t = document.getElementById(anchorId);
@@ -509,6 +511,312 @@
     refreshCardCounts();
   });
   window.setupCards = setupCards;
+
+  /* ================= Schéma interactif (.vz-map) =================
+     Modes : explore (clic sur brique), steps (construction pas à pas),
+     quiz (schéma muet). Sans JS, .vzm-data reste lisible tel quel. */
+  function setupMaps(scope) {
+    (scope || document).querySelectorAll('.vz-map:not([data-ready])').forEach(function (box) {
+      box.setAttribute('data-ready', '1');
+      var svg = box.querySelector('svg');
+      var dataBox = box.querySelector('.vzm-data');
+      if (!svg || !dataBox) return;
+
+      var articles = Array.prototype.slice.call(dataBox.querySelectorAll('article[data-node]'));
+      var nodes = Array.prototype.slice.call(svg.querySelectorAll('.vz-node[data-node]'));
+      var flows = Array.prototype.slice.call(svg.querySelectorAll('.vz-flow'));
+      var flbls = Array.prototype.slice.call(svg.querySelectorAll('.vz-flbl'));
+      var steps = Array.prototype.slice.call(dataBox.querySelectorAll('.vzm-steps li[data-step-info]'));
+      var infoById = {};
+      articles.forEach(function (a, idx) {
+        infoById[a.getAttribute('data-node')] = {
+          id: a.getAttribute('data-node'),
+          title: a.getAttribute('data-title') || a.getAttribute('data-node'),
+          tag: a.getAttribute('data-tag') || '',
+          step: parseInt(a.getAttribute('data-step') || '1', 10),
+          quiz: a.getAttribute('data-quiz') || '',
+          html: a.innerHTML,
+          idx: idx
+        };
+      });
+
+      var bar = el('div', 'vzm-bar');
+      bar.innerHTML =
+        '<div class="vzm-seg" role="tablist">' +
+          '<button type="button" data-mode="explore" class="active">Explorer</button>' +
+          '<button type="button" data-mode="steps">Pas à pas</button>' +
+          '<button type="button" data-mode="quiz">Quiz schéma muet</button>' +
+        '</div>' +
+        '<button type="button" class="btn vzm-blind" aria-pressed="false">Masquer les textes</button>' +
+        '<span class="vzm-stat"></span>';
+      var panel = el('div', 'vzm-panel');
+      box.insertBefore(bar, svg);
+      box.insertBefore(panel, dataBox);
+
+      var mode = 'explore', activeId = null, stepCur = 1, autoTimer = null;
+      var quizQueue = [], quizIdx = 0, quizScore = 0, quizSolved = false;
+      var stat = bar.querySelector('.vzm-stat');
+      var blindBtn = bar.querySelector('.vzm-blind');
+
+      function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+
+      function clearHighlights() {
+        svg.classList.remove('has-active');
+        nodes.forEach(function (n) { n.classList.remove('is-active', 'is-dim', 'is-found', 'is-wrong'); });
+        flows.forEach(function (f) { f.classList.remove('is-hl', 'is-dim'); });
+        flbls.forEach(function (l) { l.classList.remove('is-hl', 'is-dim'); });
+      }
+
+      function selectNode(id) {
+        activeId = id;
+        clearHighlights();
+        if (!id || !infoById[id]) {
+          stat.textContent = articles.length + ' briques cliquables';
+          panel.innerHTML =
+            '<div class="vzm-phead"><h4>Clique sur une brique du schéma</h4></div>' +
+            '<div class="vzm-pbody"><p>Chaque boîte te donne le discours exact attendu à l\'examen : <b>ce que c\'est</b>, <b>pourquoi elle est là</b>, et le <b>piège à éviter</b>. Active « Masquer les textes » pour t\'entraîner de mémoire.</p></div>';
+          return;
+        }
+        var d = infoById[id];
+        svg.classList.add('has-active');
+        nodes.forEach(function (n) { if (n.getAttribute('data-node') === id) n.classList.add('is-active'); });
+        flows.forEach(function (f) {
+          var from = f.getAttribute('data-from'), to = f.getAttribute('data-to');
+          if (from === id || to === id) f.classList.add('is-hl');
+        });
+        flbls.forEach(function (l) {
+          var from = l.getAttribute('data-from'), to = l.getAttribute('data-to');
+          if (from === id || to === id) l.classList.add('is-hl');
+        });
+        stat.textContent = (d.idx + 1) + ' / ' + articles.length;
+        panel.innerHTML =
+          '<div class="vzm-phead"><h4>' + d.title + '</h4>' + (d.tag ? '<span class="vzm-tag">' + d.tag + '</span>' : '') + '</div>' +
+          '<div class="vzm-pbody">' + d.html + '</div>' +
+          '<div class="vzm-pfoot">' +
+            '<button type="button" class="btn" data-nav="-1">◀ Précédente</button>' +
+            '<button type="button" class="btn" data-nav="1">Suivante ▶</button>' +
+            '<button type="button" class="btn ghost" data-nav="0">Tout afficher</button>' +
+          '</div>';
+      }
+
+      function renderStep() {
+        clearHighlights();
+        nodes.forEach(function (n) {
+          var st = parseInt(n.getAttribute('data-step') || '1', 10);
+          if (st > stepCur) n.classList.add('is-dim');
+          else if (st === stepCur) n.classList.add('is-active');
+        });
+        flows.forEach(function (f) {
+          var st = parseInt(f.getAttribute('data-step') || '1', 10);
+          if (st > stepCur) f.classList.add('is-dim');
+          else if (st === stepCur) f.classList.add('is-hl');
+        });
+        flbls.forEach(function (l) {
+          var st = parseInt(l.getAttribute('data-step') || '1', 10);
+          if (st > stepCur) l.classList.add('is-dim');
+          else if (st === stepCur) l.classList.add('is-hl');
+        });
+        var sEl = steps[stepCur - 1];
+        stat.textContent = 'Étape ' + stepCur + ' / ' + steps.length;
+        panel.innerHTML =
+          '<div class="vzm-phead"><h4>Construction du schéma — Étape ' + stepCur + ' / ' + steps.length + '</h4></div>' +
+          '<div class="vzm-pbody">' + (sEl ? sEl.innerHTML : '') + '</div>' +
+          '<div class="vzm-pfoot">' +
+            '<button type="button" class="btn" data-step-go="-1"' + (stepCur <= 1 ? ' disabled' : '') + '>◀ Précédente</button>' +
+            '<button type="button" class="btn primary" data-step-go="1"' + (stepCur >= steps.length ? ' disabled' : '') + '>Suivante ▶</button>' +
+            '<button type="button" class="btn" data-auto="1">' + (autoTimer ? '⏸ Pause' : '▶ Lecture auto') + '</button>' +
+          '</div>';
+      }
+
+      function startQuiz() {
+        quizQueue = shuffle(articles.filter(function (a) { return a.getAttribute('data-quiz'); }).map(function (a) { return a.getAttribute('data-node'); }));
+        quizIdx = 0; quizScore = 0; quizSolved = false;
+        clearHighlights();
+        renderQuiz();
+      }
+
+      function renderQuiz() {
+        if (quizIdx >= quizQueue.length) {
+          stat.textContent = 'Score : ' + quizScore + ' / ' + quizQueue.length;
+          panel.innerHTML =
+            '<div class="vzm-phead"><h4>Quiz terminé : ' + quizScore + ' / ' + quizQueue.length + '</h4></div>' +
+            '<div class="vzm-pbody"><p>' + (quizScore === quizQueue.length ? 'Sans faute ! Tu maîtrises chaque brique du schéma.' : 'Quelques hésitations : recommence ou repasse en mode Explorer sur les briques manquées.') + '</p></div>' +
+            '<div class="vzm-pfoot"><button type="button" class="btn primary" data-quiz-replay="1">↻ Rejouer le quiz</button></div>';
+          return;
+        }
+        quizSolved = false;
+        var target = infoById[quizQueue[quizIdx]];
+        stat.textContent = 'Question ' + (quizIdx + 1) + ' / ' + quizQueue.length + ' · Score ' + quizScore;
+        panel.innerHTML =
+          '<div class="vzm-phead"><h4>Retrouve la brique sur le schéma muet</h4><span class="vzm-tag">Question ' + (quizIdx + 1) + ' / ' + quizQueue.length + '</span></div>' +
+          '<div class="vzm-qprompt">' + target.quiz + '</div>' +
+          '<div class="vzm-qfb" id="vzm-qfb-' + box.getAttribute('data-map') + '">Clique directement sur la brique correspondante dans le schéma ci-dessus.</div>';
+      }
+
+      function setMode(nextMode) {
+        stopAuto();
+        mode = nextMode;
+        bar.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === mode); });
+        svg.classList.toggle('is-quiz', mode === 'quiz');
+        blindBtn.classList.toggle('hidden', mode === 'quiz');
+        if (mode === 'explore') selectNode(null);
+        else if (mode === 'steps') { stepCur = 1; renderStep(); }
+        else if (mode === 'quiz') startQuiz();
+      }
+
+      nodes.forEach(function (n) {
+        n.setAttribute('tabindex', '0');
+        n.setAttribute('role', 'button');
+        function activate(e) {
+          e.stopPropagation();
+          var id = n.getAttribute('data-node');
+          if (mode === 'explore') selectNode(activeId === id ? null : id);
+          else if (mode === 'steps') {
+            var d = infoById[id];
+            if (d) {
+              panel.innerHTML =
+                '<div class="vzm-phead"><h4>' + d.title + '</h4>' + (d.tag ? '<span class="vzm-tag">' + d.tag + '</span>' : '') + '</div>' +
+                '<div class="vzm-pbody">' + d.html + '</div>' +
+                '<div class="vzm-pfoot"><button type="button" class="btn" data-step-go="0">Revenir à l\'étape ' + stepCur + '</button></div>';
+            }
+          } else if (mode === 'quiz') {
+            if (quizSolved || quizIdx >= quizQueue.length) return;
+            var expected = quizQueue[quizIdx];
+            var fb = panel.querySelector('.vzm-qfb');
+            if (id === expected) {
+              quizSolved = true;
+              quizScore++;
+              n.classList.add('is-found');
+              stat.textContent = 'Question ' + (quizIdx + 1) + ' / ' + quizQueue.length + ' · Score ' + quizScore;
+              if (fb) { fb.className = 'vzm-qfb ok'; fb.innerHTML = '✔ Exact : <b>' + infoById[id].title + '</b>.'; }
+              var foot = el('div', 'vzm-pfoot');
+              foot.innerHTML = '<button type="button" class="btn primary" data-quiz-next="1">' + (quizIdx + 1 < quizQueue.length ? 'Question suivante ▶' : 'Voir le résultat') + '</button>';
+              panel.appendChild(foot);
+            } else {
+              n.classList.remove('is-wrong');
+              void n.offsetWidth;
+              n.classList.add('is-wrong');
+              if (fb) { fb.className = 'vzm-qfb bad'; fb.innerHTML = '✘ Tu as cliqué sur <b>' + (infoById[id] ? infoById[id].title : id) + '</b>. Réessaie !'; }
+            }
+          }
+        }
+        n.addEventListener('click', activate);
+        n.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(e); } });
+      });
+
+      svg.addEventListener('click', function (e) {
+        if (mode === 'explore' && !e.target.closest('.vz-node')) selectNode(null);
+      });
+
+      bar.addEventListener('click', function (e) {
+        var mb = e.target.closest('[data-mode]');
+        if (mb) { setMode(mb.getAttribute('data-mode')); return; }
+        if (e.target.closest('.vzm-blind')) {
+          var on = svg.classList.toggle('is-blind');
+          blindBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          blindBtn.textContent = on ? 'Afficher les textes' : 'Masquer les textes';
+        }
+      });
+
+      panel.addEventListener('click', function (e) {
+        var nb = e.target.closest('[data-nav]');
+        if (nb) {
+          var dir = parseInt(nb.getAttribute('data-nav'), 10);
+          if (dir === 0) selectNode(null);
+          else {
+            var cur = activeId && infoById[activeId] ? infoById[activeId].idx : 0;
+            var nxt = (cur + dir + articles.length) % articles.length;
+            selectNode(articles[nxt].getAttribute('data-node'));
+          }
+          return;
+        }
+        var sb = e.target.closest('[data-step-go]');
+        if (sb) {
+          stopAuto();
+          stepCur = Math.max(1, Math.min(steps.length, stepCur + parseInt(sb.getAttribute('data-step-go'), 10)));
+          renderStep();
+          return;
+        }
+        if (e.target.closest('[data-auto]')) {
+          if (autoTimer) { stopAuto(); renderStep(); }
+          else {
+            if (stepCur >= steps.length) stepCur = 1;
+            renderStep();
+            autoTimer = setInterval(function () {
+              if (stepCur >= steps.length) { stopAuto(); renderStep(); return; }
+              stepCur++;
+              renderStep();
+            }, 2800);
+          }
+          return;
+        }
+        if (e.target.closest('[data-quiz-next]')) { quizIdx++; renderQuiz(); return; }
+        if (e.target.closest('[data-quiz-replay]')) { startQuiz(); }
+      });
+
+      setMode('explore');
+    });
+  }
+  window.setupMaps = setupMaps;
+
+  /* ================= Mode récitation de tableaux (.vz-recite) ================= */
+  function setupRecite(scope) {
+    (scope || document).querySelectorAll('.vz-recite:not([data-ready])').forEach(function (box) {
+      box.setAttribute('data-ready', '1');
+      var rows = Array.prototype.slice.call(box.querySelectorAll('tbody tr'));
+      if (!rows.length) return;
+      var bar = el('div', 'vzr-bar');
+      bar.innerHTML =
+        '<button type="button" class="btn primary" data-recite-toggle="1">Masquer les définitions (mode récitation)</button>' +
+        '<button type="button" class="btn hidden" data-recite-all="1">Tout révéler</button>' +
+        '<button type="button" class="btn hidden" data-recite-all="0">Tout masquer</button>' +
+        '<span class="vzr-cnt"></span>';
+      box.insertBefore(bar, box.firstChild);
+
+      var btnToggle = bar.querySelector('[data-recite-toggle]');
+      var btnShow = bar.querySelector('[data-recite-all="1"]');
+      var btnHide = bar.querySelector('[data-recite-all="0"]');
+      var cnt = bar.querySelector('.vzr-cnt');
+
+      function refresh() {
+        var on = box.classList.contains('is-reciting');
+        var rev = box.querySelectorAll('tbody tr.is-rev').length;
+        cnt.textContent = on ? (rev + ' / ' + rows.length + ' révélés · cliquer sur une ligne') : (rows.length + ' sigles');
+        btnToggle.textContent = on ? 'Quitter le mode récitation' : 'Masquer les définitions (mode récitation)';
+        btnToggle.classList.toggle('primary', !on);
+        btnShow.classList.toggle('hidden', !on);
+        btnHide.classList.toggle('hidden', !on);
+      }
+
+      rows.forEach(function (tr) {
+        tr.setAttribute('tabindex', '0');
+        function flip() {
+          if (!box.classList.contains('is-reciting')) return;
+          tr.classList.toggle('is-rev');
+          refresh();
+        }
+        tr.addEventListener('click', flip);
+        tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      });
+
+      bar.addEventListener('click', function (e) {
+        if (e.target.closest('[data-recite-toggle]')) {
+          var next = !box.classList.contains('is-reciting');
+          box.classList.toggle('is-reciting', next);
+          if (!next) rows.forEach(function (r) { r.classList.remove('is-rev'); });
+          refresh();
+        } else if (e.target.closest('[data-recite-all="1"]')) {
+          rows.forEach(function (r) { r.classList.add('is-rev'); });
+          refresh();
+        } else if (e.target.closest('[data-recite-all="0"]')) {
+          rows.forEach(function (r) { r.classList.remove('is-rev'); });
+          refresh();
+        }
+      });
+      refresh();
+    });
+  }
+  window.setupRecite = setupRecite;
 
   /* ================= Retour en haut ================= */
   function setupTop() {
@@ -1141,6 +1449,8 @@
       paintProgress();
     }
     setupPicks();
+    setupMaps();
+    setupRecite();
     setupSearch();
     setupTop();
     window.addEventListener('hashchange', openFromHash);

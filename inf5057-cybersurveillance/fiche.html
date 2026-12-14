@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INF5057 — Cybersurveillance (SOC et SIEM)</title>
+<link rel="stylesheet" href="../assets/core.css?v=29">
+<link rel="stylesheet" href="../assets/viz.css?v=15">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> INF5057 <small>· cybersurveillance (soc et siem)</small></div>
+  <div class="spacer"></div>
+  <input id="search" type="search" placeholder="Rechercher…  (Ctrl+K)">
+  <a class="home" href="points-examen.html">Signaux d'examen</a>
+  <a class="home" href="../index.html">← Accueil</a>
+  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <button class="btn ghost" onclick="window.print()" title="Imprimer / PDF">⎙</button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar"><h4>Parcours</h4><div id="toc"></div></nav>
+  <main class="content">
+<h1>Cybersurveillance (SOC et SIEM)</h1>
+<p class="lead">
+Un SOC est une équipe qui <b>détecte, alerte et agit</b> à partir des journaux (logs) du système
+d'information de ses clients. Le cours monte pièce par pièce un SOC « idéal » : des hommes (L1, L2, L3),
+des processus, un outil (SIRP), un SIEM, puis des options payantes (VRM, CTI, CSIRT, DFIR, UEBA, SOAR).
+Le fil rouge : <b>traduire les événements redoutés du RSSI en IOC, puis en règles de détection</b>.
+</p>
+
+<!-- ===================================================================== -->
+<h2 id="essentiel">★ L'essentiel — à relire la veille</h2>
+
+<div class="exam"><div class="t">Le format de l'examen (annoncé à l'oral)</div>
+Contrôle <b>sur table, vendredi</b>, « simple, sur tout ce qu'on a vu ».
+<b>Trois quarts des questions portent sur le schéma d'architecture du SOC</b> (§4) — « pas tant le
+schéma que le discours que j'ai mis autour » — et <b>un quart sur les labs</b> : « dans le lab, vous avez
+fait ci, ça… comment vous avez fait ? » (§9). Les définitions des sigles sont « à apprendre par cœur,
+c'est du vocabulaire, c'est un minimum ». Une question annoncée : <b>l'ordre réel de la pile ELK</b>.
+<b>Trois labs</b>, des règles de détection dans <b>trois produits différents</b> (lab 1 Elastic, lab 2 Splunk, lab 3 :
+détecter une <b>fuite d'information</b>, question classique d'entretien) ; un lab est corrigé avant le contrôle.
+Travail en binôme, mais « l'idée, c'est pas que l'autre le fasse » : chacun doit pouvoir tout expliquer.
+Détail des signaux : <a href="points-examen.html">page dédiée</a>.
+</div>
+
+<div class="key-points">
+<li><b>SOC</b> (Security Operation Center, centre de cybersurveillance) : organisation <b>humaine</b> et technique ; <b>people, processes and technology</b>, « mais surtout beaucoup d'hommes ». Missions : <b>Détecter – Alerter – Aider/Agir</b>. C'est un <b>service récurrent</b> (abonnement mensuel), pas un produit vendu une fois.</li>
+<li><b>L1</b> opérateur de sécurité (H24, tri, préqualification &lt; 15 min, ticket, ~80 % des alertes closes ici ; il aiguille, ne décide pas) → <b>L2</b> analyste (enquête dans les logs, <b>écrit et modifie les règles</b>, décide, remédie, tient un logbook) → <b>L3</b> expert (hunters, forensic, reverse, experts AD/pare-feu/BDD, gestion de crise). Plus un <b>SOC manager</b>.</li>
+<li><b>H24 = 20 à 30 personnes</b> (4 personnes par poste en droit français ; « 25 à 30 » quand il le redit). Parade au coût : <b>follow the sun</b> (France 6 à 8 h → Inde 8 h → États-Unis 8 h, ~10 min de tuilage, environ −50 % de masse salariale) ; piège : <b>l'horodatage</b> des logs.</li>
+<li><b>SIRP</b> (Security Incident Response Platform) = le SI du SOC, son « ERP » (c'est le SIRP l'ERP, pas le ticketing) ; minimum : un <b>ticketing</b> (+ le SIEM). Outils libres : FIR, IRIS-web, Catalyst.</li>
+<li><b>Puits de logs / log collector</b> : <b>Collect, Normalize, Enrich, Aggregate, Archive</b>. <b>SIEM</b> = log collector + <b>Detect</b> (règles de corrélation), <b>Alert</b>, <b>Display</b>.</li>
+<li>Les « dollars » du schéma : <b>$</b> SOC de base (report, warn, help) · <b>$$</b> <b>VRM</b> (scan de vulnérabilités automatique depuis une VM chez le client) · <b>$$$</b> <b>CTI</b> (utile seulement si croisée avec l'inventaire : CVE ↔ CPE) · <b>$$$$</b> <b>CSIRT/CERT</b> (Act : réponse à incident, sur site) · <b>$</b> <b>DFIR</b> facturé à l'intervention · <b>UEBA</b> et <b>SOAR</b> pour automatiser.</li>
+<li>Le schéma complet est un <b>monde idéal</b> : beaucoup de SOC n'ont pas toutes les options (pas de VRM, par exemple) et démarrent avec <b>quelques agents SIEM</b> sur quelques serveurs et un <b>outil de test</b> qui prouve que chaque alerte se déclenche sur le bon scénario. Le SOC est le cadre bleu, <b>SIEM intégré</b> : les logs qui y entrent deviennent sa responsabilité (RGPD).</li>
+<li><b>SOC interne</b> (« par cœur ») : un <b>VLAN dédié</b> où les logs sensibles vont et nulle part ailleurs, un <b>OpenVAS</b> pour la VRM, un <b>serveur syslog</b> pour les équipements fermés.</li>
+<li><b>CTI</b> : collecter les flux, tout le monde le fait ; la plus-value, « super importante », est de les <b>croiser avec l'inventaire</b> de chaque client pour n'alerter que les clients concernés.</li>
+<li><b>Événement redouté</b> (fear event, langage du RSSI, issu de l'analyse de risque) → <b>IOC</b> (indice de compromission, artefact numérique observable) → <b>règle</b> SIEM. « Votre boulot, c'est un boulot de <b>traduction</b>. »</li>
+<li><b>YARA</b> = règles sur les <b>fichiers</b> (pattern matching) ; <b>Sigma</b> = règles génériques en YAML sur les <b>logs</b>. Langages propriétaires : SPL (Splunk), AQL (QRadar), YAML (ElastAlert), YARA-L 2.0 (Google SecOps), XML (Wazuh).</li>
+<li><b>ELK</b> s'écrit E-L-K mais le flux va <b>L → E → K</b> : <b>Logstash</b> (ETL : collecte, filtre, transforme) → <b>Elasticsearch</b> (stocke, indexe) → <b>Kibana</b> (visualise). ELK est un ETL de dataviz, pas un outil cyber. Agents : <b>Beats</b>.</li>
+<li>Volumétrie d'un grand groupe : <b>1 à 2 To de logs par jour</b> → <b>stratégie de rétention</b>. Logs de clients = données personnelles → <b>RGPD</b>. Une règle ratée peut coûter <b>tout le contrat</b>.</li>
+<li><b>CERT</b> est une marque déposée de Carnegie Mellon : en France et en Europe, on dit <b>CSIRT</b>.</li>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch1"><span class="num">1.</span> Du NOC au SOC : d'où vient la cybersurveillance</h2>
+
+<h3 id="ch1-histoire">1.1 Un héritage de la surveillance réseau</h3>
+<div class="phase-band">
+<div class="p1"><b>Années 1960</b>Premiers <b>NOC</b> (Network Operations Center) : les DSI surveillent la disponibilité de leurs réseaux et serveurs (date du support ; à l'oral : « depuis les années 70 »).</div>
+<div class="p2"><b>1988</b>Le ver <b>Morris</b> : les NOC prennent un virage sécurité ; premier <b>CSIRT</b>, sous la marque <b>CERT©</b> déposée par l'université Carnegie-Mellon (Pittsburgh).</div>
+<div class="p3"><b>Ensuite</b>Le CSIRT devient central ; les <b>SOC</b> sont créés pour exploiter les services de cybersécurité. Le support oppose SOC = <b>détection</b> des attaques et CSIRT = <b>anticipation</b> ; dans le schéma, le CSIRT porte aussi la <b>réponse</b> (Act).</div>
+</div>
+<p>La cybersurveillance n'est pas née de rien : elle s'est construite sur l'activité de surveillance des
+DSI, qui existe depuis 30 à 40 ans. Au début, les spécialistes cyber n'avaient aucun outil dédié : ils
+<b>détournaient les outils du NOC</b>, « parfois beaucoup plus efficaces que les outils dédiés cyber ».</p>
+
+<div class="example"><div class="t">Détourner un outil d'inventaire</div>
+Problème : les itinérants (postes nomades). Outil disponible : l'agent d'inventaire <b>GLPI</b> (un par PC,
+et son module <b>MDM</b> pour les mobiles), qui « connaît tout de la machine ». Idée : faire remonter la
+liste des logiciels installés et calculer un <b>delta</b> d'un jour sur l'autre. Un nouveau logiciel sur un
+poste dont l'utilisateur n'a pas les droits d'administrateur = alerte. On appelle l'utilisateur… qui avait
+perdu son PC : on <b>efface à distance</b> (wipe) le poste ou le mobile par l'agent.
+</div>
+
+<h3 id="ch1-noc">1.2 Le NOC et ses outils</h3>
+<p>Le <b>NOC</b> (Network Operation Center, centre de surveillance réseau) suit l'état des serveurs, VM,
+conteneurs et services critiques (l'<b>ERP</b>, l'outil qui gère toute l'entreprise : clients,
+fournisseurs, paie…). Le matin, un tableau de bord indique quelle VM ou quel conteneur est tombé.
+Objectif : ne pas attendre les alertes des utilisateurs.</p>
+<div class="grid c2">
+<div class="card"><h4>Outils du NOC</h4>Outils système (<b>syslog-ng</b>, <b>NetFlow</b>…), protocole <b>SNMP</b>, agents de supervision : <b>Nagios</b>, <b>Shinken</b>, <b>Cacti</b>, <b>Zabbix</b>, <b>ntop</b>, <b>Centreon</b>, <b>Icinga2</b>.</div>
+<div class="card"><h4>NOC externalisé : le MSP</h4>Un <b>MSP</b> (Managed Service Provider) peut gérer le NOC : il veille à la <b>disponibilité</b> des systèmes et données, résout les problèmes de <b>fiabilité et de performance</b>, <b>conseille</b> ses clients sur leurs évolutions. À ne pas confondre avec le <b>MSSP</b> (Managed <b>Security</b> Service Provider), qui opère un SOC (§2.4).</div>
+</div>
+
+<h3 id="ch1-archi">1.3 Rappels d'architecture : ce que le SOC va surveiller</h3>
+<div class="tw"><table><thead><tr><th>Élément</th><th>Ce qu'il faut savoir</th></tr></thead><tbody>
+<tr><td><b>MLS</b> (commutateur multiniveau) au cœur de réseau</td><td>Filtre jusqu'aux protocoles applicatifs par <b>ACL</b> (Access Control Lists) ou règles de pare-feu. Ex. : seul le DNS interne (l'AD) parle en <b>53/TCP</b> au DNS exposé en DMZ, pour synchroniser les zones ; sinon il faudrait ouvrir la DMZ à tous.</td></tr>
+<tr><td>Messagerie</td><td>Le serveur <b>SMTP/SMTPS</b> exposé en DMZ est trouvé par les tiers grâce à l'enregistrement <b>MX</b> du DNS ; les boîtes restent en interne ou dans le cloud.</td></tr>
+<tr><td><b>VLAN d'administration</b></td><td>Le premier conçu. Héberge les outils de supervision. Règle sur le MLS : <b>seul ce VLAN peut ouvrir du SSH</b> vers les serveurs ; un scan depuis un autre VLAN ne voit pas le port SSH.</td></tr>
+<tr><td>VLAN et cloisonnement</td><td>Le but d'un VLAN est de <b>cloisonner les flux</b> entre business units aux intérêts différents (l'usine n'a pas besoin de la VoIP). VLAN tagués, <b>vSwitch</b> pour les VM et conteneurs.</td></tr>
+<tr><td><b>VPN</b></td><td>Ramène les itinérants à l'intérieur : interdiction d'accéder aux serveurs internes depuis l'extérieur. Seule exception aux flux entrants non contrôlés par les proxys.</td></tr>
+<tr><td>DMZ et <b>reverse proxy</b></td><td>Le reverse proxy porte les certificats et le « S » (HTTPS, FTPS, SMTPS) vers l'extérieur ; derrière, les flux sont <b>en clair</b>, ce qui libère les VM et permet de contrôler. Le « S » est « très gourmand pour le système » : une carte accélératrice TLS (~500 €) tient 10 000 à 15 000 clients. <b>Deux DMZ « dans l'esprit »</b> (souvent une seule en réel) : l'une pour ce qu'on expose (souvent dans le cloud), l'autre pour que tous les flux entrants, sauf le VPN, soient <b>contrôlés, filtrés, sanitisés, anonymisés</b> par des <b>proxys par protocole</b>.</td></tr>
+<tr><td><b>IDS / IPS</b></td><td>Un <b>IDS</b> (Intrusion Detection System) détecte et alerte. Un <b>IPS</b> (Intrusion Prevention System) = détecteur d'intrusion couplé à un pare-feu : il bloque l'adresse source dès les 4 ou 5 premiers ports d'un scan. Pour une attaque <b>avérée</b> que l'IPS a laissé passer (pas un simple scan) : renvoyer l'attaquant dans un <b>honeynet</b>, voire un <b>jumeau numérique</b> créé à l'instant. Le jumeau est indétectable (l'attaquant ne change pas d'environnement), alors qu'un pirate qui se voit envoyé dans un honeynet « tout pourri » s'en aperçoit.</td></tr>
+<tr><td>Sondes ajoutées par la cyber</td><td>Antimalware devenu <b>EDR</b> (Endpoint Detection and Response), <b>XDR</b> (Extended Detection and Response), <b>MDR</b> (Managed Detection and Response) ; <b>WIDS</b> (Wireless Intrusion Detection System, faux points d'accès) ; <b>NIDS</b> (Network Intrusion Detection System), <b>NDR</b> (Network Detection and Response), <b>NAC</b> (Network Access Control), bastion, honeynet. Les outils du NOC ne savent pas les surveiller : « il faut qu'on surveille nos propres moyens ».</td></tr>
+</tbody></table></div>
+<div class="callout"><div class="t">La question qui ouvre le cours</div>
+« <b>Qui / quoi regarde (analyse) les logs ?</b> » — pour la disponibilité, le NOC ; pour la sécurité, le
+SOC, qui récupère les logs des produits de sécurité <b>et</b> ceux des serveurs et du réseau (on exploite
+aussi le NOC en termes de cyber).
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch2"><span class="num">2.</span> Le SOC : définition et organisation humaine</h2>
+
+<h3 id="ch2-def">2.1 Définition</h3>
+<div class="callout def"><div class="t">SOC</div>
+Un <b>SOC</b> (Security Operation Center, centre de cybersurveillance) est une organisation humaine
+(« <b>Blue Team</b> ») et technique chargée de la <b>surveillance</b>, de la <b>détection</b> et de
+l'<b>alerte</b> en cas de non-conformité à une politique de sécurité. Il est le premier rempart contre les
+incidents internes et externes, et peut être le cœur du <b>PCA</b> informatique (plan de continuité
+d'activité).
+<p style="margin-bottom:0">Définition du support texte, à savoir aussi : « une <b>unité au sein de la branche sécurité</b> de
+l'entreprise qui assure la cybersécurité <b>tant technique qu'organisationnelle</b> » ; il permet de <b>détecter,
+d'analyser, de protéger et de lever des alertes</b> au moyen de SIEM, et doit couvrir tous les événements de
+l'infrastructure (un volume gigantesque). Le <b>PCA</b> vise à maintenir la disponibilité des ressources de
+l'entreprise pour éviter un incident qui lui serait fatal.</p>
+</div>
+<div class="grid c3">
+<div class="card"><h4>Détecter</h4>les <b>événements redoutés</b> (« les termes sont importants »).</div>
+<div class="card"><h4>Alerter</h4>la <b>bonne personne</b> selon l'événement (SMS, mail), en plus du système central.</div>
+<div class="card"><h4>Agir / aider</h4>investiguer, aider le client s'il n'est pas compétent.</div>
+</div>
+<ul>
+<li>Trois composantes : <b>ressources humaines</b> (trois tiers), <b>processus</b> (propres à chaque SOC, avec un socle commun), <b>technologies</b>.</li>
+<li><b>Interne</b> (l'entreprise le déploie à son profit) ou <b>externe</b> (« SOC as a Service », <b>SOCaaS</b>, contractualisé avec un prestataire).</li>
+<li>Couverture 24/7 : soit un SOC H24 sur place (4 personnes par poste), soit trois SOC dans trois fuseaux qui se relaient par tranches d'environ <b>8 h</b> (follow the sun, §2.3).</li>
+<li>Pas de SOC générique : il faut l'adapter à l'environnement surveillé (configuration lourde et longue), puis assurer son <b>MCO</b> (maintien en condition opérationnelle) et son <b>MCS</b> (maintien en condition de sécurité). Coût non négligeable.</li>
+<li><b>Red Team</b> : techniques offensives (exploitation, injection, packet forging, fuzzing). <b>Purple Team</b> : Red et Blue travaillent ensemble sur des scénarios pour mesurer et améliorer la détection, l'alerte et la réponse.</li>
+<li>Le mur d'écrans sert surtout de vitrine (visites, journalistes, brief du matin) : les analystes travaillent sur leurs postes.</li>
+<li>Méthode du cours : on étudie le <b>grand SOC complet</b>, puis on retire les modules dont on n'a pas besoin pour obtenir un <b>micro-SOC</b> ou un <b>nano-SOC</b> (il existe des SOC de deux personnes).</li>
+</ul>
+
+<h3 id="ch2-tiers">2.2 Les trois niveaux</h3>
+<p>Selon les sources : <b>Tier 1/2/3</b>, <b>L1/L2/L3</b> ou, à l'oral, <b>N1/N2/N3</b> : ce sont les mêmes niveaux.</p>
+<div class="viz"><div class="t">Les trois tiers du SOC — cliquer pour le détail</div>
+<div class="vz-grid g3">
+<button class="vz-c k-green"><span class="n">Tier 1 · L1 · 1st level</span><h5>Opérateur de sécurité</h5><span class="q">Monitor H24, vérifier l'alerte, investigation basique, tickets</span><span class="more"><span class="t">Ce qu'il fait</span>
+Appelé <i>security operator</i> (diaporama) ou <i>alert analyst</i> (support texte, figure). Trie et <b>qualifie</b> les événements en direct, sur des <b>scénarios prédéfinis</b> ; durée d'analyse plafonnée par la politique (<b>moins d'un quart d'heure</b>) ; ce qui n'est pas fini ou qui lève une alerte est remonté au L2.
+Adossé à un <b>système</b>, pas à un client ; il traite <b>~80 %</b> des alertes et « tamponne » pour ne pas inonder les ingénieurs en heures ouvrées. Il <b>aiguille, ne décide pas</b> (« un technicien ne décide pas, il diagnostique ») ; seule latitude : écarter les alertes basiques et les faux positifs connus, sans même ouvrir de ticket.
+Poste créé pour des Bac+3 (<b>Bachelor cyber</b>) pour tenir la masse salariale du H24 ; aujourd'hui remplacé par l'automatisation (machine learning, IA, SOAR).</span></button>
+<button class="vz-c k-blue"><span class="n">Tier 2 · L2 · 2nd level</span><h5>Analyste de sécurité · « incident responder »</h5><span class="q">Enquête dans les logs, règles de détection, décision, remédiation</span><span class="more"><span class="t">Ce qu'il fait</span>
+Reçoit les tickets du L1 et travaille en <b>heures ouvrables</b> (9 h-17 h ; le L1 H24 « tamponne » pour lui) ; détermine s'il y a incident, réagit. Souvent <b>propriétaire d'un portefeuille de clients</b> (relation de confiance, connaît le DSI, a parfois des droits). Autre mode, dans des SOC sans clients (industrie, ministères) : tous les L2 prennent les tickets à la suite ; l'enseignant préfère le portefeuille (confiance, rapidité).
+<b>Crée, modifie et supprime les règles de détection et de corrélation</b> (le L1 « ne touche à rien ») et note chaque changement dans un <b>logbook</b>. Rédige les procédures du L1. C'est <b>le métier de l'ingénieur</b> : « c'est vous qui décidez ». C'est aussi <b>la compétence à travailler</b> : « tout le reste, vous l'avez déjà ».</span></button>
+<button class="vz-c k-amber"><span class="n">Tier 3 · L3 · 3rd level</span><h5>Expert (SME : subject matter expert)</h5><span class="q">Hunters, forensic, experts, gestion de crise</span><span class="more"><span class="t">Ce qu'il fait</span>
+« Des N2 avec un peu d'expérience », spécialisés. Pas présent dans tous les SOC ; proche du <b>CSIRT</b> (parfois c'est le CSIRT). Investigation de haut niveau : <b>digital forensic</b> (inforensique : analyse du système post-incident ; reverse engineering, network forensic, computer forensic). <b>Hunter</b> = spécialiste du reverse (applications Android, microcontrôleurs STM32 de chaînes industrielles) ; <b>expert</b> = un domaine (AD, pare-feu d'un éditeur, base Oracle, radio, réseaux industriels, IAM). Sans eux en interne, on s'appuie sur de l'expertise externe.
+Sans ticket, il fait du <b>threat hunting</b> (chasse aux vulnérabilités qui alimente la CTI) ou se forme. Il <b>prévient</b> les incidents, fait la veille et part du postulat que <b>le SI est en cours de compromission</b> (une attaque inconnue n'alerte ni L1 ni L2). Il part en <b>gestion de crise</b> sur site, formé (parfois avec des psychologues) à gérer un dirigeant à qui l'on annonce l'arrêt de sa production.</span></button>
+</div>
+<div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div></div>
+<p>Au centre, le <b>SOC manager</b>, « le patron d'une business unit », compose son équipe selon la taille du
+SOC, supervise les opérations et tient informé le <b>RSSI</b> (Responsable de la Sécurité des Systèmes
+d'Information) — en anglais <b>CISO</b> (Chief Information Security Officer) — ou le <b>DSI</b> (Directeur des
+Systèmes d'Information), en anglais <b>CIO</b> (Chief Information Officer).
+Le schéma de référence place les L1 en « frontlines » (Tier 1 alert analyst), les L2 « incident responders », et les L3
+« SME/hunters » (threat intel, network, endpoint, malware RE). Trois spécialités d'investigation :
+<b>logiciel</b>, <b>réseau</b>, <b>système</b> (y compris l'embarqué, pas seulement Linux et Windows).</p>
+<div class="callout"><div class="t">Conditions de réussite</div>
+Le soutien de la <b>direction</b> et celui des <b>utilisateurs</b>, qui doivent remonter toute « étrangeté »
+sans être dissuadés. Dans les SOC mutualisés, un L2 qui découvre un malware prévient les autres SOC, qui le
+détecteront dès le L1.
+</div>
+
+<h3 id="ch2-h24">2.3 Dimensionner un H24</h3>
+<div class="tw"><table><thead><tr><th>Chiffre</th><th>Pourquoi</th></tr></thead><tbody>
+<tr><td><b>4 personnes par poste</b></td><td>Un poste tenu 24 h/24 avec les rotations et les congés (droit français). 4 postes = 16 personnes.</td></tr>
+<tr><td><b>20 à 30 personnes</b> (« PAX ») pour un SOC H24</td><td>Chiffre du support et de l'oral (« 25 à 30 » quand il le redit). Masse salariale lourde, « managers tendus » : il faut la financer par des contrats.</td></tr>
+<tr><td><b>Follow the sun</b></td><td>Plutôt que multiplier les analystes, « on fait tourner les SOC » : France (6, 7 ou 8 h, avec des plages communes) → Inde (8 h) → États-Unis (8 h) → France, <b>10 min de tuilage</b> à chaque passage (consignes et tickets en cours, souvent par écrit). Environ <b>−50 %</b> de masse salariale par rapport à un H24 sur place, le coût du travail en France étant « un des plus élevés de la planète ».</td></tr>
+</tbody></table></div>
+<div class="callout warn"><div class="t">Les deux pièges du follow the sun</div>
+<b>L'horodatage</b> : « l'heure qu'on a dans les logs, c'est l'heure de qui ? » — première question à
+poser en investigation. Et le <b>facteur humain</b> : dans un cas réel, deux SOC ne faisaient que « tamponner »,
+temporiser les tickets, et laissaient tout au SOC français, dont les experts s'épuisaient. Changer d'équipe ou de pays ne suffit pas :
+tout dépend de l'organisation (la solution retenue a été d'envoyer des Français former les autres sites,
+sur trois ans).
+</div>
+
+<h3 id="ch2-modeles">2.4 SOC interne, externe, hybride</h3>
+<div class="pick">
+<div class="pick-btns"><button data-m="95,90,20,25">SOC interne (dédié)</button><button class="gris" data-m="35,40,90,90">SOC externe (SOCaaS, MSSP)</button><button class="sombre" data-m="80,70,60,50">SOC hybride</button></div>
+<div class="meter"><span>Connaissance du SI et des métiers</span><div class="bar"><i></i></div><span>Maîtrise des logs (RGPD)</span><div class="bar"><i class="alt"></i></div><span>Mutualisation des menaces vues ailleurs</span><div class="bar"><i></i></div><span>Coût d'entrée supportable</span><div class="bar"><i class="alt"></i></div></div>
+<div class="pick-out"><b>Interne</b> : équipes salariées qui connaissent déjà l'architecture, relation de confiance avec les collaborateurs, plus réactif aux évolutions du SI, scénarios plus précis, mêmes canaux de communication, logs gérés et stockés en interne (<b>RGPD</b>). Mais investissement lourd (études, recrutement, formation, intégration) et pas d'information sur les attaques vues chez d'autres, sauf accord entre grands SOC. Adapté aux <b>grandes entreprises mûres</b>.</div>
+<div class="pick-out"><b>Externe</b> (« SOC as a Service ») : un haut niveau de cybersécurité à <b>moindre coût</b> ; le prestataire a les effectifs et l'expertise ; investissement initial faible, coûts mutualisés, <b>connaissances mutualisées</b> (une attaque vue chez un client profite aux autres). Mais des données partent à l'extérieur (réglementation, fuite), et il est <b>moins paramétrable</b>, moins spécifique aux métiers du client. Adapté aux <b>petites structures</b>. Opéré à l'extérieur, on parle de <b>MSSP</b> (Managed Security Service Provider), qui pose souvent quand même des sondes chez le client.</div>
+<div class="pick-out"><b>Hybride</b> : deux découpages possibles — par <b>périmètre</b> (l'interne garde le sensible ou confidentiel, le prestataire le reste) ou par <b>niveau de traitement</b> (alertes mineures au prestataire, majeures à l'interne). Fréquent dans les grands groupes à filiales autonomes. Il limite les désavantages du SOC externe (fuite de données) tout en limitant le coût de la partie interne, et garde des experts qui connaissent parfaitement l'architecture pour les incidents les plus graves. Avantages et inconvénients des deux ; coût important, séparation des responsabilités à organiser. À la conception, on choisit pourtant l'un des deux modèles.</div>
+</div>
+<p>Conclusion du support : <b>aucune solution n'est meilleure</b>, chacune est mieux adaptée à une typologie
+d'entreprise. Exemple oral : un grand groupe mécontent de son SOCaaS a monté son SOC interne avec trois
+jeunes ingénieurs (ils sont 40 aujourd'hui) et a réduit ses coûts : à ces volumes (1 à 2 To de logs par jour), le
+patron du SOC compare l'abonnement du prestataire à la masse salariale interne, et l'interne devient rentable.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch3"><span class="num">3.</span> Processus : du log à l'incident</h2>
+
+<h3 id="ch3-flux">3.1 Le circuit d'une alerte</h3>
+<div class="steps" id="anim-alerte">
+<div class="step"><b>1. Récupération des alertes</b> <span class="who">L1</span><br>Les alertes des outils arrivent au fil de l'eau.</div>
+<div class="step"><b>2. Préqualification</b> <span class="who">L1</span><br>L'alerte vient-elle bien d'un agent connu, sur une machine connue ? Est-ce un faux positif connu, une alerte déjà traitée qui inonde depuis la veille ? <b>Aucun risque</b> → fin de l'analyse, <b>sans même ouvrir de ticket</b>.</div>
+<div class="step"><b>3. Création d'un ticket</b> <span class="who">L1</span><br>Risque de sécurité ou expertise nécessaire → ticket, routé automatiquement vers l'ingénieur <b>propriétaire du client</b>.</div>
+<div class="step"><b>4. Qualification</b> <span class="who">L2</span><br>Enquête dans les logs, éventuellement sur les serveurs du client (tunnel SSH, VPN, IPsec, ou dump demandé au client). Pas de problème → fin du ticket, et peut-être <b>changement de règle</b> (faux positif, règle devenue sans objet), consigné au logbook.</div>
+<div class="step"><b>5. Escalade</b> <span class="who">L3</span><br>Besoin d'expertise (reverse d'un binaire, base Oracle, microcontrôleur industriel…) → hunter ou expert.</div>
+<div class="step"><b>6. Ticket sur le portail client, alerte, crise</b> <span class="who">L2 → client</span><br>Vrai positif → le <b>L2</b> crée le ticket sur le portail client et l'alerte, et on bascule en <b>gestion de crise</b> : une heure… ou le journal de 20 h. « Ça a commencé par un ticket. » Retour : <b>amélioration des règles</b>.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-alerte')">▶ Lancer l'animation</button>
+
+<div class="example"><div class="t">Exemple déroulé : un binaire inconnu sur un contrôleur de domaine</div>
+L'<b>EDR</b> signale un processus inconnu : son <b>empreinte SHA-256</b> n'est pas dans sa base, et son
+comportement n'est pas caractérisé (<b>analyse heuristique</b>). Le L1 ne cherche pas à comprendre : ticket,
+escalade. Le L2 récupère le binaire mais n'est pas reverseur : il le confie à un <b>hunter</b> (L3). S'il
+est malveillant, il faut chercher comment il est arrivé (clé USB ? mail ?). Si le client n'a pas les moyens
+d'investiguer, c'est la prestation de <b>gestion de crise</b> (« parce que vous êtes en crise »),
+avec intervention sur site et décisions difficiles (arrêter 48 h une chaîne de production ?).
+</div>
+
+<h3 id="ch3-pdca">3.2 Deux échelles de temps : PDCA et OODA</h3>
+<div class="grid c2">
+<div class="card"><h4>PDCA — échelle de temps à vision systémique</h4>
+<b>Plan</b> : réalisation des procédures de détection.<br>
+<b>Do</b> : mise en place de la politique et des règles de corrélation.<br>
+<b>Check</b> : analyse des incidents.<br>
+<b>Act</b> : remontée des incidents et réaction des équipes du SOC.</div>
+<div class="card"><h4>OODA — échelle de temps rapide</h4>
+<b>Observe – Orient – Decide – Act</b> : la boucle de décision en situation (par exemple face à un incident
+en cours).</div>
+</div>
+<p>La chronologie va de l'enregistrement du journal à l'incident : les équipes analysent les événements,
+remontent des alertes, qui sont analysées pour <b>adapter les règles et la politique</b>.</p>
+
+<h3 id="ch3-alertes">3.3 Catégoriser les alertes</h3>
+<p>Une <b>alerte</b> est un <b>événement pondéré</b> : on lui attribue une valeur pour la classer et décider
+quoi traiter en priorité.</p>
+<div class="tw"><table><thead><tr><th></th><th>Une alerte est levée</th><th>Aucune alerte</th></tr></thead><tbody>
+<tr><th>Il se passe vraiment quelque chose</th><td><b>Vrai positif</b> : alerte bien évaluée, réel événement important ou comportement anormal.</td><td><b>Faux négatif</b> : événement important <b>non détecté</b> ; le système est défaillant. Le pire cas : silencieux.</td></tr>
+<tr><th>Il ne se passe rien</th><td><b>Faux positif</b> : alerte mal évaluée qui rend un événement important à tort (bruit, fatigue).</td><td><b>Vrai négatif</b> : rien à lever, rien de levé ; le système fonctionne.</td></tr>
+</tbody></table></div>
+
+<h3 id="ch3-services">3.4 Les services possibles d'un SOC</h3>
+<p>Choisis selon les besoins, l'infrastructure et le budget :</p>
+<div class="tw"><table><thead><tr><th>Famille</th><th>Services</th></tr></thead><tbody>
+<tr><td>Intelligence et veille</td><td><b>Collection d'intelligence</b> (rapports d'intrusion, partenaires, médias) ; <b>veille</b> (informations non structurées, analyses de logs sur longue durée) ; <b>estimation des menaces</b> sur le SOC et ce qu'il protège.</td></tr>
+<tr><td>Analyse d'incident et réponse</td><td>Analyse <b>post-mortem</b> (incident terminé) ; analyse <b>en temps réel</b> (incident en cours) ; <b>conception</b> de la réponse (selon analyse, sévérité, impact) ; <b>implémentation</b> de la réponse.</td></tr>
+<tr><td>Forensique</td><td>Analyse de malware en profondeur.</td></tr>
+<tr><td>Maintien des outils du SOC</td><td><b>Défense périphérique</b> (pare-feu, VPN, certificats) ; <b>infrastructure du SOC</b> (ticketing, IAM, IDS, IPS) ; <b>ajustement des sondes</b> (paramétrer les générateurs d'événements pour une masse pertinente et digeste : <b>moins de faux positifs</b>) ; <b>développement</b> d'outils ; <b>ERP</b> du SOC (clients, contrats, RH, compétences, licences, prestataires).</td></tr>
+<tr><td>Audit</td><td>Audit de l'<b>activité</b> du SOC (fonctionnement, performances) ; audit des <b>menaces internes</b>.</td></tr>
+<tr><td>Monitoring</td><td><b>Mappage du réseau</b> (cartographie à jour) ; <b>scan de vulnérabilités</b> régulier (Nessus, OpenVAS).</td></tr>
+</tbody></table></div>
+
+<h3 id="ch3-perimetres">3.5 Les six périmètres technologiques</h3>
+<p>Du cœur vers l'extérieur, chaque cercle élargit le précédent :</p>
+<div class="tw"><table><thead><tr><th>Périmètre</th><th>Contenu</th><th>Outils cités</th></tr></thead><tbody>
+<tr><td>1. Défense de la <b>donnée</b></td><td>Anonymisation, chiffrement, sauvegardes, archivage.</td><td>GnuPG, Prim'X</td></tr>
+<tr><td>2. Défense <b>applicative</b></td><td>Mises à jour, veille, connaître les failles (surtout les <b>0-days</b>, sans correctif) ; détecter l'inhabituel (données modifiées, 10 mots de passe par seconde). Scanners de vulnérabilités automatiques.</td><td>Nessus, Greenbone/OpenVAS, Core Impact, Qualys</td></tr>
+<tr><td>3. Défense des <b>endpoints</b></td><td>Postes, smartphones, serveurs, clés USB. Antivirus centralisé et à jour, devenu <b>EDR</b> (Endpoint Detection and Response), « détecteur d'activités suspectes » à analyse comportementale ; <b>DLP</b> (Data Loss Prevention) ; <b>HIDS</b> (Host-based IDS).</td><td>Symantec, McAfee, Kaspersky, Bitdefender ; OSSEC (HIDS)</td></tr>
+<tr><td>4. Défense <b>réseau</b></td><td><b>NIDS</b> (Network Intrusion Detection System) qui détecte et alerte, et <b>NIPS</b> (Network Intrusion Prevention System) qui applique des contre-mesures prédéfinies ; plus efficace, mais <b>mal configuré, il peut causer l'incident</b> ; <b>NAC</b> (Network Access Control : authentification à l'accès aux ressources ; utile quand le pare-feu de sortie ne peut assurer l'imputabilité des connexions imposée par la <b>LCEN</b>).</td><td>Snort, Suricata, Cisco, Sophos, Symantec ; le support range ici OSSEC, qui est en fait un <b>HIDS</b> (§9.1)</td></tr>
+<tr><td>5. Défense <b>périmétrique</b></td><td>Frontières floues (cloud, virtualisation). <b>Pare-feu</b> : logs vers le SIEM, adresses réelles en cas de <b>NAT</b> (Network Address Translation). <b>VPN</b> (Virtual Private Network) : porte ouverte (perte de PC, identifiants, doubles connexions) → liste exhaustive des autorisés, retrait des accès ; ses journaux révèlent doubles connexions et lieux improbables. <b>IPsec</b> pour le LAN-to-LAN, SSL (« OpenSSL » sur le support) pour le nomade host-to-LAN ; produits <b>UTM</b> (Universal Threat Management, écrit « Universel Threat Manager » dans le texte).</td><td>Check Point, Cisco, Juniper, Palo Alto, OpenVPN, Arkoon</td></tr>
+<tr><td>6. <b>Politique et procédures</b></td><td>Couche non technique : usages (VPN, <b>BYOD</b> : Bring Your Own Device, ses équipements personnels au travail ; flotte mobile), flux autorisés, configurations ; règles du SOC (politique d'intervention, systèmes supervisés, technologies, <b>événements redoutés</b>, chaîne de responsabilité). Le support texte écrit « événements redoutés (IOC) » : c'est la distinction du §7.1 qui fait foi.</td><td>—</td></tr>
+</tbody></table></div>
+<p>La figure « Produits » du support ajoute une famille <b>technologie interne</b> (SIEM, GRC) : RSA Archer GRC,
+RSA Security Analytics, Cybereason, Splunk, AlienVault ; et en défense applicative ISS et RSA ECAT.</p>
+
+<h3 id="ch3-siemsoc">3.6 SIEM n'est pas SOC</h3>
+<div class="callout warn"><div class="t">Confusion fréquente</div>
+Le <b>SIEM</b> n'est généralement <b>qu'une partie</b> du SOC (parfois la seule brique technique). Le SOC
+intègre d'autres outils (UEBA…) et surtout des <b>ressources humaines et des processus</b>. Le schéma de
+l'enseignant le dit aussi : « le SOC, c'est le carré bleu, avec le SIEM qui est intégré ».
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch4"><span class="num">4.</span> Le schéma du SOC, pièce par pièce (¾ de l'examen)</h2>
+<div class="exam"><div class="t">C'est le cœur du contrôle</div>
+« Trois quarts des questions sur le schéma » ; « pas tant le schéma que le discours autour ». Il faut savoir
+dire, pour chaque boîte : <b>ce que c'est</b>, <b>pourquoi elle est là</b>, <b>ce qu'elle rapporte</b>
+(les $) et <b>qui s'en occupe</b>. Convention : <b>tout ce qui est vert est chez le client</b>.
+</div>
+
+<div class="viz vz-map" data-map="soc-ideal"><div class="t">Le SOC « idéal » complet — cliquer, dérouler pas à pas ou tester de mémoire</div>
+<svg viewBox="0 0 1120 670" role="img" aria-label="Schéma interactif complet du SOC" style="color:var(--fg-mute)">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="currentColor"/></marker></defs>
+
+<!-- Zones de fond -->
+<rect class="vz-zone-client" x="14" y="114" width="248" height="540" rx="14"/>
+<text class="vz-zone-lbl vz-t-ok" x="28" y="134">Chez le client (vert)</text>
+
+<rect class="vz-zone-soc" x="342" y="114" width="486" height="540" rx="14"/>
+<text class="vz-zone-lbl vz-t-filt" x="358" y="134">Cadre bleu = Le SOC (SIEM intégré)</text>
+
+<!-- Frontière RGPD -->
+<line class="vz-rgpd" x1="302" y1="118" x2="302" y2="650"/>
+<rect class="vz-rgpd-bg" x="276" y="320" width="52" height="20" rx="10"/>
+<text class="vz-rgpd-txt" x="302" y="333" text-anchor="middle">RGPD</text>
+
+<!-- Flux entre briques -->
+<path class="vz-flow is-anim" data-from="si" data-to="siem" data-step="4" d="M248,238 L356,238" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="si" data-to="siem" data-step="4" x="302" y="226" text-anchor="middle">logs</text>
+
+<path class="vz-flow is-anim" data-from="vrm" data-to="siem" data-step="6" d="M248,424 L322,424 L322,380 L356,380" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="vrm" data-to="siem" data-step="6" x="302" y="439" text-anchor="middle">scans</text>
+
+<path class="vz-flow is-anim" data-from="humain" data-to="sirp" data-step="4" d="M248,573 L284,573 L284,452 L690,452 L690,428" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="humain" data-to="sirp" data-step="4" x="520" y="470" text-anchor="middle">information humaine (évolutions SI, incidents)</text>
+
+<path class="vz-flow is-anim" data-from="siem" data-to="soc" data-step="5" d="M558,228 L614,228" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="siem" data-to="soc" data-step="5" x="586" y="217" text-anchor="middle">alertes</text>
+
+<path class="vz-flow" data-from="soc" data-to="sirp" data-step="3" d="M715,332 L715,346" marker-end="url(#ar)"/>
+
+<path class="vz-flow is-anim" data-from="soc" data-to="client" data-step="2" d="M680,148 L680,78" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="soc" data-to="client" data-step="2" x="690" y="100">Report · Warn · Help</text>
+
+<path class="vz-flow is-anim" data-from="cti" data-to="soc" data-step="6" d="M896,392 L862,392 L862,268 L816,268" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="cti" data-to="soc" data-step="6" x="862" y="408" text-anchor="middle">CVE ↔ CPE</text>
+
+<path class="vz-flow" data-from="soc" data-to="csirt" data-step="6" d="M814,190 L894,190" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="soc" data-to="csirt" data-step="6" x="862" y="180" text-anchor="middle">crise</text>
+
+<path class="vz-flow is-anim" data-from="csirt" data-to="client" data-step="6" d="M896,45 L830,45" marker-end="url(#ar)"/>
+<text class="vz-flbl" data-from="csirt" data-to="client" data-step="6" x="863" y="35" text-anchor="middle">Act</text>
+
+<path class="vz-flow is-anim" data-from="siem" data-to="ueba" data-step="7" d="M458,426 L458,494" marker-end="url(#ar)"/>
+<path class="vz-flow is-anim" data-from="soar" data-to="sirp" data-step="7" d="M756,496 L756,428" marker-end="url(#ar)"/>
+
+<!-- 11 briques cliquables -->
+<g class="vz-node" data-node="client" data-step="2">
+  <rect class="vz-ok" x="342" y="14" width="486" height="62" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="358" y="36">Client(s) — sous contrat</text>
+    <text class="vz-sub" x="358" y="54">Report (rapports auto) · Warn (alertes ciblées) · Help (aide à distance L2)</text>
+    <rect class="vz-pill" x="782" y="22" width="32" height="18" rx="9"/><text class="vz-ptxt" x="798" y="34" text-anchor="middle">$</text>
+  </g>
+  <text class="vz-qmark" x="585" y="45">?</text>
+</g>
+
+<g class="vz-node" data-node="si" data-step="4">
+  <rect class="vz-ok" x="28" y="148" width="220" height="224" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="42" y="170">S.I. du client</text>
+    <text class="vz-sub" x="42" y="192">• AD / LDAP / RADIUS</text>
+    <text class="vz-sub" x="42" y="210">• Serveurs : web, mail, DNS, ERP</text>
+    <text class="vz-sub" x="42" y="228">• Fichiers SMB / NFS</text>
+    <text class="vz-sub" x="42" y="246">• IDS : hôte, réseau, sans fil</text>
+    <text class="vz-sub" x="42" y="264">• Pare-feu, WAF, VPN, proxy</text>
+    <text class="vz-sub" x="42" y="282">• Antimalware, EDR, XDR</text>
+    <text class="vz-sub" x="42" y="300">• Agents SIEM</text>
+    <rect class="vz-pill" x="42" y="320" width="192" height="38" rx="8"/>
+    <text class="vz-ptxt" x="52" y="336">CARBURANT DU SOC</text>
+    <text class="vz-sub" x="52" y="350">1 à 2 To/j (grand groupe) → rétention</text>
+  </g>
+  <text class="vz-qmark" x="138" y="260">?</text>
+</g>
+
+<g class="vz-node" data-node="vrm" data-step="6">
+  <rect class="vz-dec" x="28" y="390" width="220" height="104" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="42" y="414">VRM (scan vulnérabilités)</text>
+    <text class="vz-sub" x="42" y="436">OpenVAS / Greenbone, Nessus</text>
+    <text class="vz-sub" x="42" y="454">VM téléportée dans le SI client</text>
+    <text class="vz-sub" x="42" y="472">Scan auto de nuit + rogue / MAC</text>
+    <rect class="vz-pill" x="200" y="399" width="34" height="18" rx="9"/><text class="vz-ptxt" x="217" y="411" text-anchor="middle">$$</text>
+  </g>
+  <text class="vz-qmark" x="138" y="442">?</text>
+</g>
+
+<g class="vz-node" data-node="humain" data-step="4">
+  <rect class="vz-ok" x="28" y="512" width="220" height="122" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="42" y="538">DSI + RSSI (CIO / CISO)</text>
+    <text class="vz-sub" x="42" y="562">• Cartographies et évolutions du SI</text>
+    <text class="vz-sub" x="42" y="582">• Incidents users / admins (PC volé)</text>
+    <text class="vz-sub" x="42" y="602">• Définissent événements redoutés</text>
+  </g>
+  <text class="vz-qmark" x="138" y="573">?</text>
+</g>
+
+<g class="vz-node" data-node="siem" data-step="5">
+  <rect class="vz-filt" x="358" y="148" width="200" height="278" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-filt" x="372" y="172">SIEM (outil technique)</text>
+    <text class="vz-sub" x="372" y="196">Log collector (puits de logs) :</text>
+    <text class="vz-sub" x="380" y="216">1. Collect · 2. Normalize</text>
+    <text class="vz-sub" x="380" y="234">3. Enrich · 4. Aggregate</text>
+    <text class="vz-sub" x="380" y="252">5. Archive</text>
+    <text class="vz-sub" x="372" y="280">+ Fonctions cyber :</text>
+    <text class="vz-sub" x="380" y="300">6. Detect (corrélation)</text>
+    <text class="vz-sub" x="380" y="318">7. Alert · 8. Display</text>
+    <rect class="vz-pill" x="372" y="338" width="172" height="46" rx="8"/>
+    <text class="vz-ptxt" x="382" y="356">RÈGLES UNIVERSELLES</text>
+    <text class="vz-sub" x="382" y="372">YARA (fichiers) · Sigma (logs)</text>
+    <text class="vz-sub" x="372" y="406">ELK (L→E→K), Splunk, QRadar…</text>
+  </g>
+  <text class="vz-qmark" x="458" y="287">?</text>
+</g>
+
+<g class="vz-node" data-node="soc" data-step="1">
+  <rect class="vz-box" x="616" y="148" width="198" height="184" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="630" y="172">Équipe SOC</text>
+    <text class="vz-sub" x="630" y="196">L1 opérateurs H24 : tri &lt; 15 min</text>
+    <text class="vz-sub" x="630" y="214">L2 analystes : enquête, règles</text>
+    <text class="vz-sub" x="630" y="232">L3 experts : hunt, forensic, crise</text>
+    <text class="vz-sub" x="630" y="250">SOC Manager (business unit)</text>
+    <rect class="vz-pill" x="630" y="272" width="170" height="44" rx="8"/>
+    <text class="vz-ptxt" x="640" y="290">H24 = 20 À 30 PERSONNES</text>
+    <text class="vz-sub" x="640" y="305">ou Follow the sun (~ −50 % coût)</text>
+    <rect class="vz-pill" x="772" y="157" width="30" height="18" rx="9"/><text class="vz-ptxt" x="787" y="169" text-anchor="middle">$</text>
+  </g>
+  <text class="vz-qmark" x="715" y="240">?</text>
+</g>
+
+<g class="vz-node" data-node="sirp" data-step="3">
+  <rect class="vz-box" x="616" y="348" width="198" height="78" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="630" y="370">SIRP (« l'ERP du SOC »)</text>
+    <text class="vz-sub" x="630" y="390">Ticketing + SIEM · Support team</text>
+    <text class="vz-sub" x="630" y="408">FIR, IRIS-web, Catalyst (MCO/MCS)</text>
+  </g>
+  <text class="vz-qmark" x="715" y="387">?</text>
+</g>
+
+<g class="vz-node" data-node="ueba" data-step="7">
+  <rect class="vz-nat" x="358" y="496" width="200" height="138" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-nat" x="372" y="520">UEBA (comportement)</text>
+    <text class="vz-sub" x="372" y="542">User &amp; Entity Behavior Analytics</text>
+    <text class="vz-sub" x="372" y="560">Machine learning / IA en entrée</text>
+    <text class="vz-sub" x="372" y="578">Repère dérives hors règles fixes</text>
+    <rect class="vz-pill" x="372" y="594" width="172" height="26" rx="8"/>
+    <text class="vz-ptxt" x="382" y="610">FRONTAL DU L1 (avec SOAR)</text>
+  </g>
+  <text class="vz-qmark" x="458" y="565">?</text>
+</g>
+
+<g class="vz-node" data-node="soar" data-step="7">
+  <rect class="vz-nat" x="616" y="496" width="198" height="138" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-nat" x="630" y="520">SOAR (automatisation)</text>
+    <text class="vz-sub" x="630" y="542">Orchestration &amp; Playbooks</text>
+    <text class="vz-sub" x="630" y="560">« Si ça → alors bloque / isole »</text>
+    <text class="vz-sub" x="630" y="578">Rançongiciel, phishing (Shuffle…)</text>
+    <rect class="vz-pill" x="630" y="594" width="170" height="26" rx="8"/>
+    <text class="vz-ptxt" x="640" y="610">REMPLACE UNE PART DU L1</text>
+  </g>
+  <text class="vz-qmark" x="715" y="565">?</text>
+</g>
+
+<g class="vz-node" data-node="csirt" data-step="6">
+  <rect class="vz-bad" x="896" y="14" width="210" height="266" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-bad" x="910" y="38">CSIRT / CERT©</text>
+    <text class="vz-sub" x="910" y="60">Act : réponse à incident majeur</text>
+    <text class="vz-sub" x="910" y="78">Gestion de crise, sur site (L3)</text>
+    <text class="vz-sub" x="910" y="96">CERT = marque Carnegie Mellon</text>
+    <rect class="vz-pill" x="910" y="116" width="182" height="46" rx="8"/>
+    <text class="vz-ptxt" x="920" y="134">DFIR — $ À L'INTERVENTION</text>
+    <text class="vz-sub" x="920" y="150">Payé à la tâche (≠ abonnement)</text>
+    <text class="vz-sub" x="910" y="188">Réseau privé InterCERT :</text>
+    <text class="vz-sub" x="910" y="206">bulles sectorielles (banques…)</text>
+    <text class="vz-sub" x="910" y="224">partage IOC &amp; feuilles de tâches</text>
+    <rect class="vz-pill" x="1044" y="23" width="48" height="18" rx="9"/><text class="vz-ptxt" x="1068" y="35" text-anchor="middle">$$$$</text>
+  </g>
+  <text class="vz-qmark" x="1001" y="147">?</text>
+</g>
+
+<g class="vz-node" data-node="cti" data-step="6">
+  <rect class="vz-dec" x="896" y="302" width="210" height="182" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="910" y="326">CTI (renseignement)</text>
+    <text class="vz-sub" x="910" y="348">OSINT / DARKINT / SOCMINT</text>
+    <text class="vz-sub" x="910" y="366">cert-fr, OpenCTI, MISP, YETI</text>
+    <rect class="vz-pill" x="910" y="384" width="182" height="48" rx="8"/>
+    <text class="vz-ptxt" x="920" y="402">VALEUR = CVE ↔ CPE</text>
+    <text class="vz-sub" x="920" y="418">Croiser faille &amp; inventaire client</text>
+    <text class="vz-sub" x="910" y="456">Seule : ne rapporte rien</text>
+    <rect class="vz-pill" x="1050" y="311" width="42" height="18" rx="9"/><text class="vz-ptxt" x="1071" y="323" text-anchor="middle">$$$</text>
+  </g>
+  <text class="vz-qmark" x="1001" y="393">?</text>
+</g>
+
+<!-- Légende visuelle -->
+<rect class="vz-box" x="896" y="506" width="210" height="128" rx="10"/>
+<text class="vz-lbl" x="910" y="530">Légende d'examen</text>
+<text class="vz-sub" x="910" y="554">• Vert = chez le client</text>
+<text class="vz-sub" x="910" y="574">• Bleu = SOC (SIEM intégré)</text>
+<text class="vz-sub" x="910" y="594">• Rouge = RGPD / crise ($$$$)</text>
+<text class="vz-sub" x="910" y="614">• $ → $$$$ = options du contrat</text>
+</svg>
+
+<div class="vzm-data">
+  <article data-node="soc" data-title="Équipe SOC (L1, L2, L3, SOC Manager)" data-tag="Cœur humain · $" data-step="1" data-quiz="Quelle brique réunit les opérateurs H24 (tri &lt; 15 min), les analystes qui écrivent les règles (L2) et les experts / hunters (L3) ?">
+    <p><b>Ce que c'est :</b> « People, processes and technology », mais surtout des hommes : L1 (tri H24, ~80 % des alertes closes, ne décide pas), L2 (enquête, écrit/modifie les règles dans un logbook, gère son portefeuille client), L3 (experts, threat hunting, forensic, crise) et le SOC Manager.</p>
+    <p><b>Pourquoi c'est là :</b> Un SIEM sans humains n'alerte ni n'enquête. En H24 sur place, il faut 4 personnes par poste (20 à 30 PAX), d'où le modèle <i>follow the sun</i> (−50 % de masse salariale).</p>
+    <p><b>Piège d'examen :</b> Ne jamais confondre SOC et SIEM : le SIEM n'est que l'outil technique intégré dans le carré bleu du SOC.</p>
+  </article>
+  <article data-node="client" data-title="Client(s) sous contrat" data-tag="Vert · $ (abonnement)" data-step="2" data-quiz="Quelle brique reçoit les livrables de base du contrat : Report (rapports automatiques), Warn (alertes ciblées) et Help (aide à distance) ?">
+    <p><b>Ce que c'est :</b> Le client paie un abonnement mensuel pour trois prestations de base : <b>Report</b> (prouver la surveillance même sans incident), <b>Warn</b> (prévenir la bonne personne par le bon canal) et <b>Help</b> (aide de premier niveau à distance par le L2).</p>
+    <p><b>Pourquoi c'est là :</b> « Dès que vous ne payez plus, on arrête » : le SOC est un service récurrent, pas un boîtier vendu une fois.</p>
+    <p><b>Piège d'examen :</b> Le SOC alerte et accompagne à distance, mais <b>ne patche pas</b> à la place du client et ne se déplace pas sans contrat d'intervention (<b>Act</b> = CSIRT/DFIR).</p>
+  </article>
+  <article data-node="sirp" data-title="SIRP (Security Incident Response Platform)" data-tag="SI du SOC · ERP" data-step="3" data-quiz="Quelle brique est appelée « l'ERP du SOC », réunit au minimum le ticketing et le SIEM, et est maintenue par la SOC support team ?">
+    <p><b>Ce que c'est :</b> Le système d'information du SOC : il intègre au minimum un outil de <b>ticketing</b> (workflow entre L1, L2, L3) et le <b>SIEM</b>. Exemples libres : FIR, IRIS-web, Catalyst.</p>
+    <p><b>Pourquoi c'est là :</b> Sans ticketing, aucune traçabilité ni escalade structurée. Maintenu en MCO/MCS par la <b>SOC support team</b>.</p>
+    <p><b>Piège d'examen :</b> C'est le <b>SIRP</b> qui est « l'ERP du SOC », pas le ticketing seul.</p>
+  </article>
+  <article data-node="si" data-title="S.I. du client (le carburant)" data-tag="Chez le client · Vert" data-step="4" data-quiz="Quelle brique fournit le « carburant » technique du SOC (logs AD, serveurs, pare-feu, EDR, sondes) jusqu'à 1 à 2 To/jour ?">
+    <p><b>Ce que c'est :</b> Toutes les sources de logs : authentification (AD/LDAP/RADIUS), serveurs, pare-feu, WAF, VPN, proxy, IDS/IPS, EDR/XDR et agents SIEM.</p>
+    <p><b>Pourquoi c'est là :</b> C'est le carburant du SOC. Mais tout collecter (1 à 2 To/j) coûte cher et expose au RGPD : on privilégie des <b>agents SIEM bien placés</b> (~90 % du besoin) et une stratégie de rétention.</p>
+    <p><b>Piège d'examen :</b> Si le client connaît mal son SI, on signe en limitant le périmètre (AD + pare-feu), puis on élargit tous les 6 à 12 mois.</p>
+  </article>
+  <article data-node="humain" data-title="DSI + RSSI (information humaine)" data-tag="Chez le client · Vert" data-step="4" data-quiz="Quelle brique apporte l'information non technique indispensable (évolutions du SI, serveur retiré, PC volé) pour éviter les fausses alertes ?">
+    <p><b>Ce que c'est :</b> Le couple DSI / RSSI et les utilisateurs qui remontent les cartographies, les changements planifiés et les comportements anormaux.</p>
+    <p><b>Pourquoi c'est là :</b> « L'information n'est pas que technique » : un PC volé ne produit aucun log anormal ; une migration non annoncée déclenche des alertes inutiles.</p>
+    <p><b>Piège d'examen :</b> Le RSSI définit les <b>événements redoutés</b> à partir de son analyse de risque ; le L2 ne fait que les traduire en IOC et règles.</p>
+  </article>
+  <article data-node="siem" data-title="SIEM (du log collector à l'alerte)" data-tag="Bleu · 8 fonctions" data-step="5" data-quiz="Quelle brique ajoute Detect, Alert et Display aux 5 fonctions d'un log collector, et applique les règles YARA et Sigma ?">
+    <p><b>Ce que c'est :</b> Un puits de logs (Collect, Normalize, Enrich, Aggregate, Archive) augmenté de 3 fonctions cyber : <b>Detect</b> (corrélation), <b>Alert</b>, <b>Display</b>. Lit YARA (fichiers) et Sigma (logs).</p>
+    <p><b>Pourquoi c'est là :</b> Avoir des logs ne suffit pas : la valeur de l'ingénieur réside dans les règles de détection qui transforment des millions de lignes en alertes fiables.</p>
+    <p><b>Piège d'examen :</b> Sur les logs entrant du vert vers le bleu, le SOC devient responsable au sens du <b>RGPD</b>. Et en ELK, l'ordre du flux est <b>L → E → K</b>.</p>
+  </article>
+  <article data-node="vrm" data-title="VRM (Vulnerability Risk Management)" data-tag="Option · $$" data-step="6" data-quiz="Quelle option ($) scanne automatiquement les actifs la nuit depuis une VM « téléportée » à l'intérieur du SI client ?">
+    <p><b>Ce que c'est :</b> Évaluation automatique et périodique des vulnérabilités (OpenVAS/Greenbone, Nessus) depuis une sonde interne chez le client (« premier dollar facile »).</p>
+    <p><b>Pourquoi c'est là :</b> Depuis l'extérieur, le pare-feu bloquerait le scan et on saturerait la bande passante. En interne, la sonde repère aussi les machines inconnues (rogue / MAC jamais vue).</p>
+    <p><b>Piège d'examen :</b> Beaucoup de SOC démarrent sans VRM : le schéma complet est un « monde idéal ».</p>
+  </article>
+  <article data-node="cti" data-title="CTI (Cyber Threat Intelligence)" data-tag="Option · $$$" data-step="6" data-quiz="Quelle option ($$$) ne devient réellement « bankable » dans un SOC que lorsqu'elle croise les failles CVE avec l'inventaire CPE de chaque client ?">
+    <p><b>Ce que c'est :</b> OSINT appliqué à la cyber (RSS éditeurs, cert-fr, OpenCTI, MISP, DARKINT, SOCMINT) donnant l'état des menaces et vulnérabilités.</p>
+    <p><b>Pourquoi c'est là :</b> Collecter des flux ne rapporte rien tout seul. Croisée avec l'inventaire client (<b>CVE ↔ CPE</b>), la CTI permet d'alerter uniquement les clients réellement vulnérables.</p>
+    <p><b>Piège d'examen :</b> Le matching automatique CVE ↔ CPE échoue souvent car chaque client a son propre format d'inventaire (Excel, GLPI…) : un scanner interne aide à combler l'écart.</p>
+  </article>
+  <article data-node="csirt" data-title="CSIRT / CERT© et DFIR" data-tag="Option · $$$$ + $ à la tâche" data-step="6" data-quiz="Quelle brique assure le « Act » sur site en cas de crise majeure, facturé à l'intervention (DFIR) et relié aux bulles sectorielles ?">
+    <p><b>Ce que c'est :</b> Équipe de réponse à incident majeur et gestion de crise (L3 sur site, inforensique / DFIR). CERT est une marque de Carnegie Mellon : en Europe on dit CSIRT.</p>
+    <p><b>Pourquoi c'est là :</b> L'assistance sur site est distincte de l'abonnement de surveillance (comme l'assistance auto à côté de l'assurance). Les CSIRT coopèrent en bulles sectorielles (banques).</p>
+    <p><b>Piège d'examen :</b> Le support oppose SOC = détection et CSIRT = anticipation (en plus du rôle d'intervention sur site dans le schéma).</p>
+  </article>
+  <article data-node="ueba" data-title="UEBA (analyse comportementale)" data-tag="Automatisation L1" data-step="7" data-quiz="Quelle brique d'automatisation utilise le machine learning pour repérer les comportements anormaux d'utilisateurs ou d'entités ?">
+    <p><b>Ce que c'est :</b> <i>User and Entity Behavior Analytics</i> : repère par apprentissage ce qui sort de l'ordinaire (ex. horaire ou volume inhabituel) sans règle statique préalable.</p>
+    <p><b>Pourquoi c'est là :</b> Exemple d'outil technique du SOC distinct du SIEM, placé en entrée pour réduire le volume traité par le L1.</p>
+    <p><b>Piège d'examen :</b> Toujours garder un esprit critique face aux arguments « IA » des éditeurs (modèle, données d'entraînement, faux négatifs).</p>
+  </article>
+  <article data-node="soar" data-title="SOAR (orchestration et playbooks)" data-tag="Automatisation L1" data-step="7" data-quiz="Quelle brique exécute automatiquement des playbooks (« si hameçonnage → isoler la boîte ») pour réduire le temps de réponse ?">
+    <p><b>Ce que c'est :</b> <i>Security Orchestration, Automation and Response</i> (Shuffle, n8n, Tracecat…) : automatise la réaction sur des scénarios connus (rançongiciel, phishing).</p>
+    <p><b>Pourquoi c'est là :</b> Supprime les tâches répétitives en frontal du SOC, d'où la disparition progressive d'une grande partie des postes L1.</p>
+    <p><b>Piège d'examen :</b> Les playbooks SOAR sont bien réels et efficaces, contrairement aux promesses floues d'IA « qui tourne toute seule ».</p>
+  </article>
+
+  <ol class="vzm-steps">
+    <li data-step-info="1"><b>1. Des hommes (le SOC) :</b> L1, L2, L3 et un SOC Manager. « Pour l'instant, vous n'êtes que dépensiers » : il faut des clients et un contrat.</li>
+    <li data-step-info="2"><b>2. Des clients et un contrat ($) :</b> Report (prouver la surveillance), Warn (alerter la bonne personne) et Help (aide à distance). Le déplacement sur site est à part.</li>
+    <li data-step-info="3"><b>3. Un outil de pilotage (le SIRP) :</b> « L'ERP du SOC » (au minimum ticketing + SIEM), maintenu en MCO/MCS par la SOC support team.</li>
+    <li data-step-info="4"><b>4. Le carburant (vert = chez le client) :</b> Logs du S.I. + information humaine du DSI/RSSI (évolutions, PC volé). Les logs qui franchissent la frontière entrent sous responsabilité <b>RGPD</b>.</li>
+    <li data-step-info="5"><b>5. Le SIEM (puits de logs + cyber) :</b> 5 fonctions de collecte/transformation + Detect, Alert, Display. Règles YARA (fichiers) et Sigma (logs).</li>
+    <li data-step-info="6"><b>6. Les options payantes ($$ → $$$$) :</b> VRM ($$, VM interne), CTI ($$$, valeur = CVE ↔ CPE), CSIRT/DFIR ($$$$ + $ à la tâche pour le Act sur site).</li>
+    <li data-step-info="7"><b>7. L'automatisation en frontal (UEBA + SOAR) :</b> ML comportemental et playbooks pour absorber les alertes simples à la place du L1.</li>
+  </ol>
+</div>
+</div>
+<div class="callout"><div class="t">Lire le schéma</div>
+Le SOC est le <b>grand cadre bleu</b> : hommes, SIRP <b>et SIEM intégré</b>, chez le prestataire ou en interne.
+Tout ce qui est <b>vert</b> est chez le client. Ce qui passe du vert au bleu (les logs) appartient aux clients
+mais devient la <b>responsabilité du SOC</b> : RGPD. Et c'est un <b>monde idéal</b> : « il y a plein de SOC qui
+ne font pas de VRM » ; le début du début, c'est <b>quelques agents SIEM sur quelques serveurs</b>, plus un outil
+qui prouve qu'une alerte se déclenche réellement sur le bon scénario. Les options s'ajoutent selon le besoin
+et le budget.
+</div>
+
+<h3 id="ch4-construction">4.1 Construire le schéma dans l'ordre du discours</h3>
+<div class="steps" id="anim-schema">
+<div class="step"><b>1. Des hommes</b> <span class="who">SOC</span><br>L1, L2, L3 et un SOC manager (§2). « Pour l'instant, vous n'êtes que dépensiers. »</div>
+<div class="step"><b>2. Des clients et un contrat</b> <span class="who">$</span><br>Le client attend au minimum du <b>Report</b>, du <b>Warn</b> et un peu de <b>Help</b> à distance. Le déplacement sur site est une autre prestation.</div>
+<div class="step"><b>3. Un outil : le SIRP</b> <span class="who">SI du SOC</span><br>Au minimum un ticketing, maintenu par la SOC support team.</div>
+<div class="step"><b>4. Le carburant : le S.I. du client et ses hommes</b> <span class="who">vert</span><br>Logs de toutes les sources, plus l'information humaine du DSI/RSSI et des utilisateurs.</div>
+<div class="step"><b>5. Le puits de logs, puis le SIEM</b> <span class="who">technique</span><br>Collecter, normaliser, enrichir, agréger, archiver ; puis détecter, alerter, afficher (§5).</div>
+<div class="step"><b>6. Les options</b> <span class="who">$$ → $$$$</span><br>VRM, CTI, CSIRT/CERT et DFIR, puis UEBA et SOAR pour automatiser (§6).</div>
+<div class="step"><b>7. Le SOC dans l'architecture</b> <span class="who">interne ou MSSP</span><br>Un VLAN dédié qui reçoit les logs, un OpenVAS, un serveur syslog (§4.6).</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-schema')">▶ Lancer l'animation</button>
+
+<h3 id="ch4-client">4.2 Le client : contrat, rapports, alertes, aide</h3>
+<ul>
+<li><b>Report</b> : un rapport à échéance régulière, généré <b>automatiquement</b> (tableaux de bord, « camemberts » hebdomadaires). Même sans incident, le client paie : il faut <b>prouver la surveillance</b> (« pas d'alerte ne veut pas dire pas de surveillance ») ; comme pour une assurance, il paie sans voir l'effet. C'est son assurance qualité.</li>
+<li><b>Warn</b> (l'alerting) : prévenir <b>la bonne personne</b> selon l'événement, pas tout le monde ; les canaux (SMS, mail…) se définissent avec le client.</li>
+<li><b>Help</b> : une première aide <b>à distance</b> (prise en main, modification d'une règle de pare-feu qui génère des logs inutiles). Le SOC ne patche pas à la place du client, mais un minimum d'accompagnement crée la <b>confiance</b> : « la confiance, c'est un client à vie ». C'est une aide de <b>premier niveau</b>, optionnelle, assurée par le L2 titulaire du client (ex. : le client donne la main sur son AD et son technicien voit ce que fait le SOC). Face à une <b>vulnérabilité</b>, le SOC alerte et accompagne, mais ne va pas mettre à jour lui-même chez le client ; envoyer « Alerte ! » puis raccrocher serait peu éthique.</li>
+<li><b>Act</b> : se déplacer, c'est la prestation de <b>crisis management</b> (CSIRT, §6.3).</li>
+</ul>
+
+<h3 id="ch4-sirp">4.3 Le SIRP et la SOC support team</h3>
+<div class="callout def"><div class="t">SIRP</div>
+<b>SIRP</b> (Security Incident Response Platform) : le <b>système d'information du SOC</b>, « l'ERP du SOC » :
+tous les moyens techniques qui font travailler L1, L2 et L3. Il doit au minimum intégrer un
+<b>ticketing</b>, qui porte le <b>workflow</b> entre niveaux (alerte, escalade, clôture) ; il intègre aussi
+le SIEM. Outils libres : <b>FIR</b>, <b>IRIS-web</b>, <b>Catalyst</b>. Peu de produits : un agrégat de
+briques est difficile à packager (« usines à gaz »), sauf en commercial très cher.
+</div>
+<p>La <b>SOC support team</b> supervise et améliore le SIRP. Il doit être à jour et sécurisé : un SOC
+vulnérable ou en panne est inacceptable. Ses tâches (support) : <b>défense périphérique</b> (pare-feu,
+passerelles VPN, certificats), <b>maintien de l'infrastructure</b> (ticketing, IAM, IDS, IPS),
+<b>ajustement des sondes</b> (moins de faux positifs), <b>développement</b> d'outils, <b>ERP</b> (clients,
+contrats, RH, formations, licences).</p>
+
+<h3 id="ch4-carburant">4.4 Le carburant : logs et information humaine</h3>
+<div class="grid c2">
+<div class="card"><h4>Les logs du client</h4>
+« On ne va traiter que ça. » Première source de données du SOC :
+<ul>
+<li><b>Authentification</b> : AD, LDAP, RADIUS. Événement redouté : de multiples erreurs d'authentification ; IOC : 3 échecs consécutifs du même utilisateur dans les logs sshd (à l'oral : 10 échecs sur le même compte admin de l'AD).</li>
+<li><b>Serveurs</b> : DMZ publique, privés (ERP), fichiers (SMB/NFS), web, mail, DNS.</li>
+<li><b>Détecteurs d'intrusion</b> hôte, réseau, sans fil : leur log « est presque une alerte », alors que les logs de serveurs font du volume à trier.</li>
+<li><b>Pare-feu, WAF</b> (Web Application Firewall), <b>passerelles VPN</b> (qui se connecte, d'où), <b>proxy et reverse proxy</b>.</li>
+<li><b>Antimalware / EDR / XDR / MDR</b>, et les <b>agents SIEM</b>.</li>
+</ul></div>
+<div class="card"><h4>L'information humaine (DSI + RSSI)</h4>
+« L'information n'est pas que technique, elle est très souvent humaine. » Le client doit fournir, pour que le SOC réagisse <b>judicieusement</b> et pas trop automatiquement :
+<ul>
+<li><b>cartographies</b> réseau et système et leurs <b>évolutions</b> (un serveur retiré, une mise à jour, la DMZ basculée dans le cloud : autant d'alertes prévisibles « si je suis au courant avant ») ; le client peut lui-même ouvrir un ticket (« ces six serveurs, bientôt vous ne les surveillerez plus ») ;</li>
+<li>les <b>incidents remontés</b> par les administrateurs et utilisateurs (« mon PC a un comportement bizarre ») : l'utilisateur qui prévient son RSSI doit aussi prévenir le SOC. L'info humaine révèle ce que les logs ne montrent pas : un PC <b>volé</b> n'a rien d'anormal dans ses logs ;</li>
+<li>leurs connaissances (soft and hard knowledge).</li>
+</ul></div>
+</div>
+<div class="callout warn"><div class="t">Premier défi : un client qui ne connaît pas son SI</div>
+« Le premier challenge pour qui met en place un SOC » : obtenir la description du SI (siège, usines,
+filiales, tenants AD, cloud, messagerie…). L'inventaire du client n'est jamais exhaustif. On signe quand même, mais on <b>limite le périmètre</b> (ex. :
+l'AD et le pare-feu), puis on l'élargit <b>tous les 6 à 12 mois</b>, éventuellement en posant un outil de
+cartographie qui apprend le réseau : c'est aussi un service (le SOC apprend au client comment est fait son
+SI) et une façon de garder le client. Le L2 propriétaire du client crée ce lien.
+</div>
+<div class="callout"><div class="t">Dimensionner le lien</div>
+Combien de ko/s, Mo/s, Go/s de logs ? Si le client a une liaison à 2 Mbit/s, ne pas lui en consommer 90 %
+pour envoyer ses logs : <b>ça se négocie</b>.
+</div>
+
+<h3 id="ch4-volume">4.5 Volumétrie, rétention, RGPD : collecter moins mais mieux</h3>
+<div class="example"><div class="t">Un très grand groupe (multinationale, ministère)</div>
+15 000 serveurs, 100 000 utilisateurs, 50 tenants Microsoft (50 filiales, pas forcément le même XDR), 1 XDR par tenant → <b>1 à 2 To de logs par
+jour</b> (environ 1 To/jour pour « une belle entreprise »). Impact : une <b>stratégie de rétention</b> selon
+le coût du transfert, du stockage et de l'archivage, étudiée par des prestataires spécialisés, et une
+<b>parallélisation</b> des flux (Kafka).
+</div>
+<div class="tw"><table><thead><tr><th>Exemple de stratégie de rétention</th><th>Ce qu'on garde</th></tr></thead><tbody>
+<tr><td>1 jour</td><td>tous les logs</td></tr>
+<tr><td>1 semaine</td><td>les logs jugés intéressants (cyber, reporting, statistiques)</td></tr>
+<tr><td>1 mois</td><td>les logs orientés cyber</td></tr>
+</tbody></table></div>
+<p>Outil cité : les <b>datastreams</b> d'ELK.</p>
+<div class="callout def"><div class="t">Puits de logs</div>
+Chaque élément du SI a ses propres logs : leur gestion devient vite fastidieuse, voire impossible. Un <b>puits
+de logs</b> (log collector, « data logger », qui existe depuis les années 70) <b>centralise</b> : il collecte,
+selon des règles précises et avec des outils spécialisés et automatisés, les logs de l'infrastructure et les
+stocke dans un espace commun, <b>en vue de les exploiter plus tard</b>.
+</div>
+<div class="grid c2">
+<div class="card"><h4>Avantages d'un puits de logs</h4>
+Tout au même endroit (temps, efforts, ressources) ; <b>filtrage</b> des plus pertinents ; données
+<b>structurées</b> au lieu de fichiers bruts ; suivi, requêtes et monitoring temps réel simplifiés.</div>
+<div class="card"><h4>Contraintes</h4>
+<b>Légale</b> (RGPD) ; <b>droits d'accès</b> : les logs doivent rester exacts, personne ne doit pouvoir les
+altérer ; <b>coût</b> du stockage et des débits, d'où la question de la <b>durée de vie</b> des données.</div>
+</div>
+<div class="callout danger"><div class="t">Le choix défendu en cours : limiter la voilure</div>
+Deux raisons, données à deux moments du cours. Le <b>coût</b> : un SIEM qui avale 1 To par jour « ne peut pas
+marcher », tant ce qu'il faut mettre derrière le collecteur coûte cher. Le <b>RGPD</b> : les logs des clients
+entrent dans le SOC (« ce qui appartient à eux vient chez vous ») ; ils décrivent des <b>identités et des
+comportements</b>, il faut garantir que personne ne puisse les lire. C'est un <b>choix personnel</b> de
+l'enseignant : la position inverse (« sans tous les logs, je ne peux pas investiguer en cas d'enquête
+judiciaire ») sera défendue par un autre intervenant ; sa réponse : sans cybersurveillance, il n'y aurait pas
+eu de logs du tout. Il préfère donc des <b>agents spécialisés</b> placés au bon endroit après étude : des logs
+déjà normalisés, enrichis, agrégés, « souvent déjà une alerte », moins coûteux, moins exposés, qui règlent
+<b>~90 % des problèmes</b> sans couvrir 100 % de la surface (§5.5). Son bac à sable <b>OpenSOC</b> part
+de ce principe pour en mesurer le résultat.
+</div>
+
+<h3 id="ch4-archi">4.6 Le SOC dans l'architecture réseau</h3>
+<div class="viz vz-map" data-map="soc-reseau"><div class="t">Le SOC dans l'architecture réseau (« par cœur »)</div>
+<svg viewBox="0 0 1120 500" role="img" aria-label="Architecture réseau d'un SOC interne et MSSP" style="color:var(--fg-mute)">
+<defs><marker id="ar-net" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="currentColor"/></marker></defs>
+
+<rect class="vz-zone-soc" x="844" y="14" width="262" height="468" rx="14"/>
+<text class="vz-zone-lbl vz-t-filt" x="858" y="34">VLAN dédié : SOC interne</text>
+
+<!-- Flux -->
+<path class="vz-flow is-anim" data-from="dmz" data-to="mls" data-step="1" d="M224,119 L258,119 L258,220 L292,220" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="dmz" data-to="mls" data-step="1" x="258" y="108" text-anchor="middle">filtrés</text>
+
+<path class="vz-flow is-anim" data-from="mls" data-to="admin" data-step="2" d="M498,178 L534,178 L534,83 L566,83" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="mls" data-to="admin" data-step="2" x="534" y="72" text-anchor="middle">SSH seul</text>
+
+<path class="vz-flow is-anim" data-from="mls" data-to="serveurs" data-step="2" d="M498,238 L566,238" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="mls" data-to="serveurs" data-step="2" x="532" y="226" text-anchor="middle">ACL</text>
+
+<path class="vz-flow is-anim" data-from="serveurs" data-to="soc-siem" data-step="3" d="M782,216 L814,216 L814,116 L856,116" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="serveurs" data-to="soc-siem" data-step="3" x="814" y="102" text-anchor="middle">logs agents</text>
+
+<path class="vz-flow is-anim" data-from="fermes" data-to="syslog" data-step="4" d="M224,335 L534,335 L534,335 L814,335 L814,264 L856,264" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="fermes" data-to="syslog" data-step="4" x="534" y="324" text-anchor="middle">syslog + traps SNMP (MAC locking / client isolation)</text>
+
+<path class="vz-flow is-anim" data-from="syslog" data-to="soc-siem" data-step="4" d="M975,204 L975,186" marker-end="url(#ar-net)"/>
+<path class="vz-flow is-anim" data-from="openvas" data-to="soc-siem" data-step="4" d="M1066,344 L1066,186" marker-end="url(#ar-net)"/>
+<path class="vz-flow" data-from="serveurs" data-to="mssp" data-step="5" d="M675,312 L675,370" marker-end="url(#ar-net)"/>
+<text class="vz-flbl" data-from="serveurs" data-to="mssp" data-step="5" x="684" y="346">si externalisé</text>
+
+<!-- Briques -->
+<g class="vz-node" data-node="dmz" data-step="1">
+  <rect class="vz-ok" x="14" y="24" width="210" height="190" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="28" y="48">Internet, DMZ &amp; VPN</text>
+    <text class="vz-sub" x="28" y="72">• Reverse proxy TLS (carte ~500 €)</text>
+    <text class="vz-sub" x="28" y="92">• DNS DMZ (synchro AD 53/TCP)</text>
+    <text class="vz-sub" x="28" y="112">• SMTP / SMTPS (enregistrement MX)</text>
+    <text class="vz-sub" x="28" y="132">• VPN nomades (flux entrants hors proxy)</text>
+    <text class="vz-sub" x="28" y="152">• Proxys par protocole (sanitisation)</text>
+    <text class="vz-sub" x="28" y="180">Logs → périmètre 5 (NAT réel)</text>
+  </g>
+  <text class="vz-qmark" x="119" y="119">?</text>
+</g>
+
+<g class="vz-node" data-node="fermes" data-step="4">
+  <rect class="vz-dec" x="14" y="260" width="210" height="210" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="28" y="284">Équipements fermés</text>
+    <text class="vz-sub" x="28" y="308">• Pare-feu (Cisco, SonicWall,</text>
+    <text class="vz-sub" x="36" y="324">Stormshield sous FreeBSD)</text>
+    <text class="vz-sub" x="28" y="346">• Commutateurs &amp; bornes Wi-Fi</text>
+    <text class="vz-sub" x="28" y="368">• Violation MAC locking / isolation</text>
+    <rect class="vz-pill" x="28" y="392" width="182" height="44" rx="8"/>
+    <text class="vz-ptxt" x="38" y="410">PAS D'AGENT POSSIBLE</text>
+    <text class="vz-sub" x="38" y="426">Export syslog + traps SNMP</text>
+  </g>
+  <text class="vz-qmark" x="119" y="365">?</text>
+</g>
+
+<g class="vz-node" data-node="mls" data-step="2">
+  <rect class="vz-box" x="294" y="130" width="204" height="220" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="308" y="156">MLS cœur de réseau</text>
+    <text class="vz-sub" x="308" y="180">Commutateur multiniveau</text>
+    <text class="vz-sub" x="308" y="200">• Filtre inter-VLAN par ACL</text>
+    <text class="vz-sub" x="308" y="220">• Cloisonne les business units</text>
+    <text class="vz-sub" x="308" y="240">• Tagging VLAN + vSwitch (VM)</text>
+    <rect class="vz-pill" x="308" y="264" width="176" height="46" rx="8"/>
+    <text class="vz-ptxt" x="318" y="282">RÈGLE D'OR CLOISONNEMENT</text>
+    <text class="vz-sub" x="318" y="298">SSH admin uniquement depuis VLAN admin</text>
+  </g>
+  <text class="vz-qmark" x="396" y="240">?</text>
+</g>
+
+<g class="vz-node" data-node="admin" data-step="2">
+  <rect class="vz-box" x="568" y="24" width="214" height="118" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="582" y="48">VLAN d'administration</text>
+    <text class="vz-sub" x="582" y="70">Premier VLAN conçu</text>
+    <text class="vz-sub" x="582" y="90">Outils NOC (Nagios, Zabbix…)</text>
+    <text class="vz-sub" x="582" y="110">Seul autorisé en SSH vers serveurs</text>
+  </g>
+  <text class="vz-qmark" x="675" y="83">?</text>
+</g>
+
+<g class="vz-node" data-node="serveurs" data-step="3">
+  <rect class="vz-ok" x="568" y="164" width="214" height="148" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="582" y="188">VLAN serveurs &amp; postes</text>
+    <text class="vz-sub" x="582" y="210">AD/LDAP, ERP, Web, Mail, SMB</text>
+    <text class="vz-sub" x="582" y="230">Agents SIEM (ex. Wazuh, Beats)</text>
+    <rect class="vz-pill" x="582" y="248" width="186" height="44" rx="8"/>
+    <text class="vz-ptxt" x="592" y="266">CLOISONNEMENT STRICT</text>
+    <text class="vz-sub" x="592" y="282">Logs envoyés UNIQUEMENT au VLAN SOC</text>
+  </g>
+  <text class="vz-qmark" x="675" y="238">?</text>
+</g>
+
+<g class="vz-node" data-node="mssp" data-step="5">
+  <rect class="vz-nat" x="568" y="372" width="214" height="98" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-nat" x="582" y="396">Alternative : MSSP externe</text>
+    <text class="vz-sub" x="582" y="418">SOC managé hors de l'entreprise</text>
+    <text class="vz-sub" x="582" y="438">Pose souvent des sondes en interne</text>
+  </g>
+  <text class="vz-qmark" x="675" y="421">?</text>
+</g>
+
+<g class="vz-node" data-node="soc-siem" data-step="3">
+  <rect class="vz-filt" x="858" y="48" width="234" height="136" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-filt" x="872" y="72">SIEM &amp; SIRP du SOC</text>
+    <text class="vz-sub" x="872" y="94">Reçoit logs agents + syslog-ng</text>
+    <text class="vz-sub" x="872" y="114">Corrélation, alerte, ticketing</text>
+    <text class="vz-sub" x="872" y="134">Avionneur : Sourcefire + QRadar</text>
+    <text class="vz-sub" x="872" y="154">Libre : ELK / Wazuh</text>
+  </g>
+  <text class="vz-qmark" x="975" y="116">?</text>
+</g>
+
+<g class="vz-node" data-node="syslog" data-step="4">
+  <rect class="vz-filt" x="858" y="204" width="234" height="120" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-filt" x="872" y="228">Serveur syslog (syslog-ng)</text>
+    <text class="vz-sub" x="872" y="250">Collecte les boîtiers fermés</text>
+    <text class="vz-sub" x="872" y="270">Normalise avant d'injecter</text>
+    <text class="vz-sub" x="872" y="290">dans le SIEM (ou Logstash)</text>
+  </g>
+  <text class="vz-qmark" x="975" y="264">?</text>
+</g>
+
+<g class="vz-node" data-node="openvas" data-step="4">
+  <rect class="vz-dec" x="858" y="344" width="234" height="120" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="872" y="368">OpenVAS / Greenbone (VRM)</text>
+    <text class="vz-sub" x="872" y="390">Scanner de vulnérabilités gratuit</text>
+    <text class="vz-sub" x="872" y="410">Scanne les VLAN internes de nuit</text>
+    <text class="vz-sub" x="872" y="430">Cartographie + CVE ↔ CPE</text>
+  </g>
+  <text class="vz-qmark" x="975" y="404">?</text>
+</g>
+</svg>
+
+<div class="vzm-data">
+  <article data-node="dmz" data-title="Internet, DMZ et Reverse Proxy" data-tag="Périmètre externe" data-step="1" data-quiz="Où termine-t-on le TLS vers l'extérieur pour soulager les VM internes et inspecter les flux entrants en clair ?">
+    <p><b>Ce que c'est :</b> Le reverse proxy porte les certificats et le « S » (HTTPS, FTPS, SMTPS) ; derrière lui, les flux sont en clair. Le VPN est la seule exception pour ramener les nomades à l'intérieur.</p>
+    <p><b>À retenir :</b> Les journaux de pare-feu et de VPN doivent remonter les <b>adresses réelles</b> en cas de NAT, et les doubles connexions simultanées.</p>
+  </article>
+  <article data-node="mls" data-title="MLS cœur de réseau et ACL" data-tag="Cloisonnement" data-step="2" data-quiz="Quel équipement de cœur de réseau filtre les flux inter-VLAN par ACL (ex. autoriser le 53/TCP uniquement AD → DMZ) ?">
+    <p><b>Ce que c'est :</b> Commutateur multiniveau qui sépare les business units par VLAN et applique des ACL jusqu'aux protocoles applicatifs.</p>
+    <p><b>À retenir :</b> Règle sur le MLS : seul le VLAN d'administration ouvre du SSH vers les serveurs ; depuis un autre VLAN, le port SSH est invisible.</p>
+  </article>
+  <article data-node="admin" data-title="VLAN d'administration" data-tag="Supervision NOC" data-step="2" data-quiz="Quel VLAN, conçu en premier, héberge les outils de supervision et détient l'exclusivité du SSH vers les serveurs ?">
+    <p><b>Ce que c'est :</b> Le VLAN d'administration héberge historiquement les outils du NOC (Nagios, Zabbix, Centreon…). Le SOC vient exploiter ces données en complément des siennes.</p>
+  </article>
+  <article data-node="serveurs" data-title="VLAN serveurs et agents SIEM" data-tag="Cloisonnement SOC · Par cœur" data-step="3" data-quiz="Comment les serveurs sensibles envoient-ils leurs journaux dans l'architecture d'un SOC interne ?">
+    <p><b>Ce que c'est :</b> Serveurs AD, ERP, web, fichiers équipés d'agents SIEM (ou HIDS type Wazuh) produisant des logs déjà normalisés et enrichis.</p>
+    <p><b>Point d'examen (« par cœur ») :</b> Les logs de certains serveurs sensibles ne doivent aller <b>que vers le VLAN dédié du SOC interne</b>, nulle part ailleurs.</p>
+  </article>
+  <article data-node="soc-siem" data-title="VLAN dédié du SOC interne (SIEM + SIRP)" data-tag="Cœur du SOC · Par cœur" data-step="3" data-quiz="Quelle zone isolée du réseau interne reçoit exclusivement les logs des serveurs et héberge le SIEM, OpenVAS et syslog-ng ?">
+    <p><b>Ce que c'est :</b> Un VLAN particulier, cloisonné, qui centralise le SIEM, le SIRP, le serveur syslog et le scanner de vulnérabilités.</p>
+    <p><b>Exemple du cours :</b> Un avionneur avec Sourcefire + QRadar (très chers) face à OpenVAS gratuit + ELK/Wazuh.</p>
+  </article>
+  <article data-node="fermes" data-title="Équipements fermés (pare-feu, Wi-Fi, switches)" data-tag="Sans agent" data-step="4" data-quiz="Quels équipements (SonicWall, Stormshield, Cisco, bornes Wi-Fi) ne peuvent pas recevoir d'agent et doivent exporter en syslog ou traps SNMP ?">
+    <p><b>Ce que c'est :</b> Firmware propriétaire fermé (Cisco, SonicWall, Stormshield sous FreeBSD) ou équipements réseau émettant des alertes (violation de <b>MAC locking</b> ou de <b>client isolation</b>).</p>
+    <p><b>À retenir :</b> Impossible d'y installer un agent SIEM : ils poussent en syslog ou en traps SNMP.</p>
+  </article>
+  <article data-node="syslog" data-title="Serveur syslog (syslog-ng)" data-tag="VLAN SOC interne" data-step="4" data-quiz="Quelle brique du VLAN SOC collecte les logs des équipements fermés avant de les normaliser vers le SIEM ?">
+    <p><b>Ce que c'est :</b> Un collecteur syslog dédié (<code>syslog-ng</code>) qui reçoit les journaux bruts des pare-feu et commutateurs fermés pour les normaliser avant l'injection SIEM.</p>
+  </article>
+  <article data-node="openvas" data-title="OpenVAS / Greenbone (VRM)" data-tag="VLAN SOC interne" data-step="4" data-quiz="Quel outil libre installé dans le VLAN SOC assure la VRM (scan nocturne des vulnérabilités) en alternative gratuite à QRadar/Nessus ?">
+    <p><b>Ce que c'est :</b> Scanner de vulnérabilités libre (Greenbone/OpenVAS) qui cartographie le SI interne et associe les services découverts à leurs CVE.</p>
+  </article>
+  <article data-node="mssp" data-title="Alternative : MSSP (SOC externe)" data-tag="Externalisé" data-step="5" data-quiz="Dans quel modèle confie-t-on le SOC à un prestataire extérieur qui pose souvent des sondes chez le client ?">
+    <p><b>Ce que c'est :</b> <i>Managed Security Service Provider</i> : adapté aux petites structures sans équipe cyber, mais attention à la sortie des logs (RGPD) et au coût à grande échelle.</p>
+  </article>
+
+  <ol class="vzm-steps">
+    <li data-step-info="1"><b>1. Périmètre exposé (DMZ &amp; VPN) :</b> Reverse proxy TLS en coupure, proxys par protocole, VPN pour les nomades.</li>
+    <li data-step-info="2"><b>2. Cœur de réseau (MLS + VLAN admin) :</b> Les ACL cloisonnent les VLAN ; seul le VLAN d'administration accède aux serveurs en SSH.</li>
+    <li data-step-info="3"><b>3. VLAN dédié du SOC interne (« par cœur ») :</b> Les serveurs envoient leurs logs d'agents SIEM <b>uniquement</b> vers ce VLAN cloisonné.</li>
+    <li data-step-info="4"><b>4. Équipements fermés, syslog-ng et OpenVAS :</b> Pas d'agent sur Cisco/SonicWall/Stormshield → export vers <code>syslog-ng</code> (+ traps SNMP) ; OpenVAS assure la VRM interne.</li>
+    <li data-step-info="5"><b>5. Alternative MSSP :</b> Si le SOC est externalisé, un prestataire MSSP gère la surveillance et pose souvent des sondes chez le client.</li>
+  </ol>
+</div>
+</div>
+<ul>
+<li><b>SOC interne</b> dans un <b>VLAN dédié</b> : les logs des serveurs et des agents SIEM ne vont <b>que là</b> (cloisonnement : certains serveurs ne doivent envoyer leurs logs nulle part ailleurs). Passage annoncé « par cœur ».</li>
+<li>Un <b>OpenVAS</b> pour la VRM.</li>
+<li>Un <b>serveur syslog</b> (syslog-ng) pour les équipements fermés où l'on ne peut pas poser d'agent (Cisco, Stormshield — ex-Netasq — sous FreeBSD).</li>
+<li>Les alertes des équipements réseau entrent aussi (ex. : violation de <b>MAC locking</b> ou de <b>client isolation</b> sur un point d'accès).</li>
+<li>Exemple réel d'un avionneur : <b>Sourcefire</b>, <b>QRadar</b> (« l'outil au-dessus », qui fait toute la partie VRM), très chers, face à OpenVAS gratuit.</li>
+<li>Ou <b>MSSP</b> : SOC managé à l'extérieur, qui pose souvent des sondes chez le client.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch5"><span class="num">5.</span> Le SIEM : des logs à l'alerte</h2>
+
+<h3 id="ch5-def">5.1 Définition et fonctions</h3>
+<div class="callout def"><div class="t">SIEM</div>
+<b>SIEM</b> (Security Information and Event Management) : un <b>log collector</b> auquel on ajoute les trois
+fonctions dont la cyber a besoin : <b>detect</b> (règles de corrélation), <b>alert</b>, <b>display</b>.
+C'est <b>l'outil technique</b> du SOC. L'« ERP du SOC », c'est le <b>SIRP</b>, la plateforme qui intègre le
+ticketing <b>et</b> le SIEM (§4.3) : ticketing et SIEM sont ses deux briques minimales.
+</div>
+<div class="tw"><table><thead><tr><th>Fonction</th><th>Rôle</th></tr></thead><tbody>
+<tr><td><b>Collect</b></td><td>Recueillir logs et données, <b>avec ou sans agent</b> (un agent : logiciel installé sur un équipement, qui agit de façon autonome).</td></tr>
+<tr><td><b>Normalize</b></td><td>Convertir dans un format universel pour stocker, analyser et interroger (§5.2).</td></tr>
+<tr><td><b>Enrich</b></td><td>Ajouter du contexte : nom de domaine (DNS), horodatage de référence (horloge calée sur le GPS), géolocalisation (GeoIP), marquage de menace… (§5.3)</td></tr>
+<tr><td><b>Aggregate</b></td><td>Fusionner pour optimiser le stockage : les centaines de logs d'une session SSH en une ligne (§5.4).</td></tr>
+<tr><td><b>Archive</b></td><td>Traçabilité, <b>imputabilité</b>, investigation post-incident (forensic) ; preuve du travail fait pour le client, et continuité des investigations si le collecteur tombe.</td></tr>
+<tr><td><b>Detect</b></td><td>Corréler : relier des événements entre eux sur une durée plus ou moins longue. <b>Corrélation implicite</b> = fonctions statistiques ; <b>explicite</b> = relations logiques (et, xor…) sur des règles prédéfinies. Cherche les événements redondants ou cycliques, simultanés, ou la suite d'un scénario d'attaque connu.</td></tr>
+<tr><td><b>Alert</b></td><td>Notifier selon les scénarios, en <b>hiérarchisant par gravité</b> (corrélation avec les données de vulnérabilités) ; suivi dans un ticketing (création, traitement, clôture).</td></tr>
+<tr><td><b>Display</b></td><td>Tableaux de bord temps réel et <b>rapports</b> (synthèse, hypervision, investigation) sur tout support (projection, écran, document, mail, SMS).</td></tr>
+</tbody></table></div>
+<p>Le <b>support texte</b> compte six fonctions : collecter, archiver, normaliser et classer, <b>agréger et
+corréler</b> (= Aggregate + Detect), notifier-alerter (= Alert), rapporter (= Display). Le SIEM gère les alertes
+déclenchées par des règles de détection <b>simples ou corrélées</b>.</p>
+<div class="example"><div class="t">Pourquoi un log collector ne suffit pas</div>
+« Avoir des logs est une bonne chose, mais à la fin il faut que j'alerte. » Un log SSH + un log du serveur
+SMTP + un troisième = une alerte, car c'est un <b>scénario connu</b> : c'est la corrélation multi-sources.
+L'alerting (SMS, mail) et l'affichage sont de l'outillage standard, « ça n'a pas besoin de vous » : la valeur
+de l'ingénieur, ce sont les <b>règles de détection</b>.
+</div>
+
+<h3 id="ch5-norm">5.2 Normaliser</h3>
+<p>Chaque source a son format (le log LDAP n'est pas celui d'un HIDS derrière un proxy). Sans normalisation,
+il faudrait écrire chaque requête pour tous les formats : « c'est juste pas possible ». On impose un même
+schéma à tout ce qui arrive : <b>champ 1 = la date</b> (et <b>quel fuseau horaire ?</b>), champ 2 = l'IP
+source… Un pare-feu Fortinet qui met la date à la fin : on la ramène au début. « Tout le monde le même
+uniforme. » C'est l'objet du <b>lab 1</b> : « savoir normaliser, avec un outil de normalisation ».</p>
+
+<h3 id="ch5-enrich">5.3 Enrichir</h3>
+<p>Ajouter un, deux, trois champs à un log entrant, utiles au traitement :</p>
+<ul>
+<li>un <b>nom de domaine</b> par requête DNS sur une adresse IP ;</li>
+<li>un <b>horodatage</b> à soi, tiré de sa propre <b>horloge atomique</b> calée sur le <b>GPS</b> : un référentiel de temps uniforme ;</li>
+<li>une <b>géolocalisation</b> par <b>GeoIP</b> (« en Chine, confiance 80 % ») ;</li>
+<li>un marquage de menace (« <b>nœud de sortie Tor</b> »).</li>
+</ul>
+
+<h3 id="ch5-agg">5.4 Agréger, NetFlow, archiver, Grok</h3>
+<div class="example"><div class="t">Agréger une session SSH</div>
+Un admin ouvre une session SSH vers la DMZ à travers un pare-feu à états (<b>conntrack</b>) : un log à
+l'établissement (SYN, SYN-ACK, ACK), puis un toutes les ~6 s pendant 24 h. Une fois la session close, on
+remplace tout par <b>une ligne</b> : IP source, IP destination, protocole, début, fin, volume.
+</div>
+<ul>
+<li><b>NetFlow</b> (inventé par <b>Cisco</b>, repris partout, existe en sonde du noyau Linux) produit des logs <b>déjà pré-agrégés</b> à la source. Mieux vaut agréger à la source ; sinon, au collecteur.</li>
+<li><b>Archiver</b> régulièrement (toutes les 24 h) : le collecteur peut tomber, et il faut pouvoir répondre à une <b>commission rogatoire</b> d'un juge ou à un client qui demande des comptes. « Il n'a pas le droit de tomber. »</li>
+<li><b>Grok</b> : un des filtres de Logstash, outil « old school » qui découpe un log en champs par des <b>patterns</b> personnalisés (à l'oral : « ça normalise, ça enrichit, ça agrège » ; l'enrichissement vient de filtres comme <code>geoip</code>). L'IA peut écrire un Grok, mais il faut en avoir écrit un soi-même pour <b>critiquer</b> ce qu'elle produit.</li>
+</ul>
+
+<h3 id="ch5-agents">5.5 Agents SIEM ou syslog</h3>
+<div class="grid c2">
+<div class="card"><h4>Agents SIEM (choix préféré)</h4>
+Issus historiquement des <b>HIDS</b> (OSSEC → Wazuh), ils sortent des logs déjà <b>normalisés, enrichis,
+agrégés</b> pour le collecteur : plus de traitement lourd, et ce qui sort est souvent déjà une alerte. Bien
+placés après étude : ~90 % des problèmes réglés.</div>
+<div class="card"><h4>Syslog (quand on n'a pas le choix)</h4>
+Équipement fermé, firmware propriétaire (un pare-feu <b>SonicWall</b>, très courant dans les ETI ; un
+Stormshield) : impossible d'y installer un agent. On récupère les logs en <b>syslog</b>, puis on les
+<b>normalise</b> au collecteur.</div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch6"><span class="num">6.</span> Les options payantes : VRM, CTI, CSIRT, DFIR, UEBA, SOAR</h2>
+
+<h3 id="ch6-vrm">6.1 VRM ($$)</h3>
+<div class="callout def"><div class="t">VRM</div>
+<b>VRM</b> (Vulnerability Risk Management) : évaluation <b>automatique</b> et périodique des actifs du client
+(« analyse de risques en temps réel »), le « premier dollar facile ».
+</div>
+<ul>
+<li>Un scanner de vulnérabilités (<b>Greenbone/OpenVAS</b> en libre, <b>Nessus</b> en commercial) tourne chaque nuit (ex. 2 h du matin) sur l'AD, le serveur mail… avec une base de vulnérabilités tenue à jour, et alimente le rapport hebdomadaire.</li>
+<li>Il scanne <b>de l'intérieur</b>, depuis une <b>VM du SOC « téléportée » dans le SI</b> du client : de l'extérieur, le pare-feu bloquerait (sinon, à quoi sert-il ?), on consommerait la bande passante et il faudrait changer des règles.</li>
+<li>Ce scanner qui cartographie en permanence (un « rogue » : une machine présente en permanence dans le réseau du client) est aussi le bon endroit pour l'<b>IA</b> : apprendre le réseau, repérer une <b>adresse MAC jamais vue</b> (alerte qui peut aussi venir d'un HIDS, d'un NIDS ou des agents).</li>
+</ul>
+
+<h3 id="ch6-cti">6.2 CTI ($$$) et le verrou CVE ↔ CPE</h3>
+<div class="callout def"><div class="t">CTI</div>
+<b>CTI</b> (Cyber Threat Intelligence) : identification et analyse des cybermenaces ; en pratique de
+l'<b>OSINT appliqué à la cyber</b>. Elle doit être <b>personnalisée</b> pour chaque entité surveillée. Elle
+indique qu'un secteur est une cible à l'instant T, qu'un système doit être traité ou isolé car une
+vulnérabilité non corrigée (zero day) est exploitée, et renseigne sur l'origine, les modes opératoires et les
+réseaux des attaquants.
+</div>
+<div class="grid c2">
+<div class="card"><h4>Sources</h4>
+Flux <b>RSS</b> des éditeurs (Microsoft MSRC, Cisco Talos, Google Project Zero, Linux…), publications des
+<b>hunters</b>, éditeurs d'antimalware/EDR/XDR, Mandiant, <b>cve.org</b>, <b>exploit-db.com</b>,
+<b>cert.ssi.gouv.fr</b> et les autres CSIRT, <b>Vigilance</b> (Orange). Outils : <b>cert-fr</b>,
+<b>CRITS</b>, <b>OpenCTI</b>, <b>YETI</b>, <b>MISP</b>. Format normalisé : <b>CVE</b> (Common Vulnerabilities and Exposures).</div>
+<div class="card"><h4>Autres renseignements</h4>
+<b>OSINT</b> (Open Source Intelligence) : le web de surface. <b>BLACKINT / DARKINT</b> : le web caché (deep
+et dark web), non indexé, où opèrent les attaquants. <b>SOCMINT</b> (Social Media Intelligence) : réseaux
+sociaux, comptes, activités, relations, désinformation.</div>
+</div>
+<div class="callout warn"><div class="t">La CTI seule ne sert à rien dans un SOC</div>
+Collecter les flux, « tous ceux qui font de la CTI font ça » ; agréger des alertes et produire des tableaux
+« ne rapporte rien ». La plus-value du SOC, « super importante », parfois plus que les sondes (les éditeurs
+réagissent très vite) : la CTI devient <b>bankable</b> quand on croise le flux de vulnérabilités (<b>CVE</b>, normalisé) avec l'<b>inventaire</b> des actifs de chaque client
+(<b>CPE</b> (Common Platform Enumeration) : matériels, logiciels, firmwares) : Cisco publie une faille sur une version de commutateur, trois
+clients l'ont → <b>alerte automatique ciblée</b>, à eux seuls (inutile d'alerter sur un Cisco un client qui n'a
+pas de Cisco), même à 2 h du matin. Problème : le format CPE existe, « mais personne ne l'a pris en compte » :
+10 clients = 10 formats d'inventaire (Excel, GLPI, outils propriétaires) ; le matching automatique <b>CVE to CPE</b> est une « chimère »,
+même avec l'IA. Piste retenue : poser chez le client une sonde qui fait <b>sa propre cartographie</b> et a
+déjà en interne la correspondance CVE ↔ CPE, comme un scanner de vulnérabilités (Greenbone reconnaît un
+Apache 2.4.18 et lui associe ses vulnérabilités). C'est une activité complémentaire, souvent encore faite à la
+main.
+</div>
+
+<h3 id="ch6-csirt">6.3 CSIRT / CERT ($$$$) et DFIR ($)</h3>
+<div class="callout def"><div class="t">CSIRT, CERT, DFIR</div>
+<b>CSIRT</b> (Computer Security Incident Response Team) : la <b>réponse à incident</b>, proche du L3 (dans certaines entreprises, c'est le CSIRT qui assure ce niveau). <b>CERT</b>
+(Computer Emergency Response Team) est une <b>marque déposée</b> de Carnegie Mellon : en France et en Europe,
+on dit CSIRT. <b>DFIR</b> (Digital Forensic and Incident Response) : le service de réponse à incident majeur,
+avec la <b>gestion de crise</b>, souvent intégré au CSIRT.
+</div>
+<ul>
+<li><b>Assurance et assistance</b> : comme pour une voiture, la surveillance (abonnement mensuel) et l'assistance (intervention) sont deux budgets distincts. C'est le « <b>quatrième dollar</b> » : l'assistance (déplacement, gestion de crise), payée <b>à la tâche</b> sur contrat d'intervention, et optionnelle (on peut prendre l'assurance sans l'assistance). Sur le schéma, le DFIR figure avec un « $ » à l'intervention.</li>
+<li>Un analyste du SOC peut aider sur un incident mineur ou les premières phases ; en cas d'escalade ou d'incident majeur, le client fait appel au DFIR. L'accompagnement est d'autant plus léger que le client s'est <b>préparé</b> (exercices).</li>
+<li>Les L3 interviennent d'abord en VPN, puis sur site (extraction de firmwares, arrêt de serveurs, investigation).</li>
+<li>Les CSIRT forment un <b>réseau privé</b> et des <b>bulles sectorielles</b> (les banques, concurrentes, coopèrent, car une attaque bancaire doit être contenue avant de se propager aux autres : « pour eux, c'est vital ») : on y échange quasiment la « feuille de tâches » face à une vulnérabilité ou un scénario. Un SOC qui vend du CSIRT doit être relié à ce réseau.</li>
+</ul>
+<div class="phase-band">
+<div class="p1"><b>Préparation · Identification</b>Se préparer par des exercices ; identifier la taille et l'importance de l'incident.</div>
+<div class="p2"><b>Endiguement · Éradication</b>Contenir et isoler les systèmes compromis ; éradiquer la menace.</div>
+<div class="p3"><b>Restauration · RETEX</b>Remettre les services en état ; retour d'expérience pour améliorer la sécurité et les futures réponses.</div>
+</div>
+<div class="grid c2">
+<div class="card"><h4>Compétences de l'équipe de réponse</h4>Analyse et réponse sur incident majeur ; pilotage des actions (<b>IMT</b> : Incident Management Team) ; investigation numérique (inforensique) ; rétro-conception et analyse de malware.</div>
+<div class="card"><h4>Autres activités d'un CSIRT</h4>Communication externe, relation clients, <b>partage entre CSIRT</b> ; analyse technique de la menace, <b>veille en vulnérabilités</b>, recherche et agrégation de marqueurs de compromission ; R&amp;D, maintenance de ses outils, production d'outils, analyse de la sécurité d'équipements et logiciels.</div>
+</div>
+
+<h3 id="ch6-auto">6.4 UEBA, SOAR, IA : automatiser l'entrée du SOC</h3>
+<div class="grid c2">
+<div class="card"><h4>UEBA</h4><b>UEBA</b> (User and Entity Behavior Analytics) : analyse du comportement des utilisateurs et des entités, par <b>machine learning</b> et IA. Exemple d'un outil technique du SOC qui n'est pas le SIEM.</div>
+<div class="card"><h4>SOAR</h4><b>SOAR</b> (Security Orchestration, Automation and Response) : améliorer le <b>temps de réponse</b> par une réponse automatisée, sur des scénarios identifiés, les <b>playbooks</b> (« si ça, alors ça, alors SMS, alors mail »). Supprime les tâches répétitives ; scénarios les plus recherchés : <b>rançongiciel</b> et <b>hameçonnage</b>. Libres : Sooty, Shuffle, n8n, Tracecat.</div>
+</div>
+<div class="steps" id="anim-soar">
+<div class="step"><b>1. Le SIEM détecte</b> <span class="who">SIEM</span><br>une attaque par hameçonnage.</div>
+<div class="step"><b>2. Le SOAR réagit</b> <span class="who">SOAR</span><br>il bloque automatiquement le mail malveillant et isole la boîte compromise.</div>
+<div class="step"><b>3. Le SIRP assigne</b> <span class="who">SIRP</span><br>l'incident à un analyste, qui investigue, résout et clôt le ticket avec un rapport détaillé.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-soar')">▶ Lancer l'animation</button>
+<div class="callout warn"><div class="t">Esprit critique face aux vendeurs</div>
+L'automatisation se place <b>en entrée, au niveau du L1</b> : les postes de L1 disparaissent, parce qu'ils
+sont nombreux, en 24/7 et coûtent cher ; une grande part se fait « by design », sans besoin d'IA. Mais beaucoup
+d'offres affichent « IA » sans rien de solide derrière (souvent débranchée car elle écarte des alertes
+importantes) ; les <b>playbooks</b> du SOAR, eux, existent bien. Questions à poser à un commercial : quel
+modèle, entraîné avec quoi, combien, et pourquoi payer si « ça tourne tout seul » ?
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch7"><span class="num">7.</span> Le métier du L2 : des événements redoutés aux règles</h2>
+
+<h3 id="ch7-traduction">7.1 Un travail de traduction</h3>
+<div class="steps" id="anim-traduction">
+<div class="step"><b>1. Analyse de risques</b> <span class="who">RSSI</span><br>Risque = <b>menace × vulnérabilité × impact</b>, avec une méthode (EBIOS RM, ISO 27xxx…).</div>
+<div class="step"><b>2. Événements redoutés</b> <span class="who">RSSI</span><br>Des scénarios de situations craintes, classés par <b>criticité</b>, dits presque en phrases (« autour d'une bière »).</div>
+<div class="step"><b>3. IOC</b> <span class="who">RSSI + équipe</span><br>Pour chaque événement, par ordre d'importance : quels <b>phénomènes numériques observables</b> le représentent ? Un ou plusieurs IOC.</div>
+<div class="step"><b>4. Règles</b> <span class="who">L2</span><br>Trois questions : <b>où</b> chercher l'information (quelle source de logs, ou quels fichiers) ? <b>quelle</b> information exactement (l'IOC) ? <b>comment écrire la règle</b>, dans le langage du SIEM, pour qu'elle devienne SMS et mail ? Puis la <b>tester</b>.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-traduction')">▶ Lancer l'animation</button>
+<div class="callout def"><div class="t">Les deux mots clés</div>
+<b>Événement redouté</b> (fear event) : scénario d'une situation crainte, formulé par le RSSI à partir de son
+analyse de risque. <b>IOC</b> (Indicator Of Compromise, indice de compromission) : un <b>phénomène numérique
+observable</b> (artefact) qui traduit cette règle humaine. Le L2 <b>ne définit pas</b> la politique : il la
+<b>traduit</b>.
+</div>
+<div class="grid c2">
+<div class="card"><h4>Événements redoutés (exemples)</h4><ul>
+<li>Connexion aux <b>heures non ouvrables</b> (HNO)</li>
+<li>Connexions <b>multiples et simultanées</b> d'un même utilisateur</li>
+<li>Connexion depuis des IP publiques dangereuses (<b>Tor</b>, listes noires)</li>
+<li><b>Multiples erreurs d'authentification</b></li>
+<li><b>Volume anormal</b> de données sortantes vers Internet</li>
+<li>Création de comptes à <b>privilège</b> (ou élévation)</li>
+<li>Création / modification de <b>comptes de service</b></li>
+<li>Modification de <b>politique de sécurité</b> / <b>GPO</b> (Group Policy Object)</li>
+<li><b>Suppression de journaux</b> d'événements</li>
+</ul></div>
+<div class="card"><h4>IOC (exemples)</h4><ul>
+<li>@IP d'un <b>nœud Tor</b> (détectée par un NIDS)</li>
+<li>Un <b>canal Twitter</b> servant de C&amp;C (cheval de Troie bancaire Android Anubis)</li>
+<li><b>3 échecs consécutifs</b> du même utilisateur dans les logs sshd</li>
+<li>L'<b>URL</b> d'un C&amp;C de botnet</li>
+<li>Un <b>trap SNMP</b> d'un commutateur signalant une @MAC non enregistrée (à l'oral : un point d'accès Wi-Fi qui signale un faux AP ou du MAC spoofing ; c'est le L2 qui configure l'équipement pour émettre ce trap)</li>
+<li>Le <b>hash</b> ou le <b>chemin</b> d'un binaire</li>
+</ul></div>
+</div>
+<div class="example"><div class="t">Traduire « alerte-moi si on vient de Tor »</div>
+Où trouver les adresses de sortie Tor ? Dans la base de connaissances d'un <b>NIDS</b> libre ; si elle n'est
+mise à jour que toutes les 3 semaines, un <b>script</b> la rafraîchit chaque nuit. Règle : « si IP source ∈
+liste Tor, alors alerte ». Le C&amp;C (Command and Control) d'un trojan sur Twitter, l'URL d'un botnet de
+minage, le trap SNMP sur du MAC spoofing : autant d'IOC partagés entre CSIRT.
+</div>
+
+<div class="viz"><div class="t">S'entraîner : traduire un événement redouté en IOC et en règle (posture L2)</div>
+<div class="vz-grid g3">
+<button class="vz-c k-blue"><span class="n">Événement redouté 1</span><h5>Connexion en heures non ouvrables (HNO)</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> logs AD / LDAP / VPN / serveurs.<br><b>IOC :</b> authentification réussie hors plage horaire définie.<br><b>Règle :</b> <b>Sigma</b> (logs), en vérifiant d'abord le fuseau horaire normalisé.</span></button>
+<button class="vz-c k-red"><span class="n">Événement redouté 2</span><h5>Multiples erreurs d'authentification</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> <code>auth.log</code> (sshd) ou AD.<br><b>IOC :</b> ≥ 5 échecs (<code>Failed password</code>) en &lt; 10 min par IP (ou 3 consécutifs).<br><b>Règle :</b> corrélation <b>Sigma v2</b> (<code>event_count</code> groupé par IP).</span></button>
+<button class="vz-c k-amber"><span class="n">Événement redouté 3</span><h5>Connexion depuis un nœud Tor</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> pare-feu / NIDS / proxy.<br><b>IOC :</b> IP source ∈ liste des nœuds de sortie Tor (rafraîchie chaque nuit par script).<br><b>Règle :</b> <b>Sigma</b> ou règle SIEM (« si IP ∈ liste → alerte »).</span></button>
+<button class="vz-c k-purple"><span class="n">Événement redouté 4</span><h5>Modification de GPO ou compte de service</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> journaux EVTX Windows / Sysmon / AD.<br><b>IOC :</b> Event ID d'élévation de privilèges ou clé de registre modifiée.<br><b>Règle :</b> <b>Sigma</b> (YAML générique converti en SPL/AQL/XML).</span></button>
+<button class="vz-c k-green"><span class="n">Événement redouté 5</span><h5>Binaire suspect sur un contrôleur de domaine</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> fichier binaire déposé sur disque / collecté par l'EDR.<br><b>IOC :</b> empreinte SHA-256 + motifs d'octets / chaînes.<br><b>Règle :</b> <b>YARA</b> (analyse de fichiers, pas Sigma).</span></button>
+<button class="vz-c k-amber"><span class="n">Événement redouté 6</span><h5>Faux point d'accès / MAC spoofing</h5><span class="q">Où ? Quel IOC ? Quel langage ?</span><span class="more"><span class="t">Traduction L2</span><b>Source :</b> commutateur / borne Wi-Fi / WIDS.<br><b>IOC :</b> trap SNMP ou alerte WIDS signalant une @MAC non enregistrée (violation MAC locking).<br><b>Règle :</b> configurer l'équipement pour émettre le trap + alerte SIEM (<b>Sigma</b>).</span></button>
+</div>
+<div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div>
+</div>
+<div class="callout"><div class="t">Où naissent les IOC</div>
+Les IOC précis circulent d'abord « sous le manteau » en <b>InterCERT</b> (inter-CSIRT), puis deviennent
+publics dans des bases de connaissances : environ <b>90 %</b> de la malveillance connue est publiée.
+Exceptions : les InterCERT <b>bancaires</b>, des armées ou des salles de marché ne publient pas, car leurs IOC
+trahiraient leurs outils internes.
+</div>
+
+<h3 id="ch7-yara">7.2 Les deux langages universels : YARA et Sigma</h3>
+<div class="grid c2">
+<div class="card"><h4>YARA → fichiers</h4>Outil libre apparu en <b>2007</b>, fondé sur le <b>pattern matching</b> (recherche de motifs). Format standardisé, tous systèmes ; en virologie, détecte des anomalies dans tout type de fichier.</div>
+<div class="card"><h4>Sigma → logs</h4>Format de <b>règles génériques</b> écrites en <b>YAML</b>, qui détecte un comportement à partir d'actions. Compatible avec de nombreux SIEM et formats de logs (EVTX Windows, Sysmon, auditd…).</div>
+</div>
+<div class="callout"><div class="t">La formule à retenir</div>
+« <b>Sigma est aux fichiers de logs ce que Snort/Suricata est au trafic réseau et YARA aux fichiers.</b> »
+Une très grande majorité de SIEM et d'EDR/XDR reconnaissent ces deux formats.
+</div>
+<div class="callout danger"><div class="t">Attention à l'inversion</div>
+À l'oral comme sur le grand schéma (« Yara rules (4 logs), sigma rules (4 files) »), les deux ont été
+<b>intervertis</b>. Le texte du support et l'énoncé du lab disent clairement : <b>YARA = analyse de
+fichiers</b>, <b>Sigma = analyse de logs</b>. C'est cette version qu'il faut écrire.
+</div>
+<div class="example"><div class="t">Lire une règle YARA</div>
+<pre><code>import "hash"
+rule EVAL {
+  meta:      author = "…"  version = "2.2"  date = "2024-04-02"  description = "Exemple de règle"
+  strings:   $a = {89 50 4E 47}            // nombre magique PNG
+  condition: ($a at 0) and hash.sha256(0, filesize) == "…"
+}</code></pre>
+<b>meta</b> : métadonnées ; <b>strings</b> : les motifs (ici les octets 89 50 4E 47, l'en-tête PNG) ;
+<b>condition</b> : le motif <b>au décalage 0</b> (le fichier commence par l'en-tête PNG) <b>et</b> l'empreinte
+SHA-256 du fichier entier égale à une valeur donnée.
+</div>
+
+<h3 id="ch7-langages">7.3 Les langages des SIEM (detection as code)</h3>
+<div class="tw"><table><thead><tr><th>SIEM</th><th>Langage de règles</th><th>Remarque du cours</th></tr></thead><tbody>
+<tr><td><b>Splunk</b> (Cisco)</td><td>SPL (Search Processing Language)</td><td>Dans « tous les ministères » (Finances, Agriculture, préfectures) ; version d'essai de quelques jours.</td></tr>
+<tr><td><b>QRadar</b> (IBM)</td><td>AQL (Ariel Query Language)</td><td>Commercial, très cher.</td></tr>
+<tr><td><b>Elastic</b> (ElastAlert)</td><td>YAML</td><td>Moteur de nombreux SIEM propriétaires.</td></tr>
+<tr><td><b>Google Security Operations</b></td><td>YARA-L 2.0</td><td>—</td></tr>
+<tr><td><b>Wazuh platform</b></td><td>XML</td><td>Libre.</td></tr>
+</tbody></table></div>
+<p>« Il y a deux langages universels à connaître, puis c'est en fonction du SIEM » (SentinelOne, Palo Alto…) :
+on apprend la syntaxe de l'employeur, mais la compétence attendue est la <b>logique de traduction</b> (savoir,
+par exemple, quelle clé de registre Windows regarder pour une modification de compte de service).</p>
+
+<h3 id="ch7-qualite">7.4 Faire vivre les règles</h3>
+<ul>
+<li>Revue régulière : <b>optimiser</b> les règles existantes, en <b>créer</b> (nouvelles menaces, nouvelles sources), <b>modifier</b> celles qui génèrent trop de faux positifs.</li>
+<li><b>Vérifier ce que l'IA produit</b> : des faux positifs, ou pire, une règle qui n'alerte jamais.</li>
+<li><b>Tester</b> : une plateforme d'injection de scénarios d'attaque (ex. un <b>Cyber Range</b> ou un outil <b>BAS</b> (Breach and Attack Simulation), une fausse entreprise) prouve que chaque règle matche bien l'attaque visée, et sert de <b>POC</b> devant le client.</li>
+<li>Pourquoi tant d'exigence : la cyber s'est judiciarisée, « on ne peut plus rigoler avec les règles » (§8).</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="ch8"><span class="num">8.</span> Économie, droit et déontologie du SOC</h2>
+<div class="grid c2">
+<div class="card"><h4>Un service, pas un produit</h4>Un boîtier se vend une fois ; le SOC se facture <b>tous les mois</b> : « dès que vous ne payez plus, on arrête ». Abonnement pour la surveillance, contrats d'<b>intervention</b> pour le CSIRT/DFIR.</div>
+<div class="card"><h4>Un marché à prendre</h4>Les grands opérateurs de SOCaaS reposent sur des produits propriétaires coûteux (devis cité : <b>100 k par mois</b> pour un client de 5 000 salariés et deux usines) : des produits « léchés » dont l'éditeur assure tout, et dont le coût est répercuté. Hors de portée des <b>ETI</b>, pourtant obligées à la cybersurveillance (OIV, entités essentielles). Piste : briques libres peu chères + bons ingénieurs ; ou commencer par de l'<b>audit régionalisé</b> pour créer la confiance. « Les gros, vous ne pouvez pas lutter ; les petits, il n'y en a pas : il faut se mettre au milieu. »</div>
+<div class="card"><h4>Responsabilité juridique</h4>La cyber s'est <b>judiciarisée</b> avec l'assurance : après un incident, plainte, enquête. Si le log du pare-feu signalant l'intrusion est bien arrivé au SOC et que personne n'a réagi, le client peut <b>dénoncer tout le contrat</b> (on ne peut dater le début du manquement) : cas cité de 4 ans, <b>12 M€</b>, et « le SOC coule ». La règle défaillante désigne l'ingénieur qui l'a écrite. Le client (chimistes, avocats, salles de marché) n'est pas cyber : il se fie au contrat.</div>
+<div class="card"><h4>Confidentialité et LLM</h4>Ne jamais soumettre règles ou logs d'une entreprise à un <b>LLM externe</b> (fuite d'information) : utiliser un <b>LLM local</b>. Faire sortir des données ou du code d'une entreprise = <b>faute grave</b>, puis <b>blacklistage</b> diffusé entre RSSI : plus de poste en cyber, ni en Europe. « En cyber, c'est grave au carré. »</div>
+</div>
+<p>Le DAF arbitre comme pour une assurance auto (au tiers ou tous risques) : le coût mensuel en vaut-il le
+risque ? D'où l'importance des rapports qui montrent la valeur du service.</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch9"><span class="num">9.</span> Les SIEM du marché et la suite Elastic (lab 1)</h2>
+
+<h3 id="ch9-marche">9.1 Le marché</h3>
+<p><b>Libres</b> : Elastic stack (ELK) + Beats, <b>OpenSearch</b>, <b>Wazuh</b>, <b>Security Onion</b> (ELK +
+Suricata + Zeek + Wazuh + TheHive…) ; peu de libres, car la cybersurveillance est une activité commerciale :
+« tout le monde y est allé à fond ». <b>Commerciaux</b> (liste non exhaustive, mouvante) : Splunk (Cisco), IBM
+QRadar, Microsoft (Azure) Sentinel, Google Security Operations, Exabeam, LogRhythm, ArcSight, RSA NetWitness, Rapid7,
+Securonix, Sumo Logic, BMC AMI Security (mainframes), Prelude SIEM (CS) et Keenaï (Inetum) côté français ; le diaporama cite aussi Extreme Networks, Intrinsec,
+NetIQ, McAfee ESM, Novell Sentinel, SenSage, Symantec SIM, Tripwire Log Center, Trustwave.</p>
+<div class="tw"><table><thead><tr><th>Produit</th><th>À retenir</th></tr></thead><tbody>
+<tr><td><b>Wazuh</b></td><td>À l'origine un <b>HIDS</b> (agent qui surveille base de registre, mots de passe, comptes créés, versions de logiciels), issu d'<b>OSSEC</b>. Ses logs normalisés en ont fait la base des agents SIEM, puis <b>Wazuh platform</b>, qui reprend des briques d'Elastic au lieu de le forker. Règles en XML.</td></tr>
+<tr><td><b>OpenSearch</b></td><td><b>Fork</b> d'ELK par <b>AWS</b> (septembre 2021), quand Elastic NV est passé à une <b>double licence</b> (libre pour l'éducation, payante en commercial ; facture évoquée : 1,4 Md$). Orienté logistique et cloud, il délaisse les besoins cyber (les <b>Beats</b>) : « mauvais cheval pour la cyber ». Amazon, plus gros exploitant d'ELK, était visé par la licence : payer quelques dizaines d'ingénieurs pour forker coûtait moins cher. Passé sous la Linux Foundation en 2024 ; les deux projets évoluent séparément et <b>ne sont plus interopérables</b>.</td></tr>
+<tr><td>Images ISO « tout-en-un »</td><td>Fonctionnent, mais figées et pas à jour : bonnes pour <b>étudier</b>, pas pour produire. Le lab : une ISO ou VM préconfigurée convient à une formation de technicien ; un ingénieur doit maîtriser l'<b>installation manuelle</b> pour comprendre le fonctionnement interne.</td></tr>
+</tbody></table></div>
+
+<h3 id="ch9-elk">9.2 ELK : un ETL, dans l'ordre L → E → K</h3>
+<div class="exam"><div class="t">Question d'interro annoncée</div>
+On dit « ELK », mais le flux de données est <b>L → E → K</b>. Et ELK n'est pas un outil cyber : c'est un
+<b>ETL</b> (Extract, Transform, Load) et un outil de <b>dataviz</b>, utilisé en finance, logistique,
+médecine…
+</div>
+<div class="viz vz-map" data-map="elk-pipeline"><div class="t">La chaîne de la suite Elastic — flux réel L → E → K</div>
+<svg viewBox="0 0 1120 390" role="img" aria-label="Chaîne interactive de la suite Elastic L vers E vers K" style="color:var(--fg-mute)">
+<defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="currentColor"/></marker></defs>
+
+<!-- Flux -->
+<path class="vz-flow is-anim" data-from="sources" data-to="logstash" data-step="1" d="M202,114 L266,114" marker-end="url(#ar2)"/>
+<text class="vz-flbl" data-from="sources" data-to="logstash" data-step="1" x="234" y="102" text-anchor="middle">bruts</text>
+
+<path class="vz-flow is-anim" data-from="logstash" data-to="es" data-step="2" d="M478,114 L542,114" marker-end="url(#ar2)"/>
+<text class="vz-flbl" data-from="logstash" data-to="es" data-step="2" x="510" y="102" text-anchor="middle">JSON</text>
+
+<path class="vz-flow is-anim" data-from="es" data-to="kibana" data-step="4" d="M762,114 L826,114" marker-end="url(#ar2)"/>
+<text class="vz-flbl" data-from="es" data-to="kibana" data-step="4" x="794" y="102" text-anchor="middle">API REST</text>
+
+<path class="vz-flow is-anim" data-from="sources" data-to="mom" data-step="5" d="M109,202 L109,317 L128,317" marker-end="url(#ar2)"/>
+<path class="vz-flow is-anim" data-from="mom" data-to="logstash" data-step="5" d="M373,262 L373,204" marker-end="url(#ar2)"/>
+<text class="vz-flbl" data-from="mom" data-to="logstash" data-step="5" x="382" y="236">tampon / pics</text>
+
+<path class="vz-flow is-anim" data-from="es" data-to="elastalert" data-step="5" d="M653,202 L653,260" marker-end="url(#ar2)"/>
+<text class="vz-flbl" data-from="es" data-to="elastalert" data-step="5" x="662" y="236">requêtes YAML</text>
+
+<!-- Briques -->
+<g class="vz-node" data-node="sources" data-step="1">
+  <rect class="vz-ok" x="16" y="26" width="186" height="176" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-ok" x="30" y="50">Sources &amp; Beats</text>
+    <text class="vz-sub" x="30" y="74">• Fichiers (CSV, fail2ban, auth)</text>
+    <text class="vz-sub" x="30" y="92">• syslog-ng, NetFlow</text>
+    <text class="vz-sub" x="30" y="110">• HIDS / NIDS</text>
+    <text class="vz-sub" x="30" y="132">• Beats (libbeat) :</text>
+    <text class="vz-sub" x="38" y="150">Filebeat · Packetbeat</text>
+    <text class="vz-sub" x="38" y="168">Metricbeat · Auditbeat</text>
+    <text class="vz-sub" x="38" y="186">Winlogbeat · Heartbeat</text>
+  </g>
+  <text class="vz-qmark" x="109" y="114">?</text>
+</g>
+
+<g class="vz-node" data-node="logstash" data-step="2">
+  <rect class="vz-filt" x="268" y="26" width="210" height="176" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-filt" x="282" y="50">L — Logstash (ETL)</text>
+    <text class="vz-sub" x="282" y="74">input → filter → output</text>
+    <text class="vz-sub" x="282" y="94">Grok, csv, date, geoip, translate</text>
+    <text class="vz-sub" x="282" y="114">4 fonctions : Collect, Normalize,</text>
+    <text class="vz-sub" x="282" y="130">Enrich, Aggregate</text>
+    <text class="vz-sub" x="282" y="154">pipelines.yml · sincedb · Java</text>
+    <rect class="vz-pill" x="412" y="34" width="54" height="18" rx="9"/><text class="vz-ptxt" x="439" y="46" text-anchor="middle">:9600</text>
+  </g>
+  <text class="vz-qmark" x="373" y="114">?</text>
+</g>
+
+<g class="vz-node" data-node="es" data-step="3">
+  <rect class="vz-dec" x="544" y="26" width="218" height="176" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="558" y="50">E — Elasticsearch</text>
+    <text class="vz-sub" x="558" y="74">Base NoSQL distribuée</text>
+    <text class="vz-sub" x="558" y="94">Indexe tout (Lucene, Java)</text>
+    <text class="vz-sub" x="558" y="114">API HTTP-REST (HTTPS v8 + CA)</text>
+    <text class="vz-sub" x="558" y="134">Clustering à la demande</text>
+    <text class="vz-sub" x="558" y="154">Mapping geo_point (cartes)</text>
+    <rect class="vz-pill" x="696" y="34" width="54" height="18" rx="9"/><text class="vz-ptxt" x="723" y="46" text-anchor="middle">:9200</text>
+  </g>
+  <text class="vz-qmark" x="653" y="114">?</text>
+</g>
+
+<g class="vz-node" data-node="kibana" data-step="4">
+  <rect class="vz-box" x="828" y="26" width="276" height="176" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl" x="842" y="50">K — Kibana</text>
+    <text class="vz-sub" x="842" y="74">Interface web &amp; dataviz (JSON)</text>
+    <text class="vz-sub" x="842" y="94">Discover → Visualize → Dashboard</text>
+    <text class="vz-sub" x="842" y="114">Index Management · Data views</text>
+    <text class="vz-sub" x="842" y="134">Dev Tools (Grok debugger)</text>
+    <text class="vz-sub" x="842" y="154">Fleet (gestion agents) · Elastic Defend</text>
+    <rect class="vz-pill" x="1036" y="34" width="54" height="18" rx="9"/><text class="vz-ptxt" x="1063" y="46" text-anchor="middle">:5601</text>
+  </g>
+  <text class="vz-qmark" x="966" y="114">?</text>
+</g>
+
+<g class="vz-node" data-node="mom" data-step="5">
+  <rect class="vz-nat" x="130" y="262" width="260" height="110" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-nat" x="144" y="286">Brokers MOM (optionnels)</text>
+    <text class="vz-sub" x="144" y="308">Kafka · Redis · RabbitMQ</text>
+    <text class="vz-sub" x="144" y="328">Sérialisent et mettent en tampon</text>
+    <text class="vz-sub" x="144" y="346">Parallélisation des flux (1–2 To/j)</text>
+  </g>
+  <text class="vz-qmark" x="260" y="317">?</text>
+</g>
+
+<g class="vz-node" data-node="elastalert" data-step="5">
+  <rect class="vz-bad" x="544" y="262" width="260" height="110" rx="10"/>
+  <g class="vz-ntxt">
+    <text class="vz-lbl vz-t-bad" x="558" y="286">ElastAlert (ajout cyber)</text>
+    <text class="vz-sub" x="558" y="308">Règles de détection en YAML</text>
+    <text class="vz-sub" x="558" y="328">Comble l'absence native d'alerte</text>
+    <text class="vz-sub" x="558" y="346">dans E + L + K historiques</text>
+  </g>
+  <text class="vz-qmark" x="674" y="317">?</text>
+</g>
+
+<rect class="vz-box" x="844" y="262" width="260" height="110" rx="10"/>
+<text class="vz-lbl" x="858" y="286">Question d'interro</text>
+<text class="vz-sub" x="858" y="310">On dit « ELK », mais le flux réel</text>
+<text class="vz-sub" x="858" y="328">est toujours L → E → K !</text>
+<text class="vz-sub" x="858" y="350">ELK = ETL générique (≠ outil cyber)</text>
+</svg>
+
+<div class="vzm-data">
+  <article data-node="sources" data-title="Sources &amp; agents Elastic Beats" data-tag="Collecte en amont" data-step="1" data-quiz="Quels agents développés avec libbeat produisent des logs déjà formatés pour éviter le parsing lourd à Logstash ?">
+    <p><b>Ce que c'est :</b> Fichiers bruts (CSV, <code>fail2ban.log</code>, <code>auth.log</code>), <code>syslog-ng</code>, NetFlow, H/NIDS, et les agents <b>Beats</b> (Filebeat, Packetbeat, Metricbeat, Heartbeat, Winlogbeat, Auditbeat).</p>
+    <p><b>À retenir :</b> Packetbeat capture le réseau via <code>libpcap</code> (comme Suricata, mais moins mûr) et s'appuie sur <code>setup -e</code> + <code>test output</code>.</p>
+  </article>
+  <article data-node="logstash" data-title="L — Logstash (l'ETL)" data-tag="Port 9600 · Étape 1" data-step="2" data-quiz="Quelle brique d'ELK joue le rôle d'ETL (Extract, Transform, Load) et couvre les 4 premières fonctions d'un SIEM ?">
+    <p><b>Ce que c'est :</b> Chaîne des pipelines <code>input → filter → output</code> (Grok, <code>csv</code>, <code>date</code>, <code>geoip</code>, <code>translate</code>). Port d'API de supervision : <b>9600</b> (<code>_health_report</code>).</p>
+    <p><b>Pièges du lab 1 :</b> Plusieurs <code>.conf</code> dans <code>conf.d/</code> fusionnent en un seul pipeline (isoler via <code>pipelines.yml</code>) ; <code>sincedb</code> empêche la réingestion ; convertir les nombres CSV en <code>float</code>.</p>
+  </article>
+  <article data-node="es" data-title="E — Elasticsearch (stockage &amp; indexation)" data-tag="Port 9200 · Étape 2" data-step="3" data-quiz="Quelle base NoSQL distribuée (Lucene, API HTTP-REST sur le port 9200) stocke et indexe tout ce que Logstash lui envoie ?">
+    <p><b>Ce que c'est :</b> Base NoSQL « texte pur » en Java (Lucene), scalable par clustering. Port <b>9200</b> (en HTTPS avec <code>http_ca.crt</code> et auth depuis la v8).</p>
+    <p><b>Pièges du lab 1 :</b> Borner la heap JVM (<code>-Xms1g -Xmx1g</code>) ; disque &gt; 95 % → index en lecture seule ; déclarer <code>geo_point</code> avant ingestion pour les cartes.</p>
+  </article>
+  <article data-node="kibana" data-title="K — Kibana (visualisation)" data-tag="Port 5601 · Étape 3" data-step="4" data-quiz="Quelle interface sur le port 5601 permet de vérifier l'index (Index Management), explorer dans Discover et assembler des Dashboards ?">
+    <p><b>Ce que c'est :</b> Interface web (port <b>5601</b>) : <i>Index Management</i>, <i>Discover</i> (15 min par défaut), <i>Visualize</i> (bâti sur les recherches sauvegardées), <i>Dashboard</i>, <i>Grok debugger</i>, <i>Fleet</i>.</p>
+    <p><b>Piège d'examen :</b> Sans filtre <code>date</code> en amont, toutes les lignes prennent l'heure d'ingestion ; en camembert top 5, les % portent sur le top 5 sauf si <i>Group other values</i> est coché.</p>
+  </article>
+  <article data-node="mom" data-title="Kafka, Redis, RabbitMQ (MOM)" data-tag="Tampon &amp; parallélisation" data-step="5" data-quiz="Quels brokers de messages (MOM) place-t-on devant Logstash pour absorber les pics et paralléliser 1 à 2 To de logs/jour ?">
+    <p><b>Ce que c'est :</b> <i>Message Oriented Middleware</i> : sérialisent et mettent les flux en tampon avant Logstash, et peuvent alimenter d'autres consommateurs.</p>
+  </article>
+  <article data-node="elastalert" data-title="ElastAlert (fonction alerte)" data-tag="Ajout cyber · YAML" data-step="5" data-quiz="Quel module complémentaire en YAML a été ajouté par les spécialistes cyber pour combler l'absence native d'alerte dans E+L+K ?">
+    <p><b>Ce que c'est :</b> Historiquement, ELK est un ETL de dataviz sans alerte : ElastAlert exécute des règles périodiques en YAML sur Elasticsearch pour notifier.</p>
+  </article>
+
+  <ol class="vzm-steps">
+    <li data-step-info="1"><b>1. Sources et Beats :</b> Les journaux bruts ou préformatés (Beats) partent des équipements.</li>
+    <li data-step-info="2"><b>2. L — Logstash (port 9600) :</b> Premier maillon réel : collecte, parse (Grok/CSV), normalise, enrichit (GeoIP) et agrège.</li>
+    <li data-step-info="3"><b>3. E — Elasticsearch (port 9200) :</b> Deuxième maillon : indexe et stocke les documents JSON (Lucene, HTTPS v8).</li>
+    <li data-step-info="4"><b>4. K — Kibana (port 5601) :</b> Troisième maillon : requêtes Discover, graphiques Visualize, tableaux de bord et Fleet.</li>
+    <li data-step-info="5"><b>5. MOM &amp; ElastAlert :</b> Kafka/Redis/RabbitMQ absorbent la charge avant Logstash ; ElastAlert ajoute l'alerte cyber manquante.</li>
+  </ol>
+</div>
+</div>
+<ul>
+<li><b>Logstash</b> : lit ou reçoit des données, les filtre et les ajuste avant de les injecter (Elasticsearch, MongoDB, ou un outil de monitoring). Il faut décrire chaque champ (<b>pattern</b>) ; la communauté l'a déjà fait pour des centaines de formats (syslog, Apache, SSH…). Sa force : chaîner des filtres en <b>pipelines</b>, gérer l'échec en gardant les logs non traités, enrichir (géolocalisation, DNS). Il couvre les <b>quatre premières fonctions</b> d'un SIEM. Kibana affiche une représentation graphique de ses pipelines (suivi des performances).</li>
+<li><b>Elasticsearch</b> : base <b>NoSQL</b> distribuée « texte pur » qui répertorie et <b>indexe</b> tout ce qu'elle reçoit, via la bibliothèque Java <b>Lucene</b> et une API HTTP-REST ; ressources ajoutées à la demande (<b>clustering</b>).</li>
+<li><b>Kibana</b> : l'interface de visualisation ; la difficulté est de choisir le bon modèle de représentation.</li>
+<li>Historiquement, E+L+K n'avaient <b>pas d'alerte</b> : les cyber-spécialistes ont ajouté <b>ElastAlert</b>.</li>
+</ul>
+
+<h3 id="ch9-beats">9.3 Les agents Beats et l'architecture</h3>
+<p>Les <b>Beats</b> (facultatifs) produisent des logs déjà formatés pour la suite : Logstash n'a plus à les
+normaliser. Développés avec la bibliothèque libre <b>libbeat</b>.</p>
+<div class="tw"><table><thead><tr><th>Beat</th><th>Rôle</th></tr></thead><tbody>
+<tr><td><b>Filebeat</b></td><td>collecte et transfère les fichiers de logs d'un répertoire (vers Logstash, Elasticsearch, Redis, Kafka, RabbitMQ)</td></tr>
+<tr><td><b>Packetbeat</b></td><td>capture et analyse réseau (comme le NIDS Suricata, moins mûr mais avec de bons tableaux de bord ; nécessite <b>libpcap</b>)</td></tr>
+<tr><td><b>Metricbeat</b></td><td>métriques système (mémoire, charge CPU, disque) : alerter sur un usage anormal</td></tr>
+<tr><td><b>Heartbeat</b></td><td>disponibilité d'un service</td></tr>
+<tr><td><b>Journalbeat</b> · <b>Winlogbeat</b> · <b>Auditbeat</b></td><td>journald · événements Windows · audit (fichier ajouté, compte créé…)</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Kafka</b>, <b>Redis</b>, <b>RabbitMQ</b> : <b>brokers de messages</b> (MOM : Message Oriented Middleware) qui sérialisent et mettent en tampon les logs avant Logstash, et peuvent alimenter d'autres consommateurs. Des <b>répartiteurs de charge</b> orientent les flux vers des pipelines.</li>
+<li><b>Fleet</b> (intégré à Kibana) : gestion centralisée des agents par <b>politiques</b>. <b>Elastic Agent</b> : agent principal qui supervise les agents « esclaves » et synchronise avec Fleet. <b>Elastic Defend</b> : l'<b>EDR</b> de la suite, avec des règles de détection prêtes (Prebuilt Security Detection Rules) et des outils d'analyse et de réponse aux IOC (Threat Intelligence Utilities).</li>
+</ul>
+
+<h3 id="ch9-lab">9.4 Le lab 1 : ce qu'il faut savoir expliquer</h3>
+<div class="exam"><div class="t">Un quart du contrôle</div>
+« Dans le lab, vous avez fait ci, ça… comment vous avez fait ? » Savoir <b>expliquer</b> chaque étape, pas
+réciter une commande. Plan des labs : <b>lab 1</b> Elastic (ELK), <b>lab 2</b> Splunk (« le SIEM de tous les
+ministères »), <b>lab 3</b> une règle de détection de <b>fuite d'information</b>. Cette fiche ne couvre encore que
+le lab 1 : ce qu'il demande (§9.4), puis comment on l'a fait et ses pièges (<a href="#ch9-pratique">§9.5</a>).
+</div>
+<div class="callout"><div class="t">Pourquoi ELK (introduction du lab)</div>
+Les commandes shell (<code>grep</code>, <code>sed</code>, <code>awk</code>) « montrent rapidement leurs limites
+quand le volume de données devient important » (temps de réponse prohibitif). Les solutions propriétaires sont
+satisfaisantes mais payantes et liées au seul système du constructeur (ex. Splunk). La suite Elastic, au minimum
+trois logiciels libres (E, L, K), chacun avec une fonction simple dans la chaîne, sert d'abord de <b>dataviz</b>
+sur des données génériques (Open Data), puis de <b>SIEM</b> sur trois sources cyber : un log de pare-feu
+(<b>fail2ban</b>), un log d'agent SIEM (<b>Elastic Beat</b>), un log de serveur d'authentification
+(<b>auth.log</b>).
+</div>
+<div class="tw"><table><thead><tr><th>Étape</th><th>Ce qu'on a fait et pourquoi</th></tr></thead><tbody>
+<tr><td>Installer et vérifier</td><td>Toutes les briques <b>à la même version</b>, Java compatible (Elasticsearch et Logstash sont en Java). Vérifier chaque brique par son <b>unité systemd</b> (<code>systemctl status</code>) et son <b>port</b> (Elasticsearch <b>9200</b>, Kibana <b>5601</b>, par <code>ss -ntaup</code>). Noter les mots de passe de chaque brique ; <code>systemctl start</code> <b>et</b> <code>enable</code>. Pièges : la JVM d'Elasticsearch fige la VM (fixer <code>-Xms1g -Xmx1g</code> dans <code>jvm.options</code>) ; disque à plus de 95 % → index en <b>lecture seule</b> (<code>cluster_block_exception</code> : nettoyer le disque puis déverrouiller par l'API) ; Kibana « server is not ready yet » → lire son log et vérifier qu'Elasticsearch tourne (créer <code>/var/log/kibana</code> appartenant à kibana). Vider la base : Logstash arrêté, <code>curl -XDELETE http://127.0.0.1:9200/*</code> (commande de l'énoncé v7 ; en v8 : HTTPS + <code>--cacert</code> + <code>-u elastic</code> et cibler l'index précis, ex. <code>anomalies-csv*</code>, jamais <code>/*</code>). En Docker (dépôt docker-elk) : <code>sysctl -w vm.max_map_count=262144</code> (sinon Elasticsearch plante en boucle), conteneur éphémère <code>setup</code> qui génère mots de passe et certificats (sécurité active depuis la v8), volume <b>bind</b> pour que Logstash voie les fichiers (le <code>path</code> est celui <b>du conteneur</b>), <code>docker compose up -d</code>, <code>docker ps</code>.</td></tr>
+<tr><td>Open Data (CSV Météo-France)</td><td>Montrer qu'ELK est un ETL générique. Données : anomalies de température prévues (horizons <b>H1</b> proche 2021-2050, <b>H2</b> moyen 2041-2070, <b>H3</b> lointain 2071-2100 ; scénarios d'émission RCP), CSV séparé par « ; », commentaires retirés, renommé <code>anomalies.csv</code>. Config <code>templog.conf</code> copiée dans <code>/etc/logstash/conf.d/</code>, appliquée par <code>systemctl restart logstash</code> (ou lancée à la main par <code>logstash -f</code>). Pipeline Logstash en trois blocs : <b>input</b> (type fichier, chemin, <code>start_position =&gt; beginning</code>), <b>filter</b> (<code>csv</code> : <code>separator</code> « ; », <code>columns</code>, <code>convert</code> en <b>float</b>, car Logstash lit tout comme du texte et Kibana ne peut ni moyenner ni cartographier du texte), <b>output</b> (<code>elasticsearch</code> + <code>stdout</code> pour déboguer, index <code>anomalies-csv</code>). Tester la syntaxe : <code>logstash --config.test_and_exit -f</code>. En cas d'erreur : arrêter Logstash, <b>vider son cache</b> (<code>find / -name .sincedb* -delete</code> ; les .sincedb mémorisent la position de lecture) et le relancer, pour retraiter le fichier.</td></tr>
+<tr><td>Kibana</td><td>Vérifier d'abord dans <b>Index Management</b> que l'index (<code>anomalies-csv</code>) existe : preuve qu'Elasticsearch a reçu les données. Puis <b>Create index pattern</b> avec le nom <b>exact</b> de l'index, champ de temps <code>@timestamp</code>. Onglets : <b>Discover</b> (logs bruts, barre de recherche, recherches sauvegardées ; 15 dernières minutes par défaut), <b>Visualize</b> (graphiques <b>construits sur les recherches de Discover</b>), <b>Dashboard</b> (recherches et graphiques assemblés), <b>Settings</b> ; onglets payants testables 30 jours.</td></tr>
+<tr><td>Logs <b>fail2ban</b></td><td>Fail2ban : outil libre qui lit des logs (ex. SSH), détecte et ajoute dynamiquement une règle <b>Netfilter</b> (iptables/nftables) pour bannir une IP ; l'enseignant le range parmi les <b>NIDS</b> (« il enrichit le pare-feu : cette IP fait un scan de ports, bloque-la »), il agit comme un IPS. Il note ses actions dans son propre log (<code>/var/log/fail2ban.log</code>). Paramètres : <code>maxretry</code> échecs pendant <code>findtime</code> → bannie <code>bantime</code> secondes (3 en 90 s → 5 min). Actions <b>Ban</b> / <b>Unban</b>. Le fichier fourni fait plus de 2 millions de lignes, dont ~95 % de « Found » : on <b>épure</b> avant injection (<code>if [message] !~ "Ban" { drop {} }</code>), sans jamais modifier l'original. Grok : <code>%{TIMESTAMP_ISO8601:date_action}</code>, jail <code>[ssh-iptables]</code>, action <code>(Ban|Unban)</code>, <code>%{IPV4:clientip}</code> ; <code>geoip { source =&gt; "clientip" }</code> pour localiser ; réponse à la question du tag : <code>add_tag =&gt; [ "fail2ban serveur ssh" ]</code> dans le bloc grok. Déboguer un Grok : Dev Tools → Grok debugger de Kibana, ou grokdebugger.com. Visualisation : top 5 des pays des IP bannies, en <b>camembert</b> (pie chart) construit sur la <b>recherche sauvegardée</b>.</td></tr>
+<tr><td>Bonus fail2ban</td><td>Les tentatives sont espacées de dizaines de secondes et viennent de nombreuses IP : c'est ce qui <b>contourne le bannissement</b> des NIDS/NIPS (seuil jamais atteint dans la fenêtre). Le top 100 des IP qui ont tenté (bannies ou non) alimente une <b>liste noire</b> partagée entre SOC/CSIRT (ex. un ipset Netfilter).</td></tr>
+<tr><td><b>auth.log</b> (posture L2)</td><td>Ticket du L1, logs reçus du client de façon sécurisée. Deux formats « Failed password for root from… » et « …for illegal user X from… » : un Grok commun fourni (<code>%{SYSLOGTIMESTAMP}</code>, <code>(Failed)</code>, <code>%{USERNAME:username}</code>, <code>%{IPV4:clientip}</code>, <code>%{POSINT:port}</code>, tag <code>"tentative authentification"</code>), dans un fichier <code>auth.conf</code> ; horodatage <b>syslog</b>, différent de l'ISO 8601 de fail2ban (indice de l'énoncé : « le format de date est différent »). Livrables : le <b>nombre de tentatives illicites</b>, les <b>identifiants les plus testés</b>, leur provenance géographique, une carte. Règle de corrélation demandée à l'oral : « quiconque se connecte cinq fois de suite en moins de 10 minutes » = alerte.</td></tr>
+<tr><td>Packetbeat</td><td>Le lab présente <b>Packetbeat</b> et <b>Auditbeat</b> ; seul Packetbeat est à installer, sur la même machine que la suite (vérifier <b>libpcap</b>), lancé au démarrage, pour remonter le trafic dans Elasticsearch. Décrire aussi sa configuration sur un poste client. Suricata, auquel il ressemble, viendra au lab suivant.</td></tr>
+<tr><td>Alerte et IA locale</td><td>ElastAlert (module complémentaire né de l'usage d'Elastic par des cyber-spécialistes) pour l'alerte. Écrire des règles <b>Sigma</b> (logs) et <b>YARA</b> (fichiers) avec <b>SHAI</b>, agent de codage libre d'OVHcloud qui tourne dans le terminal (outil d'IA agentique : écrit des regex, exécute des commandes, dialogue avec des LLM) : en ligne avec un LLM d'OVH, puis <b>sans Internet avec un modèle local</b> géré par <b>Ollama</b> (plateforme libre qui exécute des LLM en local), ce qui évite aussi d'envoyer des données d'entreprise à l'extérieur. Un prompt Sigma et un prompt YARA par scénario.</td></tr>
+</tbody></table></div>
+<div class="callout warn"><div class="t">Aucun des deux scripts fail2ban n'est correct tel quel</div>
+L'énoncé le dit : « analysez-le ». <b>Le fichier fail2ban.conf fourni à part</b> cherche la jail
+<code>[ssh]</code> alors que le log écrit <code>[ssh-iptables]</code> (aucune ligne ne matche), extrait le
+champ <code>ip</code> alors que <code>geoip</code> lit <code>clientip</code> (pas de géolocalisation), et ne
+filtre pas les ~95 % de lignes « Found ». <b>Le script de l'énoncé</b> : son <code>drop</code> élimine les
+« Found » mais aussi les « <b>Unban</b> » (<code>!~ "Ban"</code> est sensible à la casse et « Unban » ne contient
+pas « Ban ») ; son bloc <code>filter</code> n'est jamais refermé ; il n'a ni <code>geoip</code> ni
+<code>add_tag</code> (c'est à l'étudiant de les ajouter) ; sans filtre <code>date</code>, <code>@timestamp</code>
+est l'heure d'ingestion et non celle de l'événement. Le bon réflexe : <b>analyser, tester</b>
+(<code>--config.test_and_exit</code>), puis corriger.
+</div>
+
+<h3 id="ch9-pratique">9.5 Le lab 1 en pratique : comment on l'a fait, et les pièges</h3>
+<p>Le §9.4 dit ce que l'énoncé demande. Cette partie dit <b>comment on l'a réellement fait</b> sur une Elastic
+<b>8.x</b> installée nativement (VM Debian, dépôt officiel), et ce qui casse en route : c'est la matière des
+questions « comment vous avez fait ça ? ».</p>
+
+<div class="steps" id="anim-lab1">
+<div class="step"><b>1. Installer à version égale</b> <span class="who">E, L, K, Packetbeat</span><br>Les quatre briques au <b>même numéro de version</b> exact (même dépôt APT), avec leur JDK embarqué. Heap d'Elasticsearch bornée (<code>-Xms1g -Xmx1g</code> dans <code>jvm.options.d/</code>).</div>
+<div class="step"><b>2. Composer avec la sécurité de la v8</b> <span class="who">TLS + authentification</span><br>Depuis la v8, Elasticsearch démarre en <b>HTTPS</b> avec un certificat signé par sa propre autorité (<code>http_ca.crt</code>) et exige une <b>authentification</b>. Kibana s'y connecte par un <b>jeton de compte de service</b> (<code>elastic/kibana</code>), Logstash par un utilisateur et le certificat CA. D'où une conséquence : <b>les scripts fournis</b> (<code>hosts =&gt; "127.0.0.1:9200"</code> en HTTP, sans identifiant) <b>ne peuvent pas écrire</b> dans la base tels quels.</div>
+<div class="step"><b>3. Ranger les secrets</b> <span class="who">keystores</span><br>Pas de mot de passe en clair dans un <code>.conf</code> : <code>logstash-keystore add ES_PWD</code> puis <code>password =&gt; "${ES_PWD}"</code> ; même principe avec <code>kibana-keystore</code> et <code>packetbeat keystore</code>.</div>
+<div class="step"><b>4. Isoler les pipelines</b> <span class="who">pipelines.yml</span><br>Par défaut, tous les <code>.conf</code> de <code>conf.d/</code> forment <b>un seul pipeline</b> : le <code>drop {}</code> de fail2ban jetterait aussi les lignes Open Data et auth.log. On déclare un <code>pipeline.id</code> par fichier dans <code>/etc/logstash/pipelines.yml</code>, avec un <code>sincedb_path</code> et un index distincts.</div>
+<div class="step"><b>5. Ingérer, vérifier, recommencer proprement</b> <span class="who">test, puis ré-ingestion</span><br><code>logstash --config.test_and_exit -f fichier.conf</code> → « Configuration OK ». Pour ré-ingérer après correction : arrêter Logstash, supprimer le <b>sincedb</b> (sinon il reprend à la fin du fichier et n'ingère rien), supprimer l'index, relancer.</div>
+<div class="step"><b>6. Visualiser</b> <span class="who">Kibana</span><br>Data view sur l'index (<code>anomalies*</code>, <code>fail2ban-ssh-*</code>…), champ de temps <code>@timestamp</code>, puis Discover → Visualize → Dashboard.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-lab1')">▶ Lancer l'animation</button>
+
+<div class="tw"><table><thead><tr><th>Brique</th><th>Port</th><th>Comment prouver qu'elle marche</th></tr></thead><tbody>
+<tr><td><b>Elasticsearch</b></td><td>9200 (HTTPS)</td><td><code>systemctl status elasticsearch</code> ; <code>curl --cacert http_ca.crt -u elastic https://127.0.0.1:9200/_cluster/health?pretty</code> → <code>"status" : "green"</code> (sur un seul nœud, <b>yellow</b> signifie des répliques non assignables : sans gravité).</td></tr>
+<tr><td><b>Kibana</b></td><td>5601</td><td><code>ss -ntaup | grep 5601</code> ; <code>/api/status</code> → <code>available</code> ; sinon lire <code>/var/log/kibana/kibana.log</code>.</td></tr>
+<tr><td><b>Logstash</b></td><td>9600 (API de supervision)</td><td><code>--config.test_and_exit</code> pour la syntaxe ; <code>curl http://127.0.0.1:9600/_health_report?pretty</code> pour l'état des pipelines ; l'index apparaît dans <b>Index Management</b>.</td></tr>
+<tr><td><b>Packetbeat</b></td><td>(client de 9200 et 5601)</td><td><code>packetbeat test config</code>, <code>packetbeat test output</code>, puis <code>packetbeat setup -e</code> (charge modèles d'index, pipelines d'ingestion et tableaux de bord) ; <code>systemctl enable --now packetbeat</code>.</td></tr>
+</tbody></table></div>
+
+<div class="callout def"><div class="t">Sortie console : <code>rubydebug</code> ou <code>dots</code></div>
+<code>stdout { codec =&gt; rubydebug }</code> affiche chaque événement en entier : idéal pour mettre au point un
+filtre sur quelques lignes. Sur 100 000 lignes, il noie la console ; <code>codec =&gt; dots</code> n'affiche
+qu'un point par événement. Le nom d'index daté (<code>anomalies-csv-%{+YYYY.MM.dd}</code>) permet de
+supprimer ou d'archiver par jour.
+</div>
+
+<div class="example"><div class="t">fail2ban : le pipeline qui fonctionne</div>
+<pre><code>filter {
+  if [message] !~ / (Ban|Unban) / { drop {} }        # garde Ban ET Unban
+  grok {
+    match   =&gt; { "message" =&gt; "%{TIMESTAMP_ISO8601:date_action}\s+.*\[%{DATA:jail}\]\s+(?&lt;action&gt;(Ban|Unban))\s+%{IPV4:clientip}" }
+    add_tag =&gt; [ "fail2ban serveur ssh" ]
+  }
+  date  { match =&gt; [ "date_action", "yyyy-MM-dd HH:mm:ss,SSS" ] target =&gt; "@timestamp" }
+  geoip { source =&gt; "clientip" target =&gt; "geoip" }
+}</code></pre>
+Sur le fichier fourni (2,14 millions de lignes, juin 2018 à octobre 2020) : ~95 % de « Found », 38 360
+<b>Ban</b> et autant d'<b>Unban</b>, tous dans la jail <code>[ssh-iptables]</code> (une autre jail,
+<code>[proftpd-iptables]</code>, n'apparaît que dans quelques lignes d'état). On peut aussi pré-extraire les
+76 720 lignes Ban/Unban dans un fichier dérivé, sans toucher à l'original. Sans le filtre <b>date</b>, toutes
+les lignes porteraient l'heure d'ingestion : la courbe temporelle serait un pic unique. En ECS (v8), GeoIP
+range ses résultats sous <code>geoip.geo.country_name</code>, <code>geoip.geo.location</code>,
+<code>geoip.geo.timezone</code>. Le <code>mutate { convert =&gt; [ "[geoip][coordinates]", "float" ] }</code>
+du script fourni est un reste d'anciennes versions : ce champ n'existe plus.
+</div>
+
+<div class="callout warn"><div class="t">Lire un camembert « top 5 »</div>
+Un camembert limité aux 5 premiers pays calcule ses pourcentages <b>sur ces 5 pays seulement</b>. Dans le
+lab, la Chine affiche 66 % du top 5 mais ne pèse qu'environ 46 % de tous les bannissements. Pour un
+pourcentage du total : activer « Group other values » (une part « Other »), ou le préciser dans la légende.
+</div>
+
+<div class="example"><div class="t">auth.log : les trois pièges et la règle de corrélation</div>
+<pre><code>filter {
+  if [message] !~ "Failed password" { drop {} }
+  grok {
+    match   =&gt; { "message" =&gt; "%{SYSLOGTIMESTAMP:auth_date}\s.*\[%{INT:ssh}\]: Failed password for (?:illegal user )?%{USERNAME:username}\s.*%{IPV4:clientip}\s.*%{POSINT:port}" }
+    add_tag =&gt; [ "tentative authentification" ]
+  }
+  date  { match =&gt; [ "auth_date", "MMM  d HH:mm:ss", "MMM dd HH:mm:ss" ] target =&gt; "@timestamp" locale =&gt; "en" }
+  geoip { source =&gt; "clientip" target =&gt; "geoip" }
+}</code></pre>
+<ol>
+<li><b>La date</b> (l'indice de l'énoncé) : le format syslog (« Aug␣␣1 18:27:46 ») a un <b>double espace</b>
+avant un jour à un chiffre, des mois en anglais (d'où <code>locale =&gt; "en"</code>) et <b>pas d'année</b> :
+Logstash prend l'année courante.</li>
+<li><b>Les doublons</b> : une même tentative sur un compte inexistant produit deux lignes (« Illegal user… »
+puis « Failed password for illegal user… ») ; ne garder que les « Failed password » évite de compter deux
+fois et les échecs de Grok sur les autres lignes.</li>
+<li><b>Le Grok glouton</b> : dans le motif fourni, <code>.*(user|for) %{USERNAME:username}</code>, le
+<code>.*</code> avale le plus possible puis recule jusqu'au <b>dernier</b> « user  » ; sur « …for illegal
+user user from… » (un compte nommé <i>user</i>), il capture <b>from</b>. Le motif corrigé nomme le préfixe
+optionnel <code>(?:illegal user )?</code>.</li>
+</ol>
+Résultat : 36 échecs en moins de 10 minutes, depuis 6 adresses. La règle du RSSI (« 5 échecs ou plus en moins
+de 10 minutes, par IP source ») n'en fait sonner que <b>deux</b> (20 et 5 échecs) ; les autres en sont à 3 ou
+2. <code>root</code> est l'identifiant le plus testé.
+</div>
+
+<div class="callout"><div class="t">La carte qui reste vide : le type <code>geo_point</code></div>
+Une carte Kibana agrège des <b>points géographiques</b>. Si Logstash crée l'index sans modèle adapté,
+Elasticsearch devine le type de <code>geoip.geo.location</code> et en fait un objet de deux nombres
+(<code>lat</code>, <code>lon</code>) : la carte n'a rien à afficher. Il faut créer l'index, ou un
+<code>_index_template</code>, qui déclare <code>"type": "geo_point"</code> <b>avant</b> l'ingestion, puis
+ré-ingérer (un type ne se change pas sur un index existant).
+</div>
+
+<div class="tw"><table><thead><tr><th>Bonus Open Data</th><th>Piège</th><th>Correction</th></tr></thead><tbody>
+<tr><td>Météo-France</td><td>En-tête de lignes de commentaires <code>#</code></td><td>Fichier dérivé sans ces lignes (<code>grep -v '^#'</code>), l'original intact.</td></tr>
+<tr><td>Consommation électrique (ADEME)</td><td>Encodage <b>ISO-8859-1</b> (accents cassés), fins de ligne Windows, <b>virgule décimale</b> (« 1,7 »)</td><td><code>iconv -f ISO-8859-1 -t UTF-8</code>, <code>tr -d '\r'</code>, puis <code>mutate { gsub =&gt; [ "champ", ",", "." ] }</code> <b>avant</b> <code>convert =&gt; float</code>.</td></tr>
+<tr><td>Délinquance par département</td><td>Codes (« 75 ») peu lisibles</td><td>Enrichissement par fichier tiers : filtre <b><code>translate</code></b> et un dictionnaire YAML code → nom.</td></tr>
+</tbody></table></div>
+
+<div class="callout"><div class="t">Packetbeat sur un poste client</div>
+Sur le serveur, <code>packetbeat.yml</code> écoute <code>device: any</code>, active les <b>flows</b> et les
+protocoles voulus (ICMP, DNS, HTTP, TLS) et pointe <code>output.elasticsearch</code> (HTTPS, CA, keystore)
+et <code>setup.kibana</code>. Sur un <b>poste distant</b> : remplacer <code>127.0.0.1</code> par l'adresse du
+serveur ELK, copier <code>http_ca.crt</code> sur le poste, ouvrir 9200 (et 5601 pour le setup) sur le pare-feu
+du serveur, et ne lancer <code>packetbeat setup</code> qu'<b>une fois</b> pour tout le parc.
+</div>
+
+<div class="callout danger"><div class="t">Relire une règle écrite par un LLM (SHAI, Ollama)</div>
+En ligne, SHAI interroge un modèle d'OVHcloud mais se heurte vite à la <b>limite de requêtes</b> en anonyme ;
+en local, Ollama (port 11434) avec un petit modèle fonctionne sans Internet, au prix de davantage d'erreurs.
+Les défauts relevés sur les règles générées, à chercher systématiquement :
+<ul>
+<li><b>Clés inventées</b> (<code>aggregation:</code>, conditions façon SQL <code>user.role == 'sudo'</code>) : invalides en Sigma.</li>
+<li><b>OU au lieu de ET</b> : une <b>liste</b> sous <code>selection:</code> est un OU ; pour exiger deux motifs dans le même message, <code>message|contains|all:</code>.</li>
+<li><b>Motif qui n'existe pas dans le vrai log</b> : « invalid user » alors que ce sshd écrit « illegal user » ; un champ (<code>clientip</code>) qui n'existe qu'après le parsing Logstash.</li>
+<li><b>Version de Sigma</b> : <code>timeframe</code> + <code>condition: selection | count() by ip &gt;= 5</code> est la syntaxe <b>v1</b>, dépréciée ; en <b>v2</b>, le seuil s'écrit dans une <b>règle de corrélation</b> séparée (<code>type: event_count</code>, <code>group-by</code>, <code>timespan: 10m</code>, <code>condition: gte: 5</code>).</li>
+<li><b>Statut et métadonnées</b> : <code>status: experimental</code> tant que la règle n'est pas éprouvée, un vrai identifiant, pas d'auteur « Your Name » ni de fausse URL.</li>
+<li><b>YARA</b> : borner la taille (<code>filesize &lt; 500KB</code>) et combiner les chaînes (<code>any of ($exec*)</code>) pour limiter faux positifs et lenteur.</li>
+</ul>
+</div>
+
+<div class="viz"><div class="t">S'entraîner : « Dans le lab 1, comment avez-vous fait ? »</div>
+<div class="vz-grid g3">
+<button class="vz-c k-blue"><span class="n">Installation</span><h5>Comment vérifier chaque brique ?</h5><span class="q">Service, port, requête d'état</span><span class="more"><span class="t">Réponse</span><code>systemctl status</code> (unité systemd), <code>ss -ntaup</code> (9200, 5601, 9600), puis l'API : <code>_cluster/health</code> pour Elasticsearch, <code>/api/status</code> pour Kibana, <code>--config.test_and_exit</code> et <code>_health_report</code> pour Logstash, et la présence de l'index dans Index Management.</span></button>
+<button class="vz-c k-blue"><span class="n">Logstash</span><h5>Trois .conf dans conf.d : que se passe-t-il ?</h5><span class="q">Fusion en un pipeline</span><span class="more"><span class="t">Réponse</span>Ils sont concaténés en un seul pipeline : chaque événement traverse tous les filtres, et le <code>drop</code> de fail2ban supprime les autres flux. On les isole dans <code>pipelines.yml</code>.</span></button>
+<button class="vz-c k-blue"><span class="n">Logstash</span><h5>Le filtre est corrigé, mais rien ne se réimporte</h5><span class="q">Le sincedb</span><span class="more"><span class="t">Réponse</span>Logstash a mémorisé la position de lecture dans son <b>sincedb</b> : il croit le fichier déjà lu. Arrêter, supprimer le sincedb et l'index, relancer.</span></button>
+<button class="vz-c k-amber"><span class="n">Open Data</span><h5>Pourquoi convertir en float ?</h5><span class="q">Kibana ne calcule pas sur du texte</span><span class="more"><span class="t">Réponse</span>Le filtre <code>csv</code> lit tout en chaînes : sans <code>convert</code>, pas de moyenne, de courbe ni de carte. Une virgule décimale doit d'abord devenir un point (<code>gsub</code>).</span></button>
+<button class="vz-c k-red"><span class="n">fail2ban</span><h5>Pourquoi épurer, et pourquoi le filtre date ?</h5><span class="q">95 % de Found ; heure réelle</span><span class="more"><span class="t">Réponse</span>Les « Found » noient les bannissements : on ne garde que Ban/Unban (sans jamais modifier l'original). Le filtre <code>date</code> remplace l'heure d'ingestion par celle de l'événement, sinon la chronologie est fausse.</span></button>
+<button class="vz-c k-red"><span class="n">fail2ban</span><h5>Comment repérer les attaquants lents ?</h5><span class="q">Indexer les Found</span><span class="more"><span class="t">Réponse</span>Ils restent sous <code>maxretry</code> dans <code>findtime</code> et ne sont jamais bannis. On indexe les lignes « Found » à part et on agrège par IP : le top 100 alimente une liste noire (ipset).</span></button>
+<button class="vz-c k-purple"><span class="n">auth.log</span><h5>Quel était l'indice sur la date ?</h5><span class="q">Format syslog</span><span class="more"><span class="t">Réponse</span>Format <code>SYSLOGTIMESTAMP</code> : mois en anglais, double espace avant un jour à un chiffre, pas d'année. Deux motifs dans <code>date</code> (<code>MMM  d</code> et <code>MMM dd</code>), <code>locale =&gt; "en"</code>.</span></button>
+<button class="vz-c k-purple"><span class="n">auth.log</span><h5>Pourquoi la carte était-elle vide ?</h5><span class="q">geo_point</span><span class="more"><span class="t">Réponse</span><code>geoip.geo.location</code> avait été typé automatiquement en deux nombres et non en <code>geo_point</code> : déclarer le type avant l'ingestion, puis ré-ingérer.</span></button>
+<button class="vz-c k-green"><span class="n">Détection</span><h5>« 5 échecs en moins de 10 minutes » en Sigma</h5><span class="q">Une corrélation</span><span class="more"><span class="t">Réponse</span>Une règle de base qui sélectionne les échecs d'authentification, puis une règle de <b>corrélation</b> <code>event_count</code> groupée par IP source, fenêtre 10 min, seuil ≥ 5 (en v1 : <code>| count() by … &gt;= 5</code> avec <code>timeframe</code>, syntaxe dépréciée).</span></button>
+</div>
+<div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch10"><span class="num">10.</span> Mises en situation</h2>
+<details class="case"><summary>Cas 1 — Expliquer le schéma en deux minutes<span class="sit">On vous demande de décrire un SOC complet à un DAF.</span></summary><div>
+Un SOC, ce sont des <b>hommes</b> (L1 qui trient H24, L2 qui enquêtent et écrivent les règles, L3 experts et
+crise, un SOC manager), des <b>processus</b> (ticket, escalade, PDCA) et des <b>outils</b> : le SIRP (ticketing)
+et le SIEM qui collecte, normalise, enrichit, agrège, archive les logs du client, puis détecte, alerte et
+affiche. Le client reçoit des rapports, des alertes, une aide à distance ($). En options : VRM ($$), CTI
+croisée avec son inventaire ($$$), CSIRT et réponse à incident sur site ($$$$, DFIR à l'intervention),
+UEBA et SOAR pour automatiser. Le client fournit aussi de l'information humaine (évolutions, incidents).
+</div></details>
+<details class="case"><summary>Cas 2 — Le RSSI veut être alerté des connexions à 23 h<span class="sit">Que faites-vous en tant que L2 ?</span></summary><div>
+C'est un <b>événement redouté</b> (connexion en heures non ouvrables). Je le traduis en <b>IOC</b> : une
+authentification réussie hors plage horaire définie, dans les logs de l'AD/LDAP, du VPN, des serveurs. Je
+vérifie que ces logs remontent et sont <b>normalisés</b> (date et fuseau homogènes, utilisateur, IP source),
+j'écris la <b>règle</b> dans le langage du SIEM (ou en Sigma), je la <b>teste</b> sur un scénario, je définis
+qui alerter (SMS, mail), et je trace la règle au logbook.
+</div></details>
+<details class="case"><summary>Cas 3 — Un client ne connaît pas son SI<span class="sit">Il veut un contrat de cybersurveillance mais n'a qu'un vague fichier Excel.</span></summary><div>
+On signe, mais on <b>limite le périmètre</b> au début (ex. AD et pare-feu), avec des agents bien placés ; on
+propose un outil de <b>cartographie</b> (scanner en VM chez lui, qui apprend le réseau), et on <b>élargit</b> le
+périmètre tous les 6 à 12 mois. Le client doit prévenir de chaque évolution (sinon fausses alertes).
+</div></details>
+<details class="case"><summary>Cas 4 — 2 To de logs par jour<span class="sit">Un grand groupe veut « tout collecter ».</span></summary><div>
+Coût du transfert, du stockage, de l'archivage et contrainte <b>RGPD</b> sur des données d'identité et de
+comportement. Réponse : une <b>stratégie de rétention</b> (tout 1 jour, l'intéressant 1 semaine, le cyber
+1 mois), <b>agrégation à la source</b> (NetFlow), parallélisation (Kafka), et surtout des <b>agents
+spécialisés</b> au bon endroit plutôt que la collecte totale.
+</div></details>
+<details class="case"><summary>Cas 5 — Le log était arrivé, personne n'a réagi<span class="sit">Un client attaqué porte plainte contre son SOC.</span></summary><div>
+Responsabilité contractuelle : le client peut <b>dénoncer tout le contrat</b>. Prévention : règles testées
+(injection de scénarios, Cyber Range), revue des règles, contrôle des règles proposées par l'IA, suivi des
+tickets, archivage pour prouver ce qui a été fait.
+</div></details>
+<details class="case"><summary>Cas 6 — La CTI du SOC produit de beaux tableaux<span class="sit">La direction demande ce qu'elle rapporte.</span></summary><div>
+Rien tant qu'elle n'est pas croisée avec l'<b>inventaire</b> des clients : il faut faire correspondre les
+<b>CVE</b> aux <b>CPE</b> de chaque client pour lever une alerte ciblée et rapide. Les inventaires n'étant pas
+normalisés, on s'appuie sur une sonde qui cartographie elle-même (type Greenbone).
+</div></details>
+<details class="case"><summary>Cas 7 — SOC interne ou externe ?<span class="sit">Une PME de 200 salariés sans équipe cyber, puis un groupe de 40 000 salariés.</span></summary><div>
+PME : <b>SOC externe</b> (SOCaaS / MSSP), coûts et connaissances mutualisés, attention aux données qui
+sortent. Grand groupe mûr : <b>interne</b> (connaissance du SI, logs gardés en interne) ou <b>hybride</b>
+(sensible en interne, le reste externalisé, ou mineur / majeur).
+</div></details>
+<details class="case"><summary>Cas 8 — Un pare-feu sur lequel on ne peut rien installer<span class="sit">Le client a un SonicWall.</span></summary><div>
+Firmware fermé : pas d'agent. On exporte ses logs en <b>syslog</b> vers un serveur syslog-ng, puis on les
+<b>normalise</b> au collecteur avant de les donner au SIEM.
+</div></details>
+<details class="case"><summary>Cas 9 — L'heure des logs ne concorde pas<span class="sit">Trois SOC en follow the sun, une enquête sur une intrusion.</span></summary><div>
+Première question : « l'heure dans les logs, c'est l'heure de qui ? ». Normaliser la date (fuseau) dès la
+collecte, et <b>enrichir</b> chaque log de son propre horodatage (horloge de référence GPS) pour corréler sans
+ambiguïté.
+</div></details>
+<details class="case"><summary>Cas 10 — Un collègue colle des logs client dans un chatbot en ligne<span class="sit">Pour générer une règle plus vite.</span></summary><div>
+Fuite d'information vers un tiers : faute professionnelle grave, blacklistage. Utiliser un <b>LLM local</b>
+(ex. Ollama derrière un agent en terminal) et toujours relire la règle générée.
+</div></details>
+<details class="case"><summary>Cas 11 — Une faille critique touche un équipement du client<span class="sit">La CTI vous l'apprend à 2 h du matin ; le client demande si vous allez le corriger.</span></summary><div>
+La CTI croisée avec l'inventaire (CVE ↔ CPE) permet d'alerter <b>seulement les clients concernés</b>, vite.
+Le SOC <b>alerte</b> et le L2 titulaire <b>accompagne</b> (aide de premier niveau, à distance), mais il ne va pas
+patcher lui-même chez le client ; se déplacer, arrêter des serveurs, c'est l'assistance (CSIRT, facturée à
+l'intervention). Envoyer « Alerte ! » puis raccrocher serait peu éthique.
+</div></details>
+<details class="case"><summary>Cas 12 — Monter un SOC avec un petit budget<span class="sit">Une ETI veut « le schéma complet ».</span></summary><div>
+Le schéma complet est un <b>monde idéal</b>. On commence par <b>quelques agents SIEM</b> bien placés sur les
+serveurs critiques, un périmètre limité (AD, pare-feu), et un <b>outil de test</b> (injection de scénarios)
+qui prouve que chaque alerte se déclenche ; puis on ajoute les options (VRM, CTI, SOAR…) selon le besoin, en
+élargissant le périmètre tous les 6 à 12 mois. Briques libres (ELK, Wazuh, OpenVAS) et bons ingénieurs plutôt
+qu'un SOCaaS propriétaire hors de prix.
+</div></details>
+
+<!-- ===================================================================== -->
+<h2 id="acronymes"><span class="num">11.</span> Acronymes du cours</h2>
+<div class="exam"><div class="t">À apprendre par cœur</div>
+Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœur, c'est du vocabulaire, c'est un minimum ». Seuls les sigles vus dans le cours et le lab 1 figurent ici.
+</div>
+
+<div class="vz-recite" data-recite="acronymes-inf5057">
+<h3 id="acro-soc">11.1 SOC, NOC et organisation</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>SOC</b></td><td>Security Operation Center</td><td>Centre de cybersurveillance : hommes, processus et outils ; détecte, alerte, agit/aide.</td></tr>
+<tr><td><b>SOCaaS</b></td><td>SOC as a Service</td><td>SOC externalisé facturé par abonnement mensuel auprès d'un prestataire.</td></tr>
+<tr><td><b>NOC</b></td><td>Network Operation Center</td><td>Centre de supervision réseau : disponibilité, fiabilité et performance des serveurs/réseaux.</td></tr>
+<tr><td><b>MSP</b></td><td>Managed Service Provider</td><td>Prestataire qui opère un NOC externalisé (disponibilité, performance, conseil).</td></tr>
+<tr><td><b>MSSP</b></td><td>Managed Security Service Provider</td><td>Prestataire qui opère un SOC externalisé (sécurité managée).</td></tr>
+<tr><td><b>SIRP</b></td><td>Security Incident Response Platform</td><td>Le SI du SOC (« l'ERP du SOC ») : réunit au minimum ticketing et SIEM (FIR, IRIS-web, Catalyst).</td></tr>
+<tr><td><b>L1 / L2 / L3</b></td><td>Level 1 / 2 / 3 (Tier 1/2/3, N1/N2/N3)</td><td>L1 trie H24 (&lt; 15 min) ; L2 enquête, décide et écrit les règles ; L3 expert / hunter / crise.</td></tr>
+<tr><td><b>SME</b></td><td>Subject Matter Expert</td><td>Expert technique spécialisé de niveau 3 (AD, pare-feu, BDD, industriel, reverse…).</td></tr>
+<tr><td><b>RSSI / CISO</b></td><td>Responsable de la Sécurité des SI / Chief Information Security Officer</td><td>Porte l'analyse de risque et définit les événements redoutés côté client.</td></tr>
+<tr><td><b>DSI / CIO</b></td><td>Directeur des Systèmes d'Information / Chief Information Officer</td><td>Fournit avec le RSSI la cartographie et les évolutions du SI au SOC.</td></tr>
+<tr><td><b>MCO</b></td><td>Maintien en condition opérationnelle</td><td>Maintien des performances et de la disponibilité des outils du SOC.</td></tr>
+<tr><td><b>MCS</b></td><td>Maintien en condition de sécurité</td><td>Maintien à jour et sécurisation du SIRP et des sondes du SOC.</td></tr>
+<tr><td><b>PCA</b></td><td>Plan de continuité d'activité</td><td>Maintien de la disponibilité des ressources critiques en cas d'incident majeur.</td></tr>
+<tr><td><b>ERP</b></td><td>Enterprise Resource Planning</td><td>Progiciel de gestion intégré (clients, paie, fournisseurs) ; métaphore du SIRP pour le SOC.</td></tr>
+<tr><td><b>PDCA</b></td><td>Plan – Do – Check – Act</td><td>Roue d'amélioration continue appliquée au cycle de vie des règles du SOC (temps long).</td></tr>
+<tr><td><b>OODA</b></td><td>Observe – Orient – Decide – Act</td><td>Boucle de décision rapide en situation d'incident (temps court).</td></tr>
+</tbody></table></div>
+
+<h3 id="acro-options">11.2 Options du SOC, menace et réponse à incident</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>VRM</b></td><td>Vulnerability Risk Management</td><td>Scan automatique et périodique des actifs depuis une VM interne chez le client (OpenVAS, Nessus).</td></tr>
+<tr><td><b>CTI</b></td><td>Cyber Threat Intelligence</td><td>Renseignement sur les cybermenaces ; utile en SOC une fois croisé avec l'inventaire (CVE ↔ CPE).</td></tr>
+<tr><td><b>CVE</b></td><td>Common Vulnerabilities and Exposures</td><td>Identifiant normalisé d'une vulnérabilité publique.</td></tr>
+<tr><td><b>CPE</b></td><td>Common Platform Enumeration</td><td>Format normalisé d'inventaire matériel/logiciel/firmware, difficile à rapprocher des inventaires clients.</td></tr>
+<tr><td><b>CSIRT</b></td><td>Computer Security Incident Response Team</td><td>Équipe de réponse à incident et gestion de crise (terme générique utilisé en France/Europe).</td></tr>
+<tr><td><b>CERT</b></td><td>Computer Emergency Response Team</td><td>Marque déposée de l'université Carnegie Mellon ; premier créé après le ver Morris (1988).</td></tr>
+<tr><td><b>DFIR</b></td><td>Digital Forensic and Incident Response</td><td>Inforensique et réponse à incident majeur sur site, facturés à l'intervention.</td></tr>
+<tr><td><b>IMT</b></td><td>Incident Management Team</td><td>Équipe de pilotage des actions lors d'un incident majeur.</td></tr>
+<tr><td><b>UEBA</b></td><td>User and Entity Behavior Analytics</td><td>Détection d'anomalies comportementales des utilisateurs et entités par machine learning / IA.</td></tr>
+<tr><td><b>SOAR</b></td><td>Security Orchestration, Automation and Response</td><td>Automatisation de la réponse par playbooks pour réduire le temps de réaction (filtre l'entrée du L1).</td></tr>
+<tr><td><b>OSINT</b></td><td>Open Source Intelligence</td><td>Renseignement en sources ouvertes sur le web de surface.</td></tr>
+<tr><td><b>SOCMINT</b></td><td>Social Media Intelligence</td><td>Renseignement collecté sur les réseaux sociaux.</td></tr>
+<tr><td><b>BLACKINT / DARKINT</b></td><td>Black / Dark Intelligence</td><td>Renseignement mené sur le web caché (deep web et dark web non indexés).</td></tr>
+<tr><td><b>IOC</b></td><td>Indicator Of Compromise</td><td>Phénomène numérique observable (hash, IP Tor, C&amp;C, échecs SSH) traduisant un événement redouté.</td></tr>
+<tr><td><b>C&amp;C</b></td><td>Command and Control</td><td>Serveur ou canal pilotant des machines compromises ou un botnet.</td></tr>
+<tr><td><b>BAS</b></td><td>Breach and Attack Simulation</td><td>Simulation automatisée d'attaques pour vérifier qu'une règle lève bien l'alerte attendue.</td></tr>
+<tr><td><b>POC</b></td><td>Proof of Concept</td><td>Démonstration concrète devant le client prouvant qu'un scénario déclenche l'alerte.</td></tr>
+<tr><td><b>RETEX</b></td><td>Retour d'expérience</td><td>Dernière phase de la réponse à incident pour améliorer règles et procédures.</td></tr>
+</tbody></table></div>
+
+<h3 id="acro-defense">11.3 Défense, sondes, réseau et cadre légal</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>IDS</b></td><td>Intrusion Detection System</td><td>Détecteur d'intrusion : observe, détecte et alerte sans bloquer.</td></tr>
+<tr><td><b>IPS</b></td><td>Intrusion Prevention System</td><td>Détecteur couplé à un pare-feu qui bloque automatiquement (risque de blocage légitime).</td></tr>
+<tr><td><b>NIDS</b></td><td>Network Intrusion Detection System</td><td>IDS placé sur le réseau (Snort, Suricata).</td></tr>
+<tr><td><b>NIPS</b></td><td>Network Intrusion Prevention System</td><td>IPS réseau appliquant des contre-mesures automatiques ; mal réglé, il peut causer l'incident.</td></tr>
+<tr><td><b>HIDS</b></td><td>Host-based Intrusion Detection System</td><td>IDS installé sur l'hôte (OSSEC, Wazuh à l'origine).</td></tr>
+<tr><td><b>WIDS</b></td><td>Wireless Intrusion Detection System</td><td>Détecteur d'intrusion sans fil (faux points d'accès, spoofing).</td></tr>
+<tr><td><b>EDR</b></td><td>Endpoint Detection and Response</td><td>Sonde comportementale sur poste ou serveur ; analyse les processus et répond sur le terminal.</td></tr>
+<tr><td><b>XDR</b></td><td>Extended Detection and Response</td><td>Corrélation et réponse étendues au-delà du poste (réseau, messagerie, identités, cloud).</td></tr>
+<tr><td><b>MDR</b></td><td>Managed Detection and Response</td><td>Service managé de détection et réponse s'appuyant sur des sondes EDR/XDR.</td></tr>
+<tr><td><b>NDR</b></td><td>Network Detection and Response</td><td>Analyse comportementale et détection sur les flux réseau.</td></tr>
+<tr><td><b>DLP</b></td><td>Data Loss Prevention</td><td>Prévention des fuites de données sur les endpoints et flux sortants.</td></tr>
+<tr><td><b>WAF</b></td><td>Web Application Firewall</td><td>Pare-feu applicatif protégeant les applications web (source de logs pour le SIEM).</td></tr>
+<tr><td><b>UTM</b></td><td>Universal Threat Management</td><td>Boîtier pare-feu tout-en-un combinant plusieurs fonctions de sécurité périmétrique.</td></tr>
+<tr><td><b>NAC</b></td><td>Network Access Control</td><td>Authentifie l'accès au réseau ; assure l'imputabilité des connexions exigée par la LCEN.</td></tr>
+<tr><td><b>NAT</b></td><td>Network Address Translation</td><td>Translation d'adresses : impose de journaliser les adresses réelles derrière le pare-feu.</td></tr>
+<tr><td><b>VPN</b></td><td>Virtual Private Network</td><td>Tunnel chiffré (IPsec LAN-to-LAN, SSL nomade) dont les logs révèlent connexions improbables.</td></tr>
+<tr><td><b>DMZ</b></td><td>Demilitarized Zone</td><td>Zone démilitarisée isolant les serveurs exposés et les proxys de filtrage.</td></tr>
+<tr><td><b>MLS</b></td><td>Multilayer Switch</td><td>Commutateur multiniveau de cœur filtrant les flux inter-VLAN par ACL.</td></tr>
+<tr><td><b>ACL</b></td><td>Access Control List</td><td>Liste de contrôle d'accès filtrant les flux autorisés entre VLAN ou réseaux.</td></tr>
+<tr><td><b>VLAN</b></td><td>Virtual Local Area Network</td><td>Réseau local virtuel cloisonnant les flux (VLAN d'administration, VLAN dédié du SOC interne).</td></tr>
+<tr><td><b>GPO</b></td><td>Group Policy Object</td><td>Objet de stratégie de groupe Active Directory (sa modification est un événement redouté).</td></tr>
+<tr><td><b>HNO</b></td><td>Heures non ouvrables</td><td>Plage horaire hors travail où toute connexion utilisateur est suspecte.</td></tr>
+<tr><td><b>BYOD</b></td><td>Bring Your Own Device</td><td>Usage d'équipements personnels en entreprise, encadré par la politique de sécurité.</td></tr>
+<tr><td><b>MDM</b></td><td>Mobile Device Management</td><td>Gestion et effacement à distance (wipe) des terminaux mobiles et nomades.</td></tr>
+<tr><td><b>LCEN</b></td><td>Loi pour la confiance dans l'économie numérique</td><td>Impose l'imputabilité des connexions sortantes vers Internet.</td></tr>
+<tr><td><b>RGPD</b></td><td>Règlement général sur la protection des données</td><td>Encadre les logs centralisés (données d'identité et de comportement) sous responsabilité du SOC.</td></tr>
+<tr><td><b>OIV</b></td><td>Opérateur d'importance vitale</td><td>Entité soumise à des obligations réglementaires strictes de cybersurveillance.</td></tr>
+</tbody></table></div>
+
+<h3 id="acro-siem">11.4 SIEM, langages de règles et pile Elastic (lab 1)</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>SIEM</b></td><td>Security Information and Event Management</td><td>Log collector (5 fonctions) + Detect, Alert, Display ; brique technique intégrée au SOC.</td></tr>
+<tr><td><b>ELK</b></td><td>Elasticsearch – Logstash – Kibana</td><td>Suite libre exploitée en SIEM, mais dont le flux réel est <b>L → E → K</b>.</td></tr>
+<tr><td><b>ETL</b></td><td>Extract – Transform – Load</td><td>Rôle de Logstash (et d'ELK en général) : lire, filtrer/enrichir puis injecter en base.</td></tr>
+<tr><td><b>MOM</b></td><td>Message Oriented Middleware</td><td>Brokers de messages (Kafka, Redis, RabbitMQ) mettant en tampon les flux avant Logstash.</td></tr>
+<tr><td><b>ECS</b></td><td>Elastic Common Schema</td><td>Schéma de normalisation v8 (ex. champs <code>geoip.geo.location</code>).</td></tr>
+<tr><td><b>SPL</b></td><td>Search Processing Language</td><td>Langage de requêtes et de détection de Splunk.</td></tr>
+<tr><td><b>AQL</b></td><td>Ariel Query Language</td><td>Langage de requêtes et de règles d'IBM QRadar.</td></tr>
+<tr><td><b>YARA-L</b></td><td>YARA Log Language</td><td>Langage de détection utilisé par Google Security Operations (ex-Chronicle).</td></tr>
+</tbody></table></div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="qcm-sec"><span class="num">12.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
+<p><b>Une seule bonne réponse par question</b>, ordre tiré au hasard, correction expliquée.</p>
+<div id="qcm"></div>
+
+  </main>
+</div>
+
+<button id="top" title="Haut de page">↑</button>
+<script src="qcm.js?v=5"></script>
+<script src="../assets/app.js?v=39"></script>
+<script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'inf5057');</script>
+</body>
+</html>
