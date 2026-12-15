@@ -91,8 +91,8 @@ Règles de délégation :
   contrôle par sondage des faits dans le verbatim, et mesure du **rang de longueur** de la bonne
   réponse (sur 4 options, viser environ 25 % par rang : ni toujours la plus longue, ni toujours la
   plus courte, ni toujours la deuxième). Un QCM écrit par haiku se relit systématiquement.
-- Un sous-agent ne commite, ne pousse et ne publie rien (sur ce PC, le site n'est de toute façon pas
-  un dépôt git : il est poussé depuis un autre poste).
+- Un sous-agent ne commite, ne pousse et ne publie rien. Sur ce PC, le site EST
+  un dépôt git relié à GitHub `origin/main` : commit et push faits depuis ce poste, sur demande de l'utilisateur.
 
 ## Composants (assets/core.css, viz.css, app.js)
 
