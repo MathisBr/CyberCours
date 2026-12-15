@@ -1,6 +1,6 @@
 /* Généré par tools/generer.py : ne pas modifier à la main. */
 window.QCM_COMPTES = {
- "inf5057-cybersurveillance/qcm.js": 108,
+ "inf5057-cybersurveillance/qcm.js": 144,
  "cyb5002-iam-wallix/qcm.js": 195,
  "cyb5002-iam-wallix/qcm-certif.js": 83,
  "inf5060-propriete-intellectuelle/qcm.js": 199,

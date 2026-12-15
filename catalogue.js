@@ -29,7 +29,7 @@ window.CATALOGUE = [
   titre: "Cybersurveillance (SOC et SIEM)",
   dossier: "inf5057-cybersurveillance",
   sources: "../Cybersurveillance",
-  exclure: ["LAB-ELK-*", "Fiche_Revision_*"],
+  exclure: ["LAB-ELK-*", "LAB-splunk-*", "LAB-WAZUH-*", "Fiche_Revision_*"],
   etat: "en cours",
   couleur: "green",
   resume: "Du NOC au SOC : des gens, des processus et un SIEM qui traduisent les événements redoutés du client en règles de détection, puis alertent, investiguent et aident à réagir.",
@@ -42,14 +42,17 @@ window.CATALOGUE = [
     "Options : VRM, CTI et verrou CVE ↔ CPE, CSIRT/CERT et DFIR, UEBA, SOAR",
     "Traduction : événements redoutés → IOC → règles ; YARA (fichiers) et Sigma (logs) ; SPL, AQL, YARA-L",
     "Économie, droit et déontologie du SOC",
-    "SIEM du marché ; ELK = ETL dans l'ordre L → E → K ; Beats ; lab 1 (Logstash, fail2ban, GeoIP, Kibana)"
+    "SIEM du marché ; ELK = ETL dans l'ordre L → E → K ; Beats ; lab 1 (Logstash, fail2ban, GeoIP, Kibana)",
+    "Partager la menace : CVE, CNA et décision de patch, sensibilité des IOC et TLP-PAP, formats, InterCERT, MITRE ATT&CK et D3FEND, pyramide de la douleur, purple team, PDIS/PRIS",
+    "Démarrer un client : étude préalable et périmètre, actifs critiques, SIEM chez le client, catalogue d'événements redoutés, six mois de stabilisation",
+    "Labs 2 et 3 : Splunk (forwarders, Event IDs), Suricata (NIDS, Emerging Threats, pcap, fuite d'information), Wazuh (agent, décodeur et règle XML)"
   ],
   ressources: [
     { type: "fiche", page: "fiche.html", titre: "Fiche de révision",
-      desc: "Les deux supports, les enregistrements de la séance 1 et le lab 1 ; schéma du SOC animé, le lab 1 tel qu'il a été fait (pièges, pipelines corrigés, questions types) ; douze mises en situation ; relue contre chaque source",
+      desc: "Les deux supports, les enregistrements des séances 1 et 2 et les trois labs ; schéma du SOC animé, chaque lab tel qu'il a été fait (pièges, commandes, règles, questions types) ; dix-huit mises en situation ; relue contre chaque source",
       qcm: { src: "qcm.js", cle: "inf5057" } },
     { type: "examen", page: "points-examen.html", titre: "Ce que le prof a signalé",
-      desc: "Format du contrôle (vendredi 18/12, 3/4 schéma du SOC, 1/4 labs), définitions par cœur, ordre L → E → K, YARA et Sigma" }
+      desc: "Format du contrôle (vendredi 18/12, 3/4 schéma du SOC, 1/4 labs), définitions par cœur, ordre L → E → K, YARA et Sigma, objectifs du lab 2" }
   ]
 },
 

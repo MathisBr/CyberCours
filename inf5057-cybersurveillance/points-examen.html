@@ -21,7 +21,7 @@
 
 <div class="hero" style="margin-top:22px">
   <h1>Ce que le prof a signalé pour l'examen</h1>
-  <p class="lead">Relecture des enregistrements de la <b>séance 1</b> (14/12/2026), avec un seul critère :
+  <p class="lead">Relecture des enregistrements des <b>séances 1 et 2</b> (14 et 15/12/2026), avec un seul critère :
   les passages où l'enseignant désigne <b>lui-même</b> ce qui compte ou ce qui sera au contrôle. Sous
   chaque citation, <b>la réponse à savoir donner</b> et le lien vers la fiche. Page à compléter après
   les séances suivantes.</p>
@@ -44,7 +44,8 @@ sens.</p>
 <b>4.</b> Le métier comme <b>traduction</b> : événements redoutés → IOC → règles, et les <b>deux langages
 universels</b> YARA et Sigma.<br>
 <b>5.</b> La <b>CTI croisée avec l'inventaire</b> (CVE ↔ CPE) : « super important ».<br>
-<b>6.</b> Les <b>labs</b> : savoir expliquer ce qu'on a fait et pourquoi (1/4 des questions).
+<b>6.</b> Les <b>labs</b> : savoir expliquer ce qu'on a fait et pourquoi (1/4 des questions) ; au lab 2,
+les <b>règles de corrélation</b> et <b>Suricata</b> comptent plus que Splunk lui-même.
 </div>
 
 <div class="px-item fort"><div class="src">Séance 1 (1<sup>re</sup> partie) · 24:46 <span class="th">Le contrôle</span></div>
@@ -77,7 +78,24 @@ geoip) et comment on a écrit une <b>règle de détection</b> : où est l'inform
 Lab 1 Elastic, lab 2 Splunk, lab 3 fuite d'information. En binôme, chacun doit pouvoir tout expliquer.
 <a class="lien" href="fiche.html#ch9-lab">→ Fiche §9.4 : le lab 1</a>
 <a class="lien" href="fiche.html#ch9-pratique">→ Fiche §9.5 : comment on a fait le lab 1 et ses pièges</a>
-<a class="lien" href="fiche.html#ch5-norm">→ Fiche §5.2 : normaliser</a></div></div>
+<a class="lien" href="fiche.html#ch5-norm">→ Fiche §5.2 : normaliser</a>
+<a class="lien" href="fiche.html#ch12">→ Fiche §12 : les labs 2 et 3</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 2 (2<sup>e</sup> partie) · 21:22 et 22:55 <span class="th">Ce que vise le lab 2</span></div>
+<blockquote>Vous allez aller chercher des événements Windows […] ça va vous faire travailler sur les Event ID :
+quel événement Windows est généré quand il y a telle chose qui se passe. […] L'idée, ce n'est pas tant
+Splunk : vous allez écrire des règles de corrélation Splunk. Regardez ce projet-là quand même, c'est lui
+qui est intéressant : Suricata, c'est quand même une tuerie.</blockquote>
+<div class="rep"><div class="t">Ce qu'il faut savoir faire</div>
+Associer les événements redoutés Windows à leurs Event IDs (4624, 4625, 4720 à 4726, 4738) et dire
+comment on les a transformés en recherche SPL enregistrée comme alerte ; expliquer le rôle d'un NIDS
+(Suricata en port mirroring, règles Emerging Threats tenues à jour, EVE JSON vers le SIEM, analyse d'un pcap)
+et la règle de détection d'une fuite d'information, avec ses limites (archive, HTTPS). Les énoncés
+montrent que la fuite d'information, annoncée en séance 1 comme le lab 3, est le bonus du lab 2 ; le lab 3
+porte sur Wazuh.
+<a class="lien" href="fiche.html#ch12-splunk">→ Fiche §12.1 : Splunk et les Event IDs</a>
+<a class="lien" href="fiche.html#ch12-suricata">→ Fiche §12.2 : Suricata et la fuite d'information</a>
+<a class="lien" href="fiche.html#ch12-wazuh">→ Fiche §12.3 : Wazuh</a></div></div>
 
 <div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 38:00 <span class="th">Le schéma, surtout le discours</span></div>
 <blockquote>Vous imprimez ça dans votre cervelle. Alors ce n'est pas tant le schéma que je vous demande
@@ -98,7 +116,7 @@ distinguer SIEM et SOC (un outil n'est pas un centre composé de gens, de proces
 <a class="lien" href="fiche.html#ch2-def">→ Fiche §2.1 : définition du SOC</a>
 <a class="lien" href="fiche.html#ch5-def">→ Fiche §5.1 : définition du SIEM</a>
 <a class="lien" href="fiche.html#ch3-siemsoc">→ Fiche §3.6 : SIEM n'est pas SOC</a>
-<a class="lien" href="fiche.html#acronymes">→ Fiche §11 : tous les acronymes du cours</a></div></div>
+<a class="lien" href="fiche.html#acronymes">→ Fiche §14 : tous les acronymes du cours</a></div></div>
 
 <div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 40:00 <span class="th">L'architecture</span></div>
 <blockquote>Par cœur. Je reviens sur notre petite architecture : il y avait un truc qui manquait, c'est le

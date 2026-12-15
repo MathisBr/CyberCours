@@ -3031,3 +3031,7 @@ inf5057-cybersurveillance | h:a704f686e0ce
 inf5057-cybersurveillance | h:300b909d62a4
 inf5057-cybersurveillance | h:9732c83e3e03
 inf5057-cybersurveillance | Piste alternative retenue
+inf5057-cybersurveillance | AMBERT
+inf5057-cybersurveillance | FOSDEM
+inf5057-cybersurveillance | SUSE
+inf5057-cybersurveillance | Thales

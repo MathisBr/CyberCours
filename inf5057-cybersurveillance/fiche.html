@@ -37,10 +37,10 @@ Le fil rouge : <b>traduire les événements redoutés du RSSI en IOC, puis en r�
 Contrôle <b>sur table, vendredi</b>, « simple, sur tout ce qu'on a vu ».
 <b>Trois quarts des questions portent sur le schéma d'architecture du SOC</b> (§4) — « pas tant le
 schéma que le discours que j'ai mis autour » — et <b>un quart sur les labs</b> : « dans le lab, vous avez
-fait ci, ça… comment vous avez fait ? » (§9). Les définitions des sigles sont « à apprendre par cœur,
+fait ci, ça… comment vous avez fait ? » (§9 et §12). Les définitions des sigles sont « à apprendre par cœur,
 c'est du vocabulaire, c'est un minimum ». Une question annoncée : <b>l'ordre réel de la pile ELK</b>.
-<b>Trois labs</b>, des règles de détection dans <b>trois produits différents</b> (lab 1 Elastic, lab 2 Splunk, lab 3 :
-détecter une <b>fuite d'information</b>, question classique d'entretien) ; un lab est corrigé avant le contrôle.
+<b>Trois labs</b>, des règles de détection dans <b>trois produits différents</b> (lab 1 Elastic, lab 2 Splunk et Suricata, lab 3 Wazuh ;
+la détection d'une <b>fuite d'information</b>, question classique d'entretien, est le bonus du lab 2, §12.2) ; un lab est corrigé avant le contrôle.
 Travail en binôme, mais « l'idée, c'est pas que l'autre le fasse » : chacun doit pouvoir tout expliquer.
 Détail des signaux : <a href="points-examen.html">page dédiée</a>.
 </div>
@@ -60,6 +60,12 @@ Détail des signaux : <a href="points-examen.html">page dédiée</a>.
 <li><b>ELK</b> s'écrit E-L-K mais le flux va <b>L → E → K</b> : <b>Logstash</b> (ETL : collecte, filtre, transforme) → <b>Elasticsearch</b> (stocke, indexe) → <b>Kibana</b> (visualise). ELK est un ETL de dataviz, pas un outil cyber. Agents : <b>Beats</b>.</li>
 <li>Volumétrie d'un grand groupe : <b>1 à 2 To de logs par jour</b> → <b>stratégie de rétention</b>. Logs de clients = données personnelles → <b>RGPD</b>. Une règle ratée peut coûter <b>tout le contrat</b>.</li>
 <li><b>CERT</b> est une marque déposée de Carnegie Mellon : en France et en Europe, on dit <b>CSIRT</b>.</li>
+<li><b>Décider de patcher</b> (séance 2) : une CVE n'est fiable que si elle vient d'un <b>CNA</b> (enrichie ou non par le <b>NIST</b>) ; le <b>CPE</b> se heurte à l'inventaire du client ; la <b>sévérité</b> ne suffit pas : ce sont la <b>probabilité d'exploitation</b> et l'<b>exploitation confirmée</b> qui font décider le directeur de production.</li>
+<li><b>Partager un IOC</b> : il peut trahir un logiciel → non sensible, <b>sensible</b> (PPST, cercle de confiance) ou <b>classifié</b> (ISC, IGI 1300) ; marquage <b>TLP-PAP</b> ; formats <b>syslog</b> (RFC 5424) ou <b>CEF</b> pour les logs, <b>IODEF</b>/<b>IDMEF</b> pour les IOC ; même SIEM partout (l'État, « que du Splunk ») → règles natives. Réseaux : <b>InterCERT-FR</b> (~120), européen, <b>FIRST</b>, thématiques.</li>
+<li><b>MITRE ATT&amp;CK</b> : IOC publics <b>contextualisés</b> dans une kill chain de <b>14 tactiques</b> ; trois matrices (Enterprise, ICS, Mobile), chacune couplée à <b>D3FEND</b> (artefacts observables). Où couper : un <b>État</b> veut <b>imputer</b> (observer longtemps), une <b>entreprise</b> raisonne <b>criticité et coût</b> ; pyramide de la douleur (hash en bas, TTP en haut).</li>
+<li><b>Purple team</b> : prouver que chaque événement redouté vendu déclenche une alerte (cyber-range, Atomic Red Team, CALDERA), non-régression à chaque version du SIEM. Qualifications ANSSI : <b>PDIS</b> (détection), <b>PRIS</b> (réponse), PASSI (audit).</li>
+<li><b>Premier client</b> : c'est long ; étude préalable → <b>périmètre</b> (= contrat) ; commencer par l'audit et 3 actifs critiques (AD, serveur applicatif, pare-feu) ; <b>SIEM chez le client</b>, seules les alertes au SOC (RGPD, débit) ; ~<b>6 mois</b> pour stabiliser ; on vend un <b>catalogue d'événements redoutés</b>.</li>
+<li><b>Labs 2 et 3</b> : Splunk (indexer 9997, web 8000, universal forwarders ; Event IDs <b>4624/4625</b>, 4720-4726) + <b>Suricata</b> (NIDS en port mirroring, Emerging Threats, suricata-update, EVE JSON, <code>-r</code> pour un pcap, règle de fuite d'information) ; <b>Wazuh</b> (agent HIDS, agent.conf partagé, décodeur + règle XML de niveau 15, MITRE natif).</li>
 </div>
 
 <!-- ===================================================================== -->
@@ -1028,6 +1034,33 @@ importantes) ; les <b>playbooks</b> du SOAR, eux, existent bien. Questions à po
 modèle, entraîné avec quoi, combien, et pourquoi payer si « ça tourne tout seul » ?
 </div>
 
+<h3 id="ch6-patch">6.5 La CTI au service d'une décision : patcher ou pas ?</h3>
+<p>Séance 2 : la CTI est une activité immense (ministères des Armées et des Finances, infiltration de
+communautés cybercriminelles « comme un policier chez des mafieux »), mais dans ce cours elle n'a d'intérêt que
+si elle <b>sert le SOC</b> et rapporte : relier ce que <b>possède le client</b> aux alertes qui entrent. Le cas
+d'usage type : le matin, le MSSP appelle l'usine : « vous avez une vulnérabilité à <b>9.8</b> sur votre robot
+n° 4 ». Faut-il arrêter la chaîne ? « C'est un vrai débat. »</p>
+<div class="steps" id="anim-cti-patch">
+<div class="step"><b>1. Une source de confiance</b> <span class="who">CNA</span><br>Ne publie pas une <b>CVE</b> qui veut : seuls les <b>CNA</b> (CVE Numbering Authorities), organismes adoubés qui suivent une procédure, alimentent la base mère des CVE (tenue par le <b>MITRE</b>). Des usines se sont arrêtées pour une « CVE » qui n'en était pas une. Le but d'un éditeur est de devenir CNA.</div>
+<div class="step"><b>2. Un enrichissement étatique</b> <span class="who">NIST</span><br>On se branche directement sur la base du MITRE, ou sur la version <b>enrichie par le NIST</b> (l'équivalent américain de notre agence nationale) : « trois pages de plus » d'éléments de contexte par CVE. Une base européenne existe, mais « elle n'est pas au même niveau » : on ne peut pas l'utiliser seule.</div>
+<div class="step"><b>3. Normaliser le produit touché</b> <span class="who">CPE</span><br>Le <b>CPE</b> décrit de façon normalisée le logiciel ou l'équipement affecté (comme Logstash normalise les logs). Le problème n'est pas le CPE, c'est la <b>corrélation avec l'inventaire</b> de l'entreprise, « dans un format indémerdable » (Excel…).</div>
+<div class="step"><b>4. La sévérité</b> <span class="who">score</span><br>La CVE décrit la vulnérabilité, pas sa sévérité : celle-ci (9.3, 8.4, 5.2…) est évaluée par des organismes qui en voient l'<b>impact</b>. Elle ne suffit pas : « ce n'est pas parce qu'il y a une 9.3 qu'il faut se dépêcher plus qu'avec une 5.1 ».</div>
+<div class="step"><b>5. Deux indicateurs qui font décider</b> <span class="who">bases complémentaires</span><br>La <b>probabilité d'exploitation</b> : comment un pirate l'utiliserait-il dans sa kill chain ? « Monstrueuse mais quasiment inexploitable » → pas d'urgence. L'<b>exploitation confirmée</b> : quelqu'un s'en est-il déjà servi quelque part ? Ce sont d'autres bases, qui alimentent la plateforme CTI.</div>
+<div class="step"><b>6. Une phrase pour le décideur</b> <span class="who">directeur de production</span><br>Sa culture, c'est la production : lui donner un <b>tableau de bord</b> simple et une règle de réaction claire. C'est lui qui dit : « on arrête la chaîne une heure, patchez ».</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-cti-patch')">▶ Lancer l'animation</button>
+<div class="grid c2">
+<div class="card"><h4>L'outillage</h4>La plateforme CTI peut être un <b>ELK</b> comme au lab 1 (OpenCTI…), qui produit des tableaux de bord et peut <b>alimenter un scanner</b> de vulnérabilités (OpenVAS). Sans plateforme, beaucoup se contentent de regarder un site de CVE chaque matin ; orchestrer demande une équipe qui maintient les outils.</div>
+<div class="card"><h4>Ce qui échappe aux CVE</h4><b>Logiciels libres</b> : souvent personne derrière (« des gens qui viennent, qui partent »), donc pas de CNA ; Google et Microsoft ont monté des programmes qui analysent GitHub (ou un dépôt Subversion sur abonnement) et publient les vulnérabilités <b>après accord du mainteneur</b>. <b>Systèmes industriels</b> (automates, ex. Schneider) et certains éditeurs : bulletins maison, non conformes aux CVE → des <b>pisteurs spécialisés</b> et la veille directe.</div>
+</div>
+<div class="callout"><div class="t">Noms courants (hors du verbatim)</div>
+L'enseignant ne les nomme pas, mais ce sont les références habituelles : la sévérité se note avec le
+<b>CVSS</b> (Common Vulnerability Scoring System), la base enrichie du NIST est la <b>NVD</b> (National
+Vulnerability Database), la probabilité d'exploitation se mesure avec l'<b>EPSS</b> (Exploit Prediction Scoring
+System) et l'exploitation confirmée se suit notamment dans le catalogue <b>KEV</b> (Known Exploited
+Vulnerabilities) de la CISA.
+</div>
+
 <!-- ===================================================================== -->
 <h2 id="ch7"><span class="num">7.</span> Le métier du L2 : des événements redoutés aux règles</h2>
 
@@ -1505,7 +1538,393 @@ Les défauts relevés sur les règles générées, à chercher systématiquement
 </div>
 
 <!-- ===================================================================== -->
-<h2 id="ch10"><span class="num">10.</span> Mises en situation</h2>
+<h2 id="ch10"><span class="num">10.</span> Partager et exploiter la menace : IOC, MITRE ATT&amp;CK, purple team</h2>
+<p>Séance 2. Les IOC qui traduisent les événements redoutés sont la « base de valeur » de la cybersurveillance :
+quand on ne les a pas, on ne les a pas. Se les <b>partager</b> évite de chercher trop longtemps. Trois questions :
+qui sont les copains, dans quel format, et que peut-on dire ?</p>
+
+<h3 id="ch10-sensible">10.1 Ce qu'un IOC révèle : sensibilité et marquage TLP-PAP</h3>
+<p>Un IOC peut trahir le <b>logiciel que l'on utilise</b> : une banque, une salle de marché, une armée n'ont pas
+envie de le dire. Et tout divulguer permettrait aux attaquants de <b>modifier leurs tactiques</b>. D'où trois
+régimes, rappel du cours de droit et éthique :</p>
+<div class="tw"><table><thead><tr><th>Régime</th><th>Règles</th><th>Circulation</th></tr></thead><tbody>
+<tr><td><b>Non sensible</b></td><td>Aucune contrainte.</td><td>Partagé librement, par exemple dans l'InterCERT.</td></tr>
+<tr><td><b>Sensible</b></td><td><b>PPST</b> (protection du potentiel scientifique et technique de la Nation) et <b>II 901</b>.</td><td>Un cercle de confiance : écosystème bancaire, cabinets médicaux, avocats, CSIRT connus.</td></tr>
+<tr><td><b>Classifié de défense</b></td><td><b>ISC</b> (informations et supports classifiés), régis par l'<b>IGI 1300</b> ; deux niveaux, <b>Secret</b> et <b>Très Secret</b>.</td><td>Hors Internet : réseau militaire, sinon le réseau satellitaire <b>Syracuse</b>, sinon Internet <b>surchiffré</b> avec des chiffreurs agréés par l'ANSSI.</td></tr>
+</tbody></table></div>
+<p>Exemple : au ministère des Armées, la partie OSINT est à Lyon-Bron et la partie technique au <b>CALID</b> à
+Rennes ; ces deux CSIRT d'une même entité s'échangent des IOC en respectant l'IGI 1300. En entreprise, un IOC
+trouvé par un threat hunter passe par une chaîne de décision : « celui-là en non sensible, il ira dans
+l'InterCERT ; celui-là en sensible, il n'ira qu'aux CSIRT qu'on connaît ». Conséquence : beaucoup d'IOC ne
+se trouvent pas sur Internet.</p>
+<div class="callout def"><div class="t">TLP-PAP : un double marquage fondé sur la confiance</div>
+Système international, notamment utile entre pays. <b>TLP</b> (Traffic Light Protocol) dit à qui l'information
+peut être <b>diffusée</b> ; <b>PAP</b> (Permissible Action Protocol) dit comment elle peut être <b>exploitée</b>
+(par exemple sans action visible par l'attaquant).
+<div class="tw"><table><thead><tr><th>Marquage TLP</th><th>Diffusion</th></tr></thead><tbody>
+<tr><td><b>TLP:RED</b></td><td>Aucune diffusion : réservé aux participants.</td></tr>
+<tr><td><b>TLP:AMBER+STRICT</b></td><td>Limitée à l'organisation des participants.</td></tr>
+<tr><td><b>TLP:AMBER</b></td><td>Limitée à l'organisation des participants et à ses clients.</td></tr>
+<tr><td><b>TLP:GREEN</b></td><td>Limitée à la communauté.</td></tr>
+<tr><td><b>TLP:CLEAR</b> (ancien TLP:WHITE)</td><td>Pas de limite.</td></tr>
+</tbody></table></div>
+</div>
+
+<h3 id="ch10-formats">10.2 Les formats d'échange</h3>
+<p>Donner une URL ou un trap SNMP, « ce n'est pas la même chose » : pour que tout le monde se comprenne, on
+formate. Deux familles :</p>
+<div class="grid c2">
+<div class="card"><h4>L'IOC vient d'un log standard</h4>On réutilise ce que les NOC ont normalisé depuis les années 80. <b>Syslog</b> (<b>RFC 5424</b>, un serveur syslog-ng) : le standard historique, compris de tous. <b>CEF</b> (Common Event Format) : standard de fait plus récent, avec des balises en plus, plus facile à traiter en base. On passe un log SSH dans un <b>Grok</b> et il devient du CEF (« un peu d'IA vous pond la formule »). « Personne ne vous demandera du syslog en CEF » : l'un ou l'autre convient.</div>
+<div class="card"><h4>L'IOC est une URL, une consigne…</h4>Deux formats « RFCisés » : <b>IODEF</b> (Incident Object Description Exchange Format, <b>RFC 5070</b>) et <b>IDMEF</b> (Intrusion Detection Message Exchange Format, <b>RFC 4765</b>). À convenir avec l'autre CSIRT. Plateformes et sources : <b>MISP</b> (Malware Information Sharing Platform), la page IOC du CERT-FR.</div>
+</div>
+<div class="example"><div class="t">Le même événement (ouverture de session Windows réussie) dans les deux formats de log</div>
+<pre><code>CEF:0|Microsoft|Windows|10|4624|Successful Logon|5|src=192.168.1.100 suser=admin dst=10.0.0.1
+    version | fournisseur | produit | version | signature_id | nom | sévérité | extensions
+
+&lt;14&gt;1 2026-07-07T12:00:00.000Z mymachine Microsoft-Windows-Security-Auditing 4624 - [User@192.168.1.100 AccountName=admin]
+    PRI &lt;14&gt; = facility 1 × 8 + severity 6 (« Informational ») | version 1 (RFC 5424) | horodatage | hôte | application | ProcID « - » | MsgID | données structurées</code></pre>
+</div>
+<div class="callout ok"><div class="t">Même SIEM partout : on ne normalise pas</div>
+Si cinq CSIRT ont tous le même SIEM, ils s'envoient directement les <b>règles natives</b> de ce SIEM. C'est le
+cas de l'État français, « que du Splunk » (d'où le lab 2) : inutile de transformer du Splunk en IODEF.
+<b>YARA, Sigma et syslog</b> font de toute façon partie du vocabulaire commun. Splunk, américain et fermé,
+s'est imposé parce qu'il « faisait le taf » quand les SIEM sont apparus, il y a une dizaine d'années.
+</div>
+
+<h3 id="ch10-reseaux">10.3 Les réseaux de partage</h3>
+<div class="viz"><div class="t">Un écosystème « équipotentiel » : la cyberdéfense du ministère des Armées</div>
+<svg viewBox="0 0 900 330" role="img" aria-label="Chaîne des SOC du ministère des Armées vers le CERT CALID et le CO Cyber">
+<g class="vz-step"><rect class="vz-dec" x="330" y="10" width="240" height="56" rx="10"/><text class="vz-lbl" x="450" y="34" text-anchor="middle">CO Cyber (CPCO, Paris)</text><text class="vz-sub" x="450" y="54" text-anchor="middle">décide : couper, patcher, intervenir</text></g>
+<g class="vz-step"><rect class="vz-filt" x="330" y="112" width="240" height="56" rx="10"/><text class="vz-lbl" x="450" y="136" text-anchor="middle">CSIRT-CERT unique : CALID</text><text class="vz-sub" x="450" y="156" text-anchor="middle">Rennes · N3 et hunters</text><line x1="450" y1="112" x2="450" y2="66" stroke="currentColor" stroke-width="2"/></g>
+<g class="vz-step"><rect class="vz-box" x="20" y="228" width="200" height="80" rx="10"/><text class="vz-lbl" x="120" y="256" text-anchor="middle">SOC par armée</text><text class="vz-sub" x="120" y="276" text-anchor="middle">Terre, Air, Marine,</text><text class="vz-sub" x="120" y="294" text-anchor="middle">santé, DGA (Bruz)</text><line x1="120" y1="228" x2="370" y2="168" stroke="currentColor" stroke-width="2"/></g>
+<g class="vz-step"><rect class="vz-box" x="350" y="228" width="200" height="80" rx="10"/><text class="vz-lbl" x="450" y="256" text-anchor="middle">SOC du CND (ex-DIRISI)</text><text class="vz-sub" x="450" y="276" text-anchor="middle">« l'Orange des armées » :</text><text class="vz-sub" x="450" y="294" text-anchor="middle">fibres, satellites ; le plus gros</text><line x1="450" y1="228" x2="450" y2="168" stroke="currentColor" stroke-width="2"/></g>
+<g class="vz-step"><rect class="vz-box" x="680" y="228" width="200" height="80" rx="10"/><text class="vz-lbl" x="780" y="256" text-anchor="middle">SOC de théâtre</text><text class="vz-sub" x="780" y="276" text-anchor="middle">SOC tactiques déployés</text><text class="vz-sub" x="780" y="294" text-anchor="middle">(ex. le SOC d'Airbus)</text><line x1="780" y1="228" x2="530" y2="168" stroke="currentColor" stroke-width="2"/></g>
+</svg></div>
+<ul>
+<li>Un <b>chaînage hiérarchique</b> : des <b>N1 partout</b>, quelques <b>N2</b> aux endroits stratégiques, et <b>un seul CSIRT-CERT</b> : « un CSIRT par SOC coûterait beaucoup trop cher ». Les armées sont clientes du CND comme vous êtes client d'Orange.</li>
+<li>Le <b>CALID</b> (Centre d'analyse en lutte informatique défensive, créé en 2004) est le CERT du ministère : anticipation, détection, réaction ; il supervise les SOC des armées et des théâtres et peut projeter des <b>GIC</b> (groupes d'intervention en cyberdéfense).</li>
+<li>Au-dessus, le <b>CO Cyber</b> au <b>CPCO</b> (centre de planification et de conduite des opérations) <b>prend la décision</b> : « la frégate s'arrête, on envoie un hélicoptère et une équipe ».</li>
+<li>Ce qu'on s'y échange : <b>du Splunk directement</b>, puisque tout le monde a le même SIEM.</li>
+</ul>
+<div class="tw"><table><thead><tr><th>Réseau</th><th>Périmètre</th></tr></thead><tbody>
+<tr><td><b>InterCERT-FR</b></td><td>Réseau national géré par l'État (CERT-FR), environ <b>120</b> membres selon l'oral (plus de 100 selon le support : CERT-FR, 13 CSIRT régionaux, CSIRT ministériels, entreprises). L'adhérent signe un <b>mémorandum</b> : il fournira aux autres ce que ses hunters découvrent. Avoir son propre CSIRT est la condition.</td></tr>
+<tr><td><b>InterCERT européen</b>, <b>Trusted Introducer</b></td><td>Échelle européenne (Trusted Introducer est l'annuaire de confiance des CSIRT européens). Le support compte plus de 650 CERT/CSIRT à l'international.</td></tr>
+<tr><td><b>FIRST</b></td><td>Réseau mondial des équipes de réponse à incident.</td></tr>
+<tr><td>InterCERT <b>thématisés</b> (sectoriels)</td><td>Armées, banques, et les hôpitaux et groupements hospitaliers (GHT/GHP), en retard (« une vraie boîte noire ») mais sous pression de l'ANSSI.</td></tr>
+</tbody></table></div>
+
+<h3 id="ch10-attack">10.4 MITRE ATT&amp;CK et D3FEND : des IOC contextualisés</h3>
+<div class="callout def"><div class="t">MITRE ATT&amp;CK</div>
+<b>ATT&amp;CK</b> (Adversarial Tactics, Techniques &amp; Common Knowledge) : base de connaissances <b>libre et
+gratuite</b> des <b>TTP</b> (tactiques, techniques et procédures) observées lors d'attaques, tenue par le MITRE
+(association à but non lucratif) et mise à jour <b>tous les six mois</b>. C'est le référentiel d'IOC
+<b>public</b>, accessible sans appartenir à un réseau, « la référence » : on y va, on récupère l'IOC et on le met
+en œuvre (c'est ce que fait le lab 3).
+</div>
+<div class="key-points">
+<li><b>Le génie du MITRE</b> : ne pas stocker les IOC en vrac avec un index, mais les <b>contextualiser</b> dans une <b>kill chain</b>. Un attaquant suit un scénario (observer, exploiter une vulnérabilité du pare-feu, pivoter, basculer sur la base, « et à la fin il me pète mon AD ») : à quel moment un IOC le révèle-t-il ?</li>
+<li><b>Tactique</b> = une étape de la kill chain (colonne). <b>Technique</b> = une façon de la réaliser (carré bleu ; entrer par SSH ou par le serveur web…). <b>Procédure</b> = l'enchaînement réellement suivi par un groupe → <b>TTP</b>.</li>
+<li><b>14 tactiques</b> au plus ; « l'organisme qui utilise les 14 a un sacré niveau ». Souvent une seule suffit. Au départ, il n'y avait que <b>4 colonnes</b> : les hunters ont ajouté les étapes au fil de ce qu'ils observaient.</li>
+<li><b>Trois matrices</b>, chacune double (attaque / défense) : <b>Enterprise</b> (Windows, Mac, Linux, réseau, cloud), <b>ICS</b> (réseaux industriels, automates), <b>Mobile</b> (Android et iOS ne sont « pas des Linux comme les autres »). Un navigateur en ligne, ATT&amp;CK Navigator, permet de les explorer.</li>
+<li><b>D3FEND</b> est le référentiel de défense associé : face à une technique d'attaque, il donne l'<b>artefact</b> observable (digital artifact) — une alerte de pare-feu, un événement Windows, un événement du noyau Linux, un fichier créé dans un répertoire. Cet artefact, c'est l'<b>IOC</b> à collecter pour alimenter le SOC.</li>
+<li>Analogie militaire : les officiers apprennent des scénarios par cœur depuis Napoléon (« attaquer un pont : sept phases » d'un manuel qui en compte 230) ; dans les armées, on parle de <b>TTP</b>, pas de kill chain.</li>
+</div>
+<div class="tw"><table><thead><tr><th>#</th><th>Tactique</th><th>Objectif de l'attaquant</th></tr></thead><tbody>
+<tr><td>1</td><td>Reconnaissance</td><td>Collecter des informations pour planifier.</td></tr>
+<tr><td>2</td><td>Resource Development</td><td>Mettre en place les ressources de l'attaque.</td></tr>
+<tr><td>3</td><td>Initial Access</td><td>Accéder au réseau de la victime (« toujours là »).</td></tr>
+<tr><td>4</td><td>Execution</td><td>Exécuter du code malveillant.</td></tr>
+<tr><td>5</td><td>Persistence</td><td>Se maintenir dans le SI compromis.</td></tr>
+<tr><td>6</td><td>Privilege Escalation</td><td>Élever ses permissions.</td></tr>
+<tr><td>7</td><td>Defense Evasion</td><td>Éviter d'être détecté.</td></tr>
+<tr><td>8</td><td>Credential Access</td><td>Voler des identifiants.</td></tr>
+<tr><td>9</td><td>Discovery</td><td>Comprendre son environnement.</td></tr>
+<tr><td>10</td><td>Lateral Movement</td><td>Se déplacer dans l'environnement.</td></tr>
+<tr><td>11</td><td>Collection</td><td>Récolter les informations utiles à son objectif.</td></tr>
+<tr><td>12</td><td>Command and Control</td><td>Communiquer avec les systèmes compromis pour les piloter.</td></tr>
+<tr><td>13</td><td>Exfiltration</td><td>Voler des informations.</td></tr>
+<tr><td>14</td><td>Impact</td><td>Manipuler, stopper ou détruire systèmes et données.</td></tr>
+</tbody></table></div>
+<div class="example"><div class="t">Une kill chain connue : le groupe Nobelium</div>
+Vecteur : un <b>fichier HTML</b> joint à un mail d'hameçonnage. À l'ouverture, un JavaScript écrit un fichier
+<b>ISO</b> sur le disque et incite la cible à l'ouvrir, ce qui le <b>monte comme lecteur</b> ; un raccourci
+<b>LNK</b> exécute une <b>DLL</b>, qui lance <b>Cobalt Strike Beacon</b>. Si vous avez le même SI que la victime,
+vous récupérez les IOC de chaque étape, vous écrivez les règles dans le SIEM et « vous éradiquez une kill
+chain, une ! ». Cobalt Strike est à l'origine un <b>outil légitime</b> de test d'intrusion (2012), détourné
+(Trickbot, Qbot) ; une implémentation ELF, « Vermilion Strike », est signalée en 2025, et des équivalents dopés à
+l'IA apparaissent (Villager).
+</div>
+<p>Quand une technique nouvelle apparaît (« une équipe qui met les frigos d'un supermarché à fond »), ce sont
+les équipes d'<b>investigation numérique</b> (forensic) qui remontent le scénario ; on en tire un, deux, trois
+IOC pour le SIEM… et on peut <b>partager sur le MITRE</b> l'IOC qu'on a trouvé.</p>
+
+<h3 id="ch10-pyramide">10.5 Où couper la kill chain ? Imputabilité, criticité, pyramide de la douleur</h3>
+<p>La kill chain est <b>chronologique</b> et s'arrête à l'impact. Mettre une règle à chaque étape coûte cher
+(« énergivore ») ; une seule règle bien placée peut suffire à « tuer » la chaîne. Quel critère ?</p>
+<div class="grid c2">
+<div class="card"><h4>Un État : l'imputabilité</h4>Pour <b>imputer</b> une attaque (qui m'attaque ?), il faut <b>observer</b>, donc du temps : on laisse l'attaquant progresser pour le caractériser, d'autant que juridiquement il faut écarter celui qui se fait passer pour un autre ou passe par Tor. « Comme à Troie : je les laisse entrer ? »</div>
+<div class="card"><h4>Une entreprise : la criticité</h4>L'imputabilité compte peu : le critère est la <b>criticité</b> métier et le <b>coût</b> de détection. « Qu'est-ce qui va me coûter le moins pour avoir le maximum de résultats ? »</div>
+</div>
+<div class="viz"><div class="t">La pyramide de la douleur (Pyramid of Pain)</div>
+<svg viewBox="0 0 900 300" role="img" aria-label="Pyramide de la douleur : hash, IP, domaines, artefacts, outils, TTP">
+<g class="vz-step"><polygon class="vz-box" points="150,290 750,290 710,245 190,245"/><text class="vz-lbl" x="450" y="273" text-anchor="middle">Hash d'un fichier</text></g>
+<g class="vz-step"><polygon class="vz-box" points="190,243 710,243 670,198 230,198"/><text class="vz-lbl" x="450" y="226" text-anchor="middle">Adresses IP</text></g>
+<g class="vz-step"><polygon class="vz-box" points="230,196 670,196 630,151 270,151"/><text class="vz-lbl" x="450" y="179" text-anchor="middle">Noms de domaine</text></g>
+<g class="vz-step"><polygon class="vz-filt" points="270,149 630,149 590,104 310,104"/><text class="vz-lbl" x="450" y="132" text-anchor="middle">Artefacts hôte / réseau</text></g>
+<g class="vz-step"><polygon class="vz-filt" points="310,102 590,102 550,57 350,57"/><text class="vz-lbl" x="450" y="85" text-anchor="middle">Outils</text></g>
+<g class="vz-step"><polygon class="vz-dec" points="350,55 550,55 450,8"/><text class="vz-lbl" x="450" y="44" text-anchor="middle">TTP</text></g>
+<text class="vz-sub" x="770" y="40">haut : le plus</text><text class="vz-sub" x="770" y="58">difficile (« most</text><text class="vz-sub" x="770" y="76">challenging »)</text>
+<text class="vz-sub" x="770" y="255">bas : le moins</text><text class="vz-sub" x="770" y="273">difficile</text>
+</svg></div>
+<p><b>Le raisonnement du prof</b> : plutôt que trois à cinq règles de corrélation pour attraper un paramètre
+profond (qui risque de passer au travers), détecter le <b>hash</b> d'un binaire : « une règle de rien du tout »
+dans les détecteurs d'intrusion machine (HIDS, EDR) ou le SIEM, peu coûteuse, qui coupe la chaîne à
+l'exécution, alors qu'une <b>adresse IP</b> change facilement (Tor, anonymisation). Exemple Nobelium : un
+<b>ISO monté</b> sur un poste de bureau est un événement Windows ; une règle, et la chaîne s'arrête (« l'utilisateur
+ne monte pas un ISO sur son PC »). On regarde combien coûte la découverte de chaque IOC et on prend le plus
+facile.</p>
+<div class="callout warn"><div class="t">Attention : deux lectures de la pyramide</div>
+À l'oral, le prof dit que le hash est le plus facile à détecter <b>et</b> « lui fait un mal de chien ». La
+lecture standard de la pyramide (David Bianco, 2013) mesure la <b>douleur infligée à l'attaquant</b> quand on
+bloque l'indicateur : un <b>hash</b> se contourne en changeant un octet du fichier (douleur <b>minimale</b>), une
+IP ou un domaine se changent vite, alors que des <b>TTP</b> bloquées l'obligent à changer de méthode (douleur
+<b>maximale</b>). Les notes du support parlent bien de la « douleur » infligée à l'agresseur. À l'examen :
+restituer le critère du prof (<b>coût de détection</b> : le hash est la règle la moins chère, l'IP la plus fragile),
+en sachant que, dans la lecture standard, plus on monte, plus l'attaquant souffre.
+</div>
+
+<h3 id="ch10-purple">10.6 Prouver que la détection fonctionne : la purple team</h3>
+<div class="callout danger"><div class="t">Le problème des blue teams</div>
+Des règles créées sans méthode, sans documentation ni relecture atteignent la production : elles génèrent du
+<b>bruit</b> (faux positifs) et n'apportent plus de garantie sur la détection des vrais positifs. Et le client
+paie chaque mois : « il vous croit sur facture parce que vous avez un joli sourire ? »
+</div>
+<div class="grid c3">
+<div class="card"><h4>Red team</h4>Les techniques offensives : <b>pentests</b> et audits, évaluation de vulnérabilités et de risques, ingénierie sociale (exploitation, injection, packet forging, fuzzing).</div>
+<div class="card"><h4>Blue team</h4>Le <b>SOC</b> et son SIEM : surveillance, détection d'intrusion, alerte, réponse à incident, gestion des correctifs.</div>
+<div class="card"><h4>Purple team</h4>Le pont : elle fait travailler les deux ensemble pour <b>simuler des attaques</b> et mesurer la performance de la défense (détection + alerte + réponse). La red team y gagne aussi en technique.</div>
+</div>
+<ul>
+<li><b>Assurance qualité</b> : le RSSI veut la preuve que chaque événement redouté vendu déclenche une alerte (« prouvez-moi que quand un compte à privilèges est créé dans mon AD, j'ai une alerte »). Tant qu'on ne peut pas le prouver, les règles ne sont pas bonnes : « je ne sais pas vendre un dispositif que je <i>pense</i> fonctionner ».</li>
+<li><b>Comment</b> : une fausse entreprise en virtualisation, ou une <b>cyber-range</b> (au labo : réseau industriel avec un automate attaquable, bureautique, ERP), sur laquelle on rejoue des kill chains du MITRE et on vérifie que chaque événement redouté remonte au SOC.</li>
+<li><b>Non-régression</b> : à chaque montée de version du SIEM, on rejoue tout ; les 4 000 événements redoutés couverts doivent l'être encore, « voire plus, mais pas moins ».</li>
+<li><b>Exercice à l'aveugle</b> (niveau avancé) : ni la red ni la blue team ne sont prévenues ; la red croit faire un vrai pentest, la blue surveille « un nouveau client arrivé il y a trois mois » qui est un faux. La purple team débriefe : l'attaque passée inaperçue vient-elle d'un problème <b>technique</b>, <b>humain</b> (un N1 qui a classé en faux positif) ou d'un <b>playbook</b> défaillant ? « Il y a un responsable, et ce n'est pas l'automate. »</li>
+<li><b>Les étapes</b> : préparer (objectif, périmètre, liste des tests, planification) ; exécuter les séquences d'attaque (red) et analyser détections et réactions (blue) ; documenter les résultats.</li>
+<li><b>Outils</b> : <b>Atomic Red Team</b> (« une tuerie » : génère tous les scénarios pour faire sonner le SOC sur chaque IOC), <b>CALDERA</b> (framework du MITRE, appuyé sur ATT&amp;CK), Mythic et Sliver (red teaming), Vectr.io (rapports).</li>
+<li><b>DORA</b> (règlement européen sur la résilience opérationnelle numérique) rend ces tests obligatoires pour les entités financières.</li>
+</ul>
+
+<h3 id="ch10-anssi">10.7 Se faire reconnaître : les qualifications de l'ANSSI</h3>
+<div class="tw"><table><thead><tr><th>Qualification</th><th>Pour qui</th><th>À retenir</th></tr></thead><tbody>
+<tr><td><b>PDIS</b></td><td>Prestataires de détection des incidents de sécurité : la <b>cybersurveillance</b> (SOC)</td><td>Un référentiel d'environ <b>400 exigences</b>, de l'architecture sécurisée du SI de détection au format des tickets, en passant par les sources de collecte minimales. Il faut prouver que ses outils fonctionnent et qu'une purple team existe (ou est prévue). Garanties pour le client ; condition pour intervenir auprès des OIV.</td></tr>
+<tr><td><b>PRIS</b></td><td>Prestataires de réponse aux incidents de sécurité : le <b>CSIRT</b>, l'investigation numérique</td><td>Quand une entreprise attaquée appelle l'ANSSI (« j'ai plus rien »), l'ANSSI l'oriente vers les PRIS. Métier éprouvant : on n'arrive que dans la panique ; une formation spécifique apprend à gérer des interlocuteurs en détresse.</td></tr>
+<tr><td><b>PASSI</b></td><td>Prestataires d'audit de la sécurité des SI</td><td>L'audit (LPM, RGS), une soixantaine d'entreprises.</td></tr>
+<tr><td><b>SecNumCloud</b></td><td>Prestataires d'informatique en nuage</td><td>Le cloud qualifié.</td></tr>
+</tbody></table></div>
+<p>Un label est une <b>reconnaissance</b> et un <b>fléchage</b> (« prenez le plus près de chez vous ») :
+« ce n'est pas parce qu'on n'est pas adoubé qu'on est mauvais ». Ressources : le dépôt GitHub
+« awesome-soc ».</p>
+
+<!-- ===================================================================== -->
+<h2 id="ch11"><span class="num">11.</span> Démarrer la cybersurveillance d'un client</h2>
+<p>Séance 2, deuxième partie : la plateforme (Wazuh), la VRM et une petite CTI sont prêtes, et le premier client
+arrive. On procède comme pour un audit : visite sur site, discussion.</p>
+
+<h3 id="ch11-perimetre">11.1 Casser le mythe de la surveillance instantanée</h3>
+<ul>
+<li>Le client croit qu'on signe et que « 15 jours après, ils sont cybersurveillés ». C'est <b>très long</b> : poser des agents, ou trouver ses logs (où sont-ils ? structurés ? en syslog ?).</li>
+<li>Une <b>étude préalable</b> définit le <b>périmètre</b>, qui figure au contrat : <b>contrat = périmètre = accord commercial</b>, comme pour un audit. On ne peut pas le fixer « à première vue ».</li>
+<li>Le périmètre dépend de l'<b>existant</b> : un NOC, une supervision par la DSI, donc probablement un <b>puits de logs</b> où piocher. Tant que l'étude n'est pas faite, « vous ne pouvez rien dire ».</li>
+<li>Ne pas promettre de tout couvrir d'un coup : on se fixerait un <b>taux de couverture</b> intenable. « Vous y allez tout doux. »</li>
+</ul>
+
+<h3 id="ch11-critique">11.2 Commencer par l'audit et par le plus critique</h3>
+<div class="steps" id="anim-premier-client">
+<div class="step"><b>1. Un audit d'abord</b> <span class="who">client peu mature</span><br>Il donne le temps de <b>cartographier</b> le SI et de voir où en est l'entreprise.</div>
+<div class="step"><b>2. Trois actifs critiques</b> <span class="who">valeurs métier et risques</span><br>L'<b>AD</b> (agent Wazuh), le serveur multifonction (web, ERP…) (agent Wazuh) et les <b>logs des pare-feu</b> (Stormshield). Les postes de travail plus tard : la moitié du parc n'a pas assez de mémoire pour l'agent.</div>
+<div class="step"><b>3. Une procédure clé en main</b> <span class="who">le client garde la main</span><br>Le client refuse qu'on touche à son AD : on lui fournit une <b>procédure d'installation de l'agent</b> pour qu'il le pose lui-même et que les données entrent dans notre SIEM.</div>
+<div class="step"><b>4. Stabiliser, puis élargir</b> <span class="who">tous les 6 mois à 1 an</span><br>Au début, ça sonne en permanence ; on laisse l'entreprise corriger, et quand ça ne sonne plus, on « augmente la voilure » : un serveur de plus, une base…</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-premier-client')">▶ Lancer l'animation</button>
+
+<h3 id="ch11-archi">11.3 Le SIEM chez le client, seules les alertes au SOC</h3>
+<div class="grid c2">
+<div class="card"><h4>Architecture centralisée</h4>On rapatrie tous les logs du client au SOC. Certains préfèrent (« ils ont tout chez eux ») ; mais il faut appliquer le RGPD à toutes les données collectées, monter des VPN, et c'est cher en <b>débit</b>.</div>
+<div class="card"><h4>Approche décentralisée (choix du labo)</h4>Le <b>SIEM est installé chez le client</b> et ne remonte au SOC que ses <b>alertes</b>. Les données restent chez le client : plus de souci de <b>RGPD</b>, pas de dépendance aux VPN, peu de débit. Contrainte : un SIEM qui s'installe et se met à jour à distance, tout seul.</div>
+</div>
+<div class="callout"><div class="t">Faire confiance à l'agent (logique HIDS)</div>
+Les agents Wazuh sont des <b>HIDS</b> : chacun connaît son système et les vulnérabilités qui le concernent.
+Plutôt que de remonter tous les logs et de « faire bosser un truc de fou » en Grok et en règles de corrélation,
+on ne prend que les logs de l'agent, qui sont déjà presque des alertes : « vachement moins de tri ». Pour un
+équipement fermé (pare-feu propriétaire) : du <b>syslog</b>, reçu par un <b>syslog-ng</b> dans le SIEM.
+</div>
+
+<h3 id="ch11-extension">11.4 Étendre le périmètre : postes, mobiles, grands groupes</h3>
+<ul>
+<li><b>Postes Mac</b> : les mises à jour système supprimaient l'agent (« c'est quoi ce truc ? »). Apple maîtrise son noyau : les agents y sont encore plus difficiles à tenir que sous Windows.</li>
+<li><b>Flotte mobile</b> : un agent d'inventaire de <b>NOC</b> (<b>OCS Inventory</b>, de Teclib) suffit comme capteur : une nouvelle application installée est pour lui une alerte de supervision, pour le SOC une <b>alerte de sécurité</b>. Bonus : <b>effacer à distance</b> (wipe) un téléphone perdu, mais c'est le <b>client</b> qui appuie sur le bouton (« téléphone égal caillou après »).</li>
+<li><b>Grand groupe</b> (un groupe pétrolier, 40 personnes dans son SOC interne) : démarrage à <b>2 % des actifs</b>, des serveurs (« 2 % des machines, mais peut-être 15 % des ressources »), et on intègre un peu plus chaque année ; couvrir tout « ne sera jamais possible ». Le RGPD importe moins pour un SOC interne, mais le <b>débit</b> depuis des sites lointains est cher : architecture <b>mixte</b>, avec un SIEM au SOC et des SIEM dans les usines.</li>
+<li>Un client qui <b>ne réagit pas</b> aux alertes (le SOC n'a pas la main chez lui) : au bout d'un moment, on arrête.</li>
+</ul>
+
+<h3 id="ch11-contrat">11.5 Vendre, contractualiser, faire vivre le service</h3>
+<div class="callout ok"><div class="t">On vend des événements redoutés, pas des Event IDs</div>
+Au DG, on présente un <b>catalogue d'événements redoutés</b>, « humainement compréhensible », par blocs (attaque
+de tel type…), adapté à ce qu'il possède (Windows, Linux…). Le client peut en ajouter : une entreprise <b>loue</b>
+ses automates, dont les fournisseurs viennent changer le programme quand ils veulent ; le RSSI veut une
+<b>alerte dès qu'une clé USB est insérée</b> dans un automate : « très facile », ajouté au catalogue. Ordre de
+grandeur : environ <b>4 000 € par mois</b> pour deux ou trois AD et 4 000 postes, l'écosystème le plus simple.
+</div>
+<div class="steps" id="anim-contrat">
+<div class="step"><b>1. Visite sur site</b> <span class="who">3 semaines</span><br>Définir le périmètre : l'AD, le serveur web, tel pare-feu…</div>
+<div class="step"><b>2. Déploiement</b> <span class="who">sur le périmètre retenu</span><br>Agents et collecte.</div>
+<div class="step"><b>3. Tests</b> <span class="who">avant de dire « je surveille »</span><br>Surveillance, supervision et <b>alerting</b> : les 400 événements redoutés vendus doivent déclencher le SIEM, testés sur la <b>cyber-range</b> puis chez le client. Test du <b>rapport hebdomadaire</b> (« on est en vie et c'est normal que vous payiez »).</div>
+<div class="step"><b>4. Lancement</b> <span class="who">production</span><br>Conditions commerciales, durée, et une <b>clause de confidentialité (NDA)</b> : on voit des informations d'entreprise et des collaborateurs « qui font des trucs bizarres ».</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-contrat')">▶ Lancer l'animation</button>
+<div class="callout warn"><div class="t">Six mois pour stabiliser, et un SIEM qu'on ne peut plus toucher</div>
+La première fois, « ça sonne toutes les 5 minutes » : il faut environ <b>6 mois</b> à l'entreprise pour stabiliser
+et découvrir l'état réel de sa sécurité (admins qui font n'importe quoi, développeurs qui ont tous les droits,
+compte à privilèges créé « par Gérard depuis chez lui »). Côté prestataire, dès les premiers clients, toute
+modification risque l'<b>arrêt de service</b> (« comme des pompiers en bascule pendant 15 jours ») : il faut une
+production, une <b>version suivante en parallèle</b> (SIEM V2, vérifiée sans régression) et une <b>procédure de
+bascule</b>. C'est pourquoi beaucoup de prestataires achètent une solution commerciale qui prévoit les montées
+de version sans interruption.
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch12"><span class="num">12.</span> Les labs 2 et 3 : Splunk et Suricata, Wazuh</h2>
+<div class="exam"><div class="t">Ce que les labs changent par rapport au lab 1</div>
+Le lab 2 ne refait pas le lab 1 dans un autre outil : il <b>change de sources</b>. Au lieu d'un pare-feu
+(fail2ban), un <b>NIDS dont c'est le métier</b> (Suricata) ; au lieu de Beats, les <b>agents du SIEM</b> sur
+Windows et Linux, qui sont des <b>HIDS</b> lisant les événements du <b>noyau</b> (« ce qu'il y a de plus précieux pour
+savoir ce qui se passe sur un système »). « L'idée, ce n'est pas tant Splunk » : ce sont les <b>règles de
+corrélation</b>. Le lab 3 installe <b>Wazuh</b> (serveur, agent) et y écrit une règle sur fail2ban. La
+détection d'une <b>fuite d'information</b>, annoncée en séance 1 comme le lab 3, est finalement le bonus du lab 2
+(règle Suricata).
+</div>
+
+<h3 id="ch12-splunk">12.1 Lab 2 : Splunk, ses forwarders et les Event IDs</h3>
+<p><b>Splunk</b> (propriétaire, Cisco) capture, indexe et corrèle des données en temps réel ; rapports, alertes et
+tableaux de bord en font un <b>SIEM tout-en-un</b>, « comparativement à Elastic qui peut n'être qu'un puits de
+logs ». Version d'évaluation de Splunk Enterprise (60 jours). Installation « suivant, suivant » : pratique, mais
+« quand on est ingé, on reste un peu sur sa faim ».</p>
+<div class="tw"><table><thead><tr><th>Brique</th><th>Rôle</th><th>Port</th></tr></thead><tbody>
+<tr><td><b>Indexer</b> (« receiver »)</td><td>Reçoit et indexe les données des forwarders.</td><td><b>9997</b> (par convention ; <code>splunk enable listen 9997</code>)</td></tr>
+<tr><td><b>Search head</b></td><td>Interface web de recherche et d'administration.</td><td><b>8000</b></td></tr>
+<tr><td>Gestion / serveur de déploiement</td><td>API et pilotage des forwarders (« Ajouter des données → Transférer »).</td><td><b>8089</b></td></tr>
+<tr><td>KV store</td><td>Base interne (mongod).</td><td>8191</td></tr>
+<tr><td><b>Universal forwarder</b></td><td>Agent <b>léger</b> sur les systèmes surveillés, logs au format Splunk.</td><td>sortant vers 9997</td></tr>
+<tr><td><b>Heavy forwarder</b></td><td>Agent <b>lourd</b>, un « parseur » pour les logs d'autres serveurs (HTTP, SNMP, syslog).</td><td>sortant vers 9997</td></tr>
+</tbody></table></div>
+<div class="example"><div class="t">Les commandes clés</div>
+<pre><code>/opt/splunk/bin/splunk start --accept-license
+/opt/splunk/bin/splunk enable boot-start -systemd-managed 1     # lancement au démarrage
+/opt/splunk/bin/splunk enable listen 9997                       # le receiver écoute
+ss -tulpn | grep -E ':(8000|8089|9997|8191)'                    # ports ouverts (et pare-feu !)
+
+# sur le forwarder Linux
+/opt/splunkforwarder/bin/splunk add forward-server &lt;IP_RECEIVER&gt;:9997
+/opt/splunkforwarder/bin/splunk status                           # forwarder actif ?
+/opt/splunkforwarder/bin/splunk list forward-server              # « Active forwards »
+/opt/splunkforwarder/bin/splunk add monitor /var/log/            # surveiller /var/log (droits de lecture !)</code></pre>
+</div>
+<div class="tw"><table><thead><tr><th>Événement redouté (Windows)</th><th>Event ID</th></tr></thead><tbody>
+<tr><td>Authentification <b>réussie</b></td><td><b>4624</b></td></tr>
+<tr><td>Échec d'authentification (mauvais mot de passe, compte inconnu)</td><td><b>4625</b> — souvent à activer dans la <b>stratégie d'audit</b> (succès et échecs)</td></tr>
+<tr><td>Changement / réinitialisation de mot de passe</td><td><b>4723</b> (par l'utilisateur) / <b>4724</b> (par un tiers, un admin)</td></tr>
+<tr><td>Création / activation / désactivation / suppression / modification d'un compte</td><td><b>4720</b> / 4722 / 4725 / <b>4726</b> / 4738 (renommage 4781)</td></tr>
+</tbody></table></div>
+<ul>
+<li>Journaux Windows : extension <b>.evtx</b>, configurés par les clés <code>HKLM\Software\Microsoft\Windows\CurrentVersion\WINEVT\Channels</code>. Des sites associent les Event IDs aux <b>techniques du MITRE</b> (4625 ↔ force brute, 4720 ↔ création de compte…).</li>
+<li>Filtre et alerte : <code>source="WinEventLog:Security" EventCode IN (4625, 4720, 4722, 4723, 4724, 4725, 4726, 4738, 4781)</code>, enregistré <b>comme alerte</b> avec une priorité ; les alertes déclenchées se lisent dans « Activité ».</li>
+<li>Sans agent dédié : <b>Sysmon</b> (suite Sysinternals) enrichit la journalisation Windows via un fichier XML ; ses Event IDs : 1 création de processus, 3 connexion réseau, 8 CreateRemoteThread, 10 accès à un processus, 11 création de fichier…</li>
+<li>Linux : chercher les mêmes événements dans <code>/var/log/auth.log</code> (« Failed password », « Invalid user », changement de mot de passe, ajout ou suppression d'utilisateur). Les événements Linux sont « plus touchy » : selon la distribution, l'outil qui les génère n'est pas dans le noyau.</li>
+<li>Tableau de bord : alertes Windows et Linux côte à côte sur 24 h, rafraîchies toutes les 30 s ; la syntaxe « à la SQL » enchaîne par des <b>pipes</b> : <code>* | stats count by host</code> (camembert par système), <code>| timechart count by sourcetype</code> (évolution dans le temps).</li>
+</ul>
+
+<h3 id="ch12-suricata">12.2 Lab 2 : la sonde réseau Suricata</h3>
+<p><b>Suricata</b> : NIDS libre (fondation <b>OISF</b>), branché sur un <b>port mirroring</b> du commutateur ou du
+routeur de sortie, aux <b>points frontières</b> du réseau. Il a sa propre base de connaissances des attaques réseau
+et génère des alertes tout seul ; Splunk ne surveille nativement que les ports, « loin d'être aussi complet ».
+La distribution <b>SELKS</b> réunit Suricata, ELK et Scirius.</p>
+<div class="steps" id="anim-suricata">
+<div class="step"><b>1. Lancer</b> <span class="who">interface physique</span><br><code>suricata -c /etc/suricata/suricata.yaml -i &lt;interface&gt;</code></div>
+<div class="step"><b>2. Des règles</b> <span class="who">Emerging Threats</span><br>Le projet <b>Emerging Threats</b> (Proofpoint) fournit des jeux de signatures pour Suricata et Snort : <b>ET Open</b>, gratuit et communautaire, et <b>ET Pro</b>, commercial. Test : <code>curl http://www.testmyids.com/</code> déclenche une alerte (« id check returned root »).</div>
+<div class="step"><b>3. Les tenir à jour</b> <span class="who">suricata-update + cron</span><br>Une archive téléchargée à la main est <b>figée</b> : la sonde devient aveugle aux menaces récentes. Solution : <code>suricata-update</code> chaque nuit : <code>0 0 * * * suricata-update &gt;&gt; /var/log/suricata/update.log 2&gt;&amp;1</code> (puis rechargement de Suricata).</div>
+<div class="step"><b>4. Exporter vers le SIEM</b> <span class="who">EVE JSON</span><br>Le format <b>EVE JSON</b> (<code>/var/log/suricata/eve.json</code>) est ajouté en surveillance dans Splunk. Requêtes : les alertes (<code>alert.signature_id=*</code>), un user-agent « marqueur », ou les requêtes HTTP vers un site suspect : <code>event_type="http" http.hostname="example.com"</code>.</div>
+<div class="step"><b>5. Rejouer une capture</b> <span class="who">forensic</span><br><code>suricata -r capture.pcap -l &lt;nouveau dossier&gt;</code> : Suricata n'écoute pas le réseau, il analyse le fichier ; on ajoute le dossier aux moniteurs Splunk et on cherche <code>event_type="alert"</code> sur la bonne période (capture de 2019 : élargir la fenêtre de temps). Pour tester la réactivité en direct, on rejoue le pcap sur le réseau (tcpreplay, GopherCap).</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-suricata')">▶ Lancer l'animation</button>
+<div class="example"><div class="t">La capture forensic : une attaque, sans ouvrir Wireshark</div>
+Les alertes Suricata suffisent à conclure : téléchargement d'exécutables depuis un domaine suspect, puis trafic
+de <b>commande et contrôle</b> du malware <b>Emotet</b>, puis check-in et <b>exfiltration</b> vers des serveurs de
+<b>Trickbot</b> (liste des processus, sorties de <code>nltest</code>, <code>ipconfig</code>, <code>net view</code>,
+découverte de l'IP publique). Une chaîne d'infection classique Emotet → Trickbot sur un poste interne.
+</div>
+<div class="callout"><div class="t">Bonus : détecter une fuite d'information (la question d'entretien)</div>
+Nom de code d'un projet secret, ici <code>CORP-PROJET-33852</code> (l'énoncé en fournit un du même format). Règle dans <code>/etc/suricata/rules/local.rules</code>,
+déclarée dans <code>rule-files</code> de <code>suricata.yaml</code> :
+<pre><code>alert http any any -&gt; any any (msg:"Fuite projet CORP-PROJET-33852"; flow:established,to_server;
+    http.request_body; content:"CORP-PROJET-33852"; classtype:policy-violation; sid:1000001; rev:1;)</code></pre>
+Test : <code>curl -d 'CORP-PROJET-33852' http://example.com</code>. Limite : la chaîne est invisible dans une
+<b>archive</b> ou un <b>PDF</b> compressé (Suricata ne décompresse que l'encodage de transport HTTP), et dans du
+<b>HTTPS</b>. Pistes : extraire les fichiers transférés (<b>file-store</b>) puis les décompresser et les analyser
+(YARA), ou un proxy avec déchiffrement TLS et DLP, ou un agent sur le poste.
+</div>
+
+<h3 id="ch12-wazuh">12.3 Lab 3 : Wazuh, serveur, agent et règle personnalisée</h3>
+<p><b>Wazuh</b>, plateforme de sécurité libre issue du HIDS <b>OSSEC</b> : contrairement à ELK, un outil cyber
+prêt à l'emploi (agents HIDS, décodeurs et règles XML, correspondance <b>MITRE ATT&amp;CK</b> native). Le serveur
+consomme beaucoup (au moins 4 Go et 3 CPU) ; l'agent de 500 Mo à 1 Go de RAM selon l'énoncé.</p>
+<div class="tw"><table><thead><tr><th>Composant</th><th>Rôle</th><th>Port</th></tr></thead><tbody>
+<tr><td><b>Agent</b></td><td>HIDS sur la machine surveillée : lit les journaux, contrôle l'intégrité des fichiers (FIM), la conformité (SCA).</td><td>vers 1514 (événements), 1515 (enrôlement)</td></tr>
+<tr><td><b>Manager</b></td><td>Reçoit, <b>décode</b> et applique les <b>règles</b> ; service <code>wazuh-manager</code>.</td><td>API 55000</td></tr>
+<tr><td><b>Indexer</b></td><td>Stockage et recherche des alertes (dérivé d'OpenSearch).</td><td>9200</td></tr>
+<tr><td><b>Dashboard</b></td><td>Interface web : agents, recherche d'événements, vue MITRE ATT&amp;CK.</td><td>443 (<code>https://localhost</code>)</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Enrôler l'agent</b> : procédure « Deploy new agent » du dashboard ; sinon, adresse du manager dans la balise <code>&lt;address&gt;</code> de <code>/var/ossec/etc/ossec.conf</code>, <code>agent-auth -m &lt;IP_MANAGER&gt; -A &lt;nom&gt;</code>, redémarrage. Pièges rencontrés : un agent plus récent que le manager est refusé ; Debian 12 n'écrit pas <code>auth.log</code> sans <b>rsyslog</b>.</li>
+<li><b>Configuration centralisée</b> : sur le serveur, <code>/var/ossec/etc/shared/default/agent.conf</code> déclare les fichiers à lire (<code>&lt;localfile&gt;</code> <code>/var/log/auth.log</code>, format syslog) ; il est poussé aux agents (vérifier qu'il est identique côté agent).</li>
+<li><b>Test SSH</b> : des connexions réussies et une tentative sur un utilisateur inexistant remontent, avec une colonne <b>Technique(s)</b> qui renvoie au MITRE ATT&amp;CK (règles 5715 connexion réussie, 5710 utilisateur inexistant, liée à la devinette de mot de passe).</li>
+</ul>
+<div class="steps" id="anim-wazuh-regle">
+<div class="step"><b>1. Tout archiver</b> <span class="who">serveur</span><br><code>&lt;logall&gt;yes&lt;/logall&gt;</code> et <code>&lt;logall_json&gt;yes&lt;/logall_json&gt;</code> dans <code>ossec.conf</code> : le manager garde tous les journaux reçus, même sans alerte.</div>
+<div class="step"><b>2. fail2ban sur l'agent</b> <span class="who">agent</span><br>Une politique de bannissement (ex. 3 échecs en 120 s → banni 300 s).</div>
+<div class="step"><b>3. Le décodeur</b> <span class="who">serveur, local_decoder.xml</span><br>(l'énoncé écrit <code>local_decoders.xml</code> ; le fichier fourni par Wazuh 4.x est au singulier.)<br><br>Il extrait des champs d'une ligne brute : <code>&lt;prematch&gt;</code> pour reconnaître la ligne « Ban/Unban », <code>&lt;regex&gt;</code> et <code>&lt;order&gt;jail, action, srcip&lt;/order&gt;</code>.</div>
+<div class="step"><b>4. La règle</b> <span class="who">serveur, local_rules.xml</span><br>Elle évalue les champs décodés : <code>&lt;rule id="100006" level="15"&gt;</code>, <code>&lt;decoded_as&gt;</code>, <code>&lt;action&gt;Ban&lt;/action&gt;</code>, une description avec <code>$(srcip)</code>, une technique MITRE (T1110, force brute). Niveau 15 : le maximum.</div>
+<div class="step"><b>5. Collecter le fichier</b> <span class="who">serveur, agent.conf</span><br>Ajouter un <code>&lt;localfile&gt;</code> pour <code>/var/log/fail2ban.log</code>.</div>
+<div class="step"><b>6. Tester et redémarrer</b> <span class="who">serveur</span><br><code>wazuh-logtest</code> rejoue une ligne (phases de prédécodage, décodage, règle), <code>wazuh-analysisd -t</code> vérifie la syntaxe, puis <code>systemctl restart wazuh-manager</code>.</div>
+<div class="step"><b>7. Provoquer un ban</b> <span class="who">agent</span><br>Quelques échecs SSH : fail2ban bannit, et une alerte de <b>niveau 15</b> portant notre description apparaît dans le dashboard.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-wazuh-regle')">▶ Lancer l'animation</button>
+
+<h3 id="ch12-compare">12.4 Les trois labs côte à côte</h3>
+<div class="tw"><table><thead><tr><th></th><th>Lab 1 : ELK</th><th>Lab 2 : Splunk + Suricata</th><th>Lab 3 : Wazuh</th></tr></thead><tbody>
+<tr><td>Nature</td><td>ETL de dataviz libre, exploité en SIEM</td><td>SIEM propriétaire tout-en-un + NIDS libre</td><td>Plateforme cyber libre, à base de HIDS</td></tr>
+<tr><td>Collecte</td><td>Logstash (fichiers), Beats</td><td>Universal / heavy forwarders ; EVE JSON de Suricata</td><td>Agents Wazuh ; syslog pour l'équipement fermé</td></tr>
+<tr><td>Normalisation</td><td>Filtres Logstash : Grok, csv, date, geoip</td><td>Extraction de champs par Splunk (sourcetype, JSON)</td><td>Décodeurs XML</td></tr>
+<tr><td>Détection</td><td>Règles Sigma (ElastAlert) écrites à part</td><td>Recherches SPL enregistrées comme alertes ; règles Suricata</td><td>Règles XML (niveau, MITRE)</td></tr>
+<tr><td>Sources du lab</td><td>fail2ban.log, auth.log, Packetbeat</td><td>Event IDs Windows, auth.log Linux, trafic réseau et pcap</td><td>auth.log, fail2ban.log</td></tr>
+<tr><td>MITRE ATT&amp;CK</td><td>À faire soi-même</td><td>Correspondance Event ID ↔ technique à chercher</td><td>Affiché nativement dans les alertes</td></tr>
+</tbody></table></div>
+<div class="viz"><div class="t">S'entraîner : « Dans le lab 2 ou 3, comment avez-vous fait ? »</div>
+<div class="vz-grid g3">
+<button class="vz-c k-blue"><span class="n">Splunk</span><h5>Comment une machine envoie-t-elle ses logs ?</h5><span class="q">Forwarder → receiver 9997</span><span class="more"><span class="t">Réponse</span>Le receiver écoute (<code>splunk enable listen 9997</code>) ; on installe un universal forwarder sur la machine et on lui donne le receiver (<code>add forward-server IP:9997</code>), puis les fichiers à suivre (<code>add monitor /var/log/</code>). Vérifier avec <code>splunk status</code>, <code>list forward-server</code> et les ports ouverts.</span></button>
+<button class="vz-c k-blue"><span class="n">Splunk</span><h5>Quels Event IDs pour les événements redoutés ?</h5><span class="q">4625, 4723/4724, 4720…4726</span><span class="more"><span class="t">Réponse</span>4624 succès, 4625 échec (activer l'audit des échecs), 4723/4724 mot de passe changé/réinitialisé, 4720 création, 4722/4725 activation/désactivation, 4726 suppression, 4738 modification ; filtre <code>EventCode IN (…)</code> enregistré comme alerte.</span></button>
+<button class="vz-c k-amber"><span class="n">Suricata</span><h5>Pourquoi pas une archive de règles ?</h5><span class="q">Figée dans le temps</span><span class="more"><span class="t">Réponse</span>Elle rend la sonde aveugle aux menaces nouvelles. <code>suricata-update</code> lancé chaque nuit par cron, avec un journal dans <code>update.log</code>, puis rechargement.</span></button>
+<button class="vz-c k-amber"><span class="n">Suricata</span><h5>Comment analyser une capture sans Wireshark ?</h5><span class="q">suricata -r</span><span class="more"><span class="t">Réponse</span>Rejouer le pcap avec <code>-r</code> et un dossier de logs dédié (<code>-l</code>), suivre son <code>eve.json</code> dans Splunk, filtrer <code>event_type="alert"</code> sur la bonne période : les signatures (C2 Emotet, exfiltration Trickbot) qualifient l'attaque.</span></button>
+<button class="vz-c k-red"><span class="n">Suricata</span><h5>Comment détecter une fuite d'information ?</h5><span class="q">Règle locale sur le contenu HTTP</span><span class="more"><span class="t">Réponse</span>Une règle dans <code>local.rules</code> : <code>alert http … http.request_body; content:"CORP-PROJET-33852"; sid:1000001;</code>. Limites : archive, PDF compressé, HTTPS → extraction de fichiers et analyse, proxy TLS + DLP, agent sur le poste.</span></button>
+<button class="vz-c k-green"><span class="n">Wazuh</span><h5>Comment l'agent sait-il quel fichier lire ?</h5><span class="q">agent.conf partagé</span><span class="more"><span class="t">Réponse</span>Sur le serveur, <code>/var/ossec/etc/shared/default/agent.conf</code> contient un <code>&lt;localfile&gt;</code> par fichier (auth.log, fail2ban.log, format syslog) ; le manager le pousse aux agents du groupe.</span></button>
+<button class="vz-c k-green"><span class="n">Wazuh</span><h5>Décodeur ou règle : qui fait quoi ?</h5><span class="q">Extraire / évaluer</span><span class="more"><span class="t">Réponse</span>Le décodeur (<code>local_decoder.xml</code>) extrait des champs de la ligne brute (jail, action, srcip) ; la règle (<code>local_rules.xml</code>) les évalue et fixe le niveau (15), la description et la technique MITRE. On teste avec <code>wazuh-logtest</code>.</span></button>
+<button class="vz-c k-purple"><span class="n">Choix</span><h5>Pourquoi des HIDS plutôt que tous les logs ?</h5><span class="q">L'agent connaît son système</span><span class="more"><span class="t">Réponse</span>L'agent connaît les attaques et vulnérabilités de son système et remonte presque des alertes : beaucoup moins de Grok et de corrélation au centre. Pour un pare-feu fermé, du syslog.</span></button>
+<button class="vz-c k-purple"><span class="n">Choix</span><h5>NIDS ou HIDS ?</h5><span class="q">Frontière réseau / cœur du système</span><span class="more"><span class="t">Réponse</span>Le NIDS (Suricata) voit le trafic aux points frontières via un port mirroring ; le HIDS (agent Splunk ou Wazuh) voit les événements du noyau et les journaux de la machine. Les deux se complètent.</span></button>
+</div>
+<div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch13"><span class="num">13.</span> Mises en situation</h2>
 <details class="case"><summary>Cas 1 — Expliquer le schéma en deux minutes<span class="sit">On vous demande de décrire un SOC complet à un DAF.</span></summary><div>
 Un SOC, ce sont des <b>hommes</b> (L1 qui trient H24, L2 qui enquêtent et écrivent les règles, L3 experts et
 crise, un SOC manager), des <b>processus</b> (ticket, escalade, PDCA) et des <b>outils</b> : le SIRP (ticketing)
@@ -1573,15 +1992,60 @@ qui prouve que chaque alerte se déclenche ; puis on ajoute les options (VRM, CT
 élargissant le périmètre tous les 6 à 12 mois. Briques libres (ELK, Wazuh, OpenVAS) et bons ingénieurs plutôt
 qu'un SOCaaS propriétaire hors de prix.
 </div></details>
+<details class="case"><summary>Cas 13 — Une vulnérabilité à 9.8 sur un robot de production<span class="sit">Le MSSP appelle le directeur d'usine à 8 h : faut-il arrêter la chaîne ?</span></summary><div>
+Pas sur le seul score. Vérifier d'abord la <b>source</b> : la CVE vient-elle d'un <b>CNA</b> (sinon, ce n'est
+peut-être pas une CVE) ? Le <b>CPE</b> correspond-il vraiment au robot inventorié ? Puis les deux indicateurs qui
+font décider : la <b>probabilité d'exploitation</b> (le chemin d'attaque est-il réaliste ?) et l'<b>exploitation
+confirmée</b> (quelqu'un l'a-t-il déjà utilisée ?). Une 9.8 inexploitable et jamais exploitée n'impose pas d'arrêt
+immédiat ; une 5 exploitée dans la nature peut l'imposer. On rend la réponse lisible au directeur : un tableau de
+bord et une consigne claire, et c'est lui qui décide de la fenêtre d'arrêt.
+</div></details>
+<details class="case"><summary>Cas 14 — « Je signe, et dans quinze jours je suis cybersurveillé »<span class="sit">Un nouveau client, peu mature, attend une couverture totale immédiate.</span></summary><div>
+Corriger l'attente : une étude préalable (visite de trois semaines, souvent un <b>audit</b>) pour cartographier
+et fixer le <b>périmètre</b>, qui est l'objet du contrat. Démarrer sur quelques actifs critiques (AD, serveur
+applicatif, logs des pare-feu), fournir une procédure si le client veut poser les agents lui-même, tester les
+événements redoutés vendus (cyber-range puis sur site) et le rapport hebdomadaire avant de dire « je surveille ».
+Prévenir que les premiers mois seront bruyants (environ six mois de stabilisation), puis élargir tous les six
+mois à un an.
+</div></details>
+<details class="case"><summary>Cas 15 — Partager un IOC qui trahit votre logiciel métier<span class="sit">Votre hunter a trouvé l'IOC d'une attaque visant le progiciel de votre salle de marché.</span></summary><div>
+Le classer avant de le diffuser : il révèle un logiciel utilisé, donc il est au moins <b>sensible</b> (règles de
+la PPST et de l'II 901) : il n'ira qu'au cercle de confiance (l'InterCERT bancaire, des CSIRT connus), avec un
+marquage <b>TLP</b> (par exemple AMBER) et <b>PAP</b> qui dit comment l'exploiter. Un IOC sans enjeu irait dans
+l'InterCERT-FR ; un IOC classifié (ISC, IGI 1300) ne passerait que par des réseaux protégés ou des chiffreurs
+agréés. Format : syslog ou CEF si c'est un log, IODEF ou IDMEF sinon, ou les règles natives si tous ont le même
+SIEM.
+</div></details>
+<details class="case"><summary>Cas 16 — Où placer sa règle dans une kill chain connue ?<span class="sit">Une entreprise voisine a été compromise par la chaîne HTML → ISO → LNK → DLL → Cobalt Strike.</span></summary><div>
+On retrouve la chaîne et ses techniques dans le <b>MITRE ATT&amp;CK</b>, et dans D3FEND les artefacts observables.
+Une entreprise raisonne en <b>criticité et coût</b> (un État, qui veut imputer, laisserait l'attaquant progresser
+pour l'observer). Le point le moins cher : le <b>montage d'un ISO</b> sur un poste de bureau, un événement Windows
+qu'un utilisateur normal ne produit pas, ou le <b>hash</b> du binaire connu : une règle simple coupe la chaîne. Une
+règle sur des IP est fragile (elles changent). Garder en tête la lecture standard de la pyramide : bloquer des
+TTP gêne bien plus l'attaquant qu'un hash.
+</div></details>
+<details class="case"><summary>Cas 17 — « Prouvez-moi que ça marche »<span class="sit">Le RSSI client doute que la création d'un compte à privilèges dans son AD déclenche une alerte.</span></summary><div>
+C'est le rôle de la <b>purple team</b> : rejouer le scénario (Atomic Red Team, CALDERA, d'après le MITRE) sur une
+<b>cyber-range</b> ou un environnement virtualisé, puis chez le client, et montrer l'alerte au SOC. Tant que ce
+n'est pas prouvé, la règle n'est pas bonne. Le même jeu de tests sert de <b>non-régression</b> à chaque montée de
+version du SIEM, et des exercices à l'aveugle vérifient aussi le facteur humain (un N1 qui classe en faux
+positif) et les playbooks.
+</div></details>
+<details class="case"><summary>Cas 18 — Surveiller des usines au bout du monde<span class="sit">Un groupe international veut un SOC interne couvrant des sites africains à faible débit.</span></summary><div>
+Ne pas tout rapatrier : le débit coûte cher et manque. Architecture <b>décentralisée ou mixte</b> : un SIEM sur
+les sites lointains, qui ne remonte que ses alertes au SOC central (ce qui règle aussi, pour un prestataire, la
+question du RGPD). Démarrer sur une petite part des actifs (quelques pour cent, des serveurs critiques) et
+intégrer de nouveaux périmètres chaque année : la couverture totale n'est pas un objectif réaliste.
+</div></details>
 
 <!-- ===================================================================== -->
-<h2 id="acronymes"><span class="num">11.</span> Acronymes du cours</h2>
+<h2 id="acronymes"><span class="num">14.</span> Acronymes du cours</h2>
 <div class="exam"><div class="t">À apprendre par cœur</div>
-Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœur, c'est du vocabulaire, c'est un minimum ». Seuls les sigles vus dans le cours et le lab 1 figurent ici.
+Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœur, c'est du vocabulaire, c'est un minimum ». Seuls les sigles vus dans le cours et les labs figurent ici.
 </div>
 
 <div class="vz-recite" data-recite="acronymes-inf5057">
-<h3 id="acro-soc">11.1 SOC, NOC et organisation</h3>
+<h3 id="acro-soc">14.1 SOC, NOC et organisation</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>SOC</b></td><td>Security Operation Center</td><td>Centre de cybersurveillance : hommes, processus et outils ; détecte, alerte, agit/aide.</td></tr>
 <tr><td><b>SOCaaS</b></td><td>SOC as a Service</td><td>SOC externalisé facturé par abonnement mensuel auprès d'un prestataire.</td></tr>
@@ -1601,7 +2065,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>OODA</b></td><td>Observe – Orient – Decide – Act</td><td>Boucle de décision rapide en situation d'incident (temps court).</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-options">11.2 Options du SOC, menace et réponse à incident</h3>
+<h3 id="acro-options">14.2 Options du SOC, menace et réponse à incident</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>VRM</b></td><td>Vulnerability Risk Management</td><td>Scan automatique et périodique des actifs depuis une VM interne chez le client (OpenVAS, Nessus).</td></tr>
 <tr><td><b>CTI</b></td><td>Cyber Threat Intelligence</td><td>Renseignement sur les cybermenaces ; utile en SOC une fois croisé avec l'inventaire (CVE ↔ CPE).</td></tr>
@@ -1623,7 +2087,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>RETEX</b></td><td>Retour d'expérience</td><td>Dernière phase de la réponse à incident pour améliorer règles et procédures.</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-defense">11.3 Défense, sondes, réseau et cadre légal</h3>
+<h3 id="acro-defense">14.3 Défense, sondes, réseau et cadre légal</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>IDS</b></td><td>Intrusion Detection System</td><td>Détecteur d'intrusion : observe, détecte et alerte sans bloquer.</td></tr>
 <tr><td><b>IPS</b></td><td>Intrusion Prevention System</td><td>Détecteur couplé à un pare-feu qui bloque automatiquement (risque de blocage légitime).</td></tr>
@@ -1654,7 +2118,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>OIV</b></td><td>Opérateur d'importance vitale</td><td>Entité soumise à des obligations réglementaires strictes de cybersurveillance.</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-siem">11.4 SIEM, langages de règles et pile Elastic (lab 1)</h3>
+<h3 id="acro-siem">14.4 SIEM, langages de règles et pile Elastic (lab 1)</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>SIEM</b></td><td>Security Information and Event Management</td><td>Log collector (5 fonctions) + Detect, Alert, Display ; brique technique intégrée au SOC.</td></tr>
 <tr><td><b>ELK</b></td><td>Elasticsearch – Logstash – Kibana</td><td>Suite libre exploitée en SIEM, mais dont le flux réel est <b>L → E → K</b>.</td></tr>
@@ -1665,10 +2129,49 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>AQL</b></td><td>Ariel Query Language</td><td>Langage de requêtes et de règles d'IBM QRadar.</td></tr>
 <tr><td><b>YARA-L</b></td><td>YARA Log Language</td><td>Langage de détection utilisé par Google Security Operations (ex-Chronicle).</td></tr>
 </tbody></table></div>
+
+<h3 id="acro-partage">14.5 Séance 2 : partage de la menace, qualifications et labs 2-3</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>CNA</b></td><td>CVE Numbering Authority</td><td>Organisme habilité à attribuer et publier des CVE : la confiance dans la source.</td></tr>
+<tr><td><b>NIST</b></td><td>National Institute of Standards and Technology</td><td>Agence américaine qui valide et enrichit les CVE (base NVD).</td></tr>
+<tr><td><b>CVSS</b></td><td>Common Vulnerability Scoring System</td><td>Note de sévérité (9.8, 5.2…) ; insuffisante seule pour décider de patcher.</td></tr>
+<tr><td><b>EPSS</b></td><td>Exploit Prediction Scoring System</td><td>Probabilité d'exploitation d'une CVE (nom courant, non cité à l'oral).</td></tr>
+<tr><td><b>KEV</b></td><td>Known Exploited Vulnerabilities</td><td>Catalogue de la CISA des vulnérabilités exploitées (exploitation confirmée).</td></tr>
+<tr><td><b>TLP</b></td><td>Traffic Light Protocol</td><td>Marquage de diffusion : RED, AMBER+STRICT, AMBER, GREEN, CLEAR.</td></tr>
+<tr><td><b>PAP</b></td><td>Permissible Action Protocol</td><td>Marquage de l'exploitation autorisée d'une information partagée.</td></tr>
+<tr><td><b>ISC</b></td><td>Informations et supports classifiés</td><td>Secret ou Très Secret, régis par l'IGI 1300.</td></tr>
+<tr><td><b>IGI 1300</b></td><td>Instruction générale interministérielle n° 1300</td><td>Règles de protection du secret de la défense nationale.</td></tr>
+<tr><td><b>PPST</b></td><td>Protection du potentiel scientifique et technique de la Nation</td><td>Cadre des informations sensibles (avec l'II 901).</td></tr>
+<tr><td><b>CEF</b></td><td>Common Event Format</td><td>Format de log structuré, standard de fait (dérivé par Grok d'un log brut).</td></tr>
+<tr><td><b>IODEF</b></td><td>Incident Object Description Exchange Format</td><td>Format d'échange d'incidents et d'IOC (RFC 5070).</td></tr>
+<tr><td><b>IDMEF</b></td><td>Intrusion Detection Message Exchange Format</td><td>Format d'échange des alertes de détection d'intrusion (RFC 4765).</td></tr>
+<tr><td><b>MISP</b></td><td>Malware Information Sharing Platform</td><td>Plateforme libre de partage d'IOC.</td></tr>
+<tr><td><b>FIRST</b></td><td>Forum of Incident Response and Security Teams</td><td>Réseau mondial des CSIRT.</td></tr>
+<tr><td><b>CALID</b></td><td>Centre d'analyse en lutte informatique défensive</td><td>CERT du ministère des Armées (Rennes) ; N3 et hunters.</td></tr>
+<tr><td><b>LID</b></td><td>Lutte informatique défensive</td><td>Anticipation, détection et réaction aux incidents (cyberdéfense).</td></tr>
+<tr><td><b>CND</b> (ex-<b>DIRISI</b>)</td><td>Opérateur des télécoms des armées</td><td>« L'Orange des armées », le plus gros SOC du ministère.</td></tr>
+<tr><td><b>CPCO</b></td><td>Centre de planification et de conduite des opérations</td><td>Abrite le CO Cyber, qui décide de couper, patcher, intervenir.</td></tr>
+<tr><td><b>ATT&amp;CK</b></td><td>Adversarial Tactics, Techniques &amp; Common Knowledge</td><td>Base publique du MITRE : 14 tactiques, techniques et procédures.</td></tr>
+<tr><td><b>TTP</b></td><td>Tactiques, techniques et procédures</td><td>Modes opératoires d'un attaquant ; le haut de la pyramide de la douleur.</td></tr>
+<tr><td><b>D3FEND</b></td><td>Référentiel de défense du MITRE</td><td>Associe à chaque technique d'attaque les artefacts observables.</td></tr>
+<tr><td><b>DORA</b></td><td>Digital Operational Resilience Act</td><td>Règlement européen : tests de résilience obligatoires pour la finance.</td></tr>
+<tr><td><b>PDIS</b></td><td>Prestataire de détection des incidents de sécurité</td><td>Qualification ANSSI de la cybersurveillance (environ 400 exigences).</td></tr>
+<tr><td><b>PRIS</b></td><td>Prestataire de réponse aux incidents de sécurité</td><td>Qualification ANSSI de la réponse à incident (CSIRT).</td></tr>
+<tr><td><b>PASSI</b></td><td>Prestataire d'audit de la sécurité des SI</td><td>Qualification ANSSI de l'audit.</td></tr>
+<tr><td><b>NDA</b></td><td>Non-Disclosure Agreement</td><td>Accord de confidentialité du contrat de cybersurveillance.</td></tr>
+<tr><td><b>CTH</b></td><td>Cyber Threat Hunting</td><td>Recherche proactive de menaces et d'IOC, activité d'un CSIRT/CERT (les hunters).</td></tr>
+<tr><td><b>EPP</b></td><td>Endpoint Protection Platform</td><td>Protection des postes (antimalware) ; complétée par l'EDR, le XDR, le NDR ou un service MDR.</td></tr>
+<tr><td><b>OISF</b></td><td>Open Information Security Foundation</td><td>Fondation qui porte Suricata.</td></tr>
+<tr><td><b>EVE</b></td><td>Extensible Event Format</td><td>Sortie JSON de Suricata (<code>eve.json</code>) reprise par le SIEM.</td></tr>
+<tr><td><b>ET</b></td><td>Emerging Threats</td><td>Jeux de règles Suricata/Snort (ET Open gratuit, ET Pro commercial).</td></tr>
+<tr><td><b>UF</b></td><td>Universal Forwarder</td><td>Agent léger de Splunk qui envoie les journaux au receiver (9997).</td></tr>
+<tr><td><b>FIM</b></td><td>File Integrity Monitoring</td><td>Contrôle d'intégrité des fichiers par l'agent Wazuh.</td></tr>
+<tr><td><b>SCA</b></td><td>Security Configuration Assessment</td><td>Évaluation de conformité de la configuration par l'agent Wazuh.</td></tr>
+</tbody></table></div>
 </div>
 
 <!-- ===================================================================== -->
-<h2 id="qcm-sec"><span class="num">12.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
+<h2 id="qcm-sec"><span class="num">15.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
 <p><b>Une seule bonne réponse par question</b>, ordre tiré au hasard, correction expliquée.</p>
 <div id="qcm"></div>
 
@@ -1676,7 +2179,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 </div>
 
 <button id="top" title="Haut de page">↑</button>
-<script src="qcm.js?v=5"></script>
+<script src="qcm.js?v=6"></script>
 <script src="../assets/app.js?v=39"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'inf5057');</script>
 </body>
