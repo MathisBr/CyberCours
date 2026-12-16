@@ -34,13 +34,20 @@ Le fil rouge : <b>traduire les événements redoutés du RSSI en IOC, puis en r�
 <h2 id="essentiel">★ L'essentiel — à relire la veille</h2>
 
 <div class="exam"><div class="t">Le format de l'examen (annoncé à l'oral)</div>
-Contrôle <b>sur table, vendredi</b>, « simple, sur tout ce qu'on a vu ».
+Contrôle <b>vendredi 18/12</b>, « simple, sur tout ce qu'on a vu ». Annoncé « sur table » en séance 1, il se passe en
+fait <b>sur votre ordinateur</b> (séance 3) : on démarre sur une <b>clé USB</b> qui lance un <b>OS live au noyau
+signé</b> (une distribution Mageia, d'après l'oral) et un environnement d'examen verrouillé ; rien n'est écrit sur
+votre disque. À préparer avant : <b>désactiver le Secure Boot</b> (récupérer d'abord sa clé de récupération
+<b>BitLocker</b>), autoriser le démarrage USB, passer par le menu de démarrage (souvent F12), garder l'entrée de
+démarrage proposée par défaut ; tester la clé prêtée et le script de compatibilité, et arriver en avance.
 <b>Trois quarts des questions portent sur le schéma d'architecture du SOC</b> (§4) — « pas tant le
 schéma que le discours que j'ai mis autour » — et <b>un quart sur les labs</b> : « dans le lab, vous avez
 fait ci, ça… comment vous avez fait ? » (§9 et §12). Les définitions des sigles sont « à apprendre par cœur,
 c'est du vocabulaire, c'est un minimum ». Une question annoncée : <b>l'ordre réel de la pile ELK</b>.
-<b>Trois labs</b>, des règles de détection dans <b>trois produits différents</b> (lab 1 Elastic, lab 2 Splunk et Suricata, lab 3 Wazuh ;
+<b>Trois labs</b>, des règles de détection dans <b>trois produits différents</b> (lab 1 Elastic, lab 2 Splunk et Suricata ;
+lab 3 au choix : 3.1 ou 3.2, la collecte syslog, ou 3.3, Wazuh ;
 la détection d'une <b>fuite d'information</b>, question classique d'entretien, est le bonus du lab 2, §12.2) ; un lab est corrigé avant le contrôle.
+Côté cours, il faut savoir <b>expliquer comment fonctionne un EDR</b> (§13.4) : « faut quand même que vous sachiez expliquer ».
 Travail en binôme, mais « l'idée, c'est pas que l'autre le fasse » : chacun doit pouvoir tout expliquer.
 Détail des signaux : <a href="points-examen.html">page dédiée</a>.
 </div>
@@ -60,6 +67,11 @@ Détail des signaux : <a href="points-examen.html">page dédiée</a>.
 <li><b>ELK</b> s'écrit E-L-K mais le flux va <b>L → E → K</b> : <b>Logstash</b> (ETL : collecte, filtre, transforme) → <b>Elasticsearch</b> (stocke, indexe) → <b>Kibana</b> (visualise). ELK est un ETL de dataviz, pas un outil cyber. Agents : <b>Beats</b>.</li>
 <li>Volumétrie d'un grand groupe : <b>1 à 2 To de logs par jour</b> → <b>stratégie de rétention</b>. Logs de clients = données personnelles → <b>RGPD</b>. Une règle ratée peut coûter <b>tout le contrat</b>.</li>
 <li><b>CERT</b> est une marque déposée de Carnegie Mellon : en France et en Europe, on dit <b>CSIRT</b>.</li>
+<li><b>Antimalware</b> (ex-antivirus) : détection <b>statique</b> (empreintes de morceaux <b>invariants</b> du binaire, sur des <b>fichiers froids</b>, rapide, idéale pour une clé USB) + détection <b>dynamique</b> (comportement d'un binaire <b>chaud</b> : appels système, mémoire, au besoin en <b>sandbox</b>) + <b>scans d'intégrité</b> + <b>quarantaine</b>. Seul, il est « mort d'avance », mais on ne peut pas s'en passer.</li>
+<li><b>EDR</b> = antimalware (statique + dynamique) + <b>HIDS</b> (comportement du système lui-même : noyau, appels système, mémoire, logs, IOC, machine learning) + pilotage du <b>pare-feu personnel</b>. <b>XDR</b> = EDR + <b>logs externes</b> (sonde réseau, NDR). <b>EPP</b> = console centrale qui gère tous les postes. <b>MDR</b> = le tout opéré par un prestataire.</li>
+<li>Le malware qui se sait observé (outil qui surveille ses appels système, pilotes de VirtualBox) déclenche son <b>kill switch</b> : la sandbox doit être indétectable. Ne jamais tester son propre binaire sur <b>VirusTotal</b> : tout ce qu'on y dépose est partagé avec les éditeurs.</li>
+<li><b>Suricata ne déchiffre pas le HTTPS</b> : un pare-feu ou un proxy fait l'<b>inspection TLS</b> (certificat racine de l'entreprise poussé par GPO) ; sans déchiffrement, les empreintes <b>JA3/JA4</b> du handshake en clair repèrent un client ou un serveur malveillant.</li>
+<li><b>Station blanche</b> : toute clé USB y passe ; elle la <b>marque</b> d'un tampon numérique que l'antimalware du poste vérifie auprès d'un service central. Clé non tamponnée → alerte au RSSI (faute grave au ministère des Armées).</li>
 <li><b>Décider de patcher</b> (séance 2) : une CVE n'est fiable que si elle vient d'un <b>CNA</b> (enrichie ou non par le <b>NIST</b>) ; le <b>CPE</b> se heurte à l'inventaire du client ; la <b>sévérité</b> ne suffit pas : ce sont la <b>probabilité d'exploitation</b> et l'<b>exploitation confirmée</b> qui font décider le directeur de production.</li>
 <li><b>Partager un IOC</b> : il peut trahir un logiciel → non sensible, <b>sensible</b> (PPST, cercle de confiance) ou <b>classifié</b> (ISC, IGI 1300) ; marquage <b>TLP-PAP</b> ; formats <b>syslog</b> (RFC 5424) ou <b>CEF</b> pour les logs, <b>IODEF</b>/<b>IDMEF</b> pour les IOC ; même SIEM partout (l'État, « que du Splunk ») → règles natives. Réseaux : <b>InterCERT-FR</b> (~120), européen, <b>FIRST</b>, thématiques.</li>
 <li><b>MITRE ATT&amp;CK</b> : IOC publics <b>contextualisés</b> dans une kill chain de <b>14 tactiques</b> ; trois matrices (Enterprise, ICS, Mobile), chacune couplée à <b>D3FEND</b> (artefacts observables). Où couper : un <b>État</b> veut <b>imputer</b> (observer longtemps), une <b>entreprise</b> raisonne <b>criticité et coût</b> ; pyramide de la douleur (hash en bas, TTP en haut).</li>
@@ -1370,8 +1382,9 @@ normaliser. Développés avec la bibliothèque libre <b>libbeat</b>.</p>
 <div class="exam"><div class="t">Un quart du contrôle</div>
 « Dans le lab, vous avez fait ci, ça… comment vous avez fait ? » Savoir <b>expliquer</b> chaque étape, pas
 réciter une commande. Plan des labs : <b>lab 1</b> Elastic (ELK), <b>lab 2</b> Splunk (« le SIEM de tous les
-ministères »), <b>lab 3</b> une règle de détection de <b>fuite d'information</b>. Cette fiche ne couvre encore que
-le lab 1 : ce qu'il demande (§9.4), puis comment on l'a fait et ses pièges (<a href="#ch9-pratique">§9.5</a>).
+ministères »), <b>lab 3</b> au choix : collecte syslog (3.1, 3.2) ou Wazuh (3.3) ; la <b>fuite d'information</b> est le bonus du
+lab 2. Ce chapitre traite le lab 1 : ce qu'il demande (§9.4), puis comment on l'a fait et ses pièges
+(<a href="#ch9-pratique">§9.5</a>) ; les labs 2 et 3 sont au <a href="#ch12">§12</a>.
 </div>
 <div class="callout"><div class="t">Pourquoi ELK (introduction du lab)</div>
 Les commandes shell (<code>grep</code>, <code>sed</code>, <code>awk</code>) « montrent rapidement leurs limites
@@ -1619,7 +1632,7 @@ s'est imposé parce qu'il « faisait le taf » quand les SIEM sont apparus, il y
 gratuite</b> des <b>TTP</b> (tactiques, techniques et procédures) observées lors d'attaques, tenue par le MITRE
 (association à but non lucratif) et mise à jour <b>tous les six mois</b>. C'est le référentiel d'IOC
 <b>public</b>, accessible sans appartenir à un réseau, « la référence » : on y va, on récupère l'IOC et on le met
-en œuvre (c'est ce que fait le lab 3).
+en œuvre (c'est ce que fait le lab 3.3 avec Wazuh).
 </div>
 <div class="key-points">
 <li><b>Le génie du MITRE</b> : ne pas stocker les IOC en vrac avec un index, mais les <b>contextualiser</b> dans une <b>kill chain</b>. Un attaquant suit un scénario (observer, exploiter une vulnérabilité du pare-feu, pivoter, basculer sur la base, « et à la fin il me pète mon AD ») : à quel moment un IOC le révèle-t-il ?</li>
@@ -1793,15 +1806,16 @@ de version sans interruption.
 </div>
 
 <!-- ===================================================================== -->
-<h2 id="ch12"><span class="num">12.</span> Les labs 2 et 3 : Splunk et Suricata, Wazuh</h2>
+<h2 id="ch12"><span class="num">12.</span> Les labs 2 et 3 : Splunk et Suricata, syslog ou Wazuh</h2>
 <div class="exam"><div class="t">Ce que les labs changent par rapport au lab 1</div>
 Le lab 2 ne refait pas le lab 1 dans un autre outil : il <b>change de sources</b>. Au lieu d'un pare-feu
 (fail2ban), un <b>NIDS dont c'est le métier</b> (Suricata) ; au lieu de Beats, les <b>agents du SIEM</b> sur
 Windows et Linux, qui sont des <b>HIDS</b> lisant les événements du <b>noyau</b> (« ce qu'il y a de plus précieux pour
 savoir ce qui se passe sur un système »). « L'idée, ce n'est pas tant Splunk » : ce sont les <b>règles de
-corrélation</b>. Le lab 3 installe <b>Wazuh</b> (serveur, agent) et y écrit une règle sur fail2ban. La
-détection d'une <b>fuite d'information</b>, annoncée en séance 1 comme le lab 3, est finalement le bonus du lab 2
-(règle Suricata).
+corrélation</b>. Le lab 3 se choisit parmi <b>trois sujets</b> (séance 3, rendu vendredi matin), tous tournés vers le
+<b>poste de travail</b> : 3.1 et 3.2 ajoutent une collecte <b>syslog</b> au SIEM des labs 1 et 2, 3.3 installe
+<b>Wazuh</b> (serveur, agent) et y écrit une règle sur fail2ban. La détection d'une <b>fuite d'information</b>,
+annoncée en séance 1 comme le lab 3, est finalement le bonus du lab 2 (règle Suricata).
 </div>
 
 <h3 id="ch12-splunk">12.1 Lab 2 : Splunk, ses forwarders et les Event IDs</h3>
@@ -1873,10 +1887,33 @@ Test : <code>curl -d 'CORP-PROJET-33852' http://example.com</code>. Limite : la 
 (YARA), ou un proxy avec déchiffrement TLS et DLP, ou un agent sur le poste.
 </div>
 
-<h3 id="ch12-wazuh">12.3 Lab 3 : Wazuh, serveur, agent et règle personnalisée</h3>
+<div class="callout warn"><div class="t">Et le HTTPS ? (précision de la séance 3)</div>
+Suricata a besoin de <b>clair</b> : il savait autrefois faire lui-même le <b>Man-in-the-Middle</b>, mais sa fondation l'a
+retiré (« trop énergivore », « ce n'est pas notre boulot »). C'est donc à l'entreprise de lui fournir du clair :
+<ul>
+<li><b>Inspection TLS</b> par le <b>pare-feu</b> (ex. Fortinet) ou un <b>proxy</b> conçu pour cela : il casse le flux
+HTTPS et re-signe à la volée les certificats avec le <b>certificat racine de l'entreprise</b>, poussé dans tous les
+navigateurs par <b>GPO</b> pour qu'ils n'affichent aucun avertissement (c'est le cas de tous les réseaux de l'État).
+Le cadenas reste vert ; seul un outil dédié comme <b>CheckMyHTTPS</b> révèle qu'on est derrière un tel
+intermédiaire.</li>
+<li>Pour amener ce flux à Suricata : du <b>pcap</b>, lourd car traité par blocs mémoire, ou mieux une
+<b>socket raw de niveau 2</b> (non fait dans le lab, faute de temps).</li>
+<li>Sans rien déchiffrer, le <b>handshake TLS</b>, où client et serveur annoncent ce qu'ils savent faire
+(algorithmes de hachage, chiffrement symétrique et asymétrique) avant de basculer en chiffré, se lit en clair.
+Ses empreintes <b>JA3</b> et <b>JA4</b> reconnaissent un échange « usurpé », typique d'un outil d'attaque ou d'un
+faux serveur.</li>
+</ul>
+Suricata reçoit donc deux choses : le handshake, qu'il juge par JA3/JA4, et le contenu remis en clair, qu'il juge
+avec ses règles HTTP. <i>Hors verbatim :</i> en <b>TLS 1.3</b>, le certificat lui-même est chiffré ; le
+<b>ClientHello</b>, sur lequel reposent JA3 et JA4, reste en clair.
+</div>
+
+<h3 id="ch12-wazuh">12.3 Lab 3.3 : Wazuh, serveur, agent et règle personnalisée</h3>
 <p><b>Wazuh</b>, plateforme de sécurité libre issue du HIDS <b>OSSEC</b> : contrairement à ELK, un outil cyber
-prêt à l'emploi (agents HIDS, décodeurs et règles XML, correspondance <b>MITRE ATT&amp;CK</b> native). Le serveur
-consomme beaucoup (au moins 4 Go et 3 CPU) ; l'agent de 500 Mo à 1 Go de RAM selon l'énoncé.</p>
+prêt à l'emploi (agents HIDS, décodeurs et règles XML, correspondance <b>MITRE ATT&amp;CK</b> native). Le prof la
+présente comme la <b>plateforme EDR libre</b> « qui fonctionne pas trop mal », celle du SOC de l'école ; le lab
+montre aussi ce qu'un agent consomme (« assez lourd »). Le serveur consomme beaucoup (au moins 4 Go et 3 CPU) ;
+l'agent de 500 Mo à 1 Go de RAM selon l'énoncé.</p>
 <div class="tw"><table><thead><tr><th>Composant</th><th>Rôle</th><th>Port</th></tr></thead><tbody>
 <tr><td><b>Agent</b></td><td>HIDS sur la machine surveillée : lit les journaux, contrôle l'intégrité des fichiers (FIM), la conformité (SCA).</td><td>vers 1514 (événements), 1515 (enrôlement)</td></tr>
 <tr><td><b>Manager</b></td><td>Reçoit, <b>décode</b> et applique les <b>règles</b> ; service <code>wazuh-manager</code>.</td><td>API 55000</td></tr>
@@ -1899,8 +1936,24 @@ consomme beaucoup (au moins 4 Go et 3 CPU) ; l'agent de 500 Mo à 1 Go de RAM se
 </div>
 <button class="btn primary" onclick="playSteps('anim-wazuh-regle')">▶ Lancer l'animation</button>
 
-<h3 id="ch12-compare">12.4 Les trois labs côte à côte</h3>
-<div class="tw"><table><thead><tr><th></th><th>Lab 1 : ELK</th><th>Lab 2 : Splunk + Suricata</th><th>Lab 3 : Wazuh</th></tr></thead><tbody>
+<h3 id="ch12-syslog">12.4 Labs 3.1 et 3.2 : faire entrer du syslog dans le SIEM</h3>
+<p>Deuxième façon de faire le lab 3. Le constat : une partie des logs de l'entreprise ne vient pas d'un agent du
+SIEM (agent Splunk, Beat d'ELK), qui parle « par définition » le bon format, mais d'un <b>pare-feu</b>, d'un
+<b>routeur Cisco</b>, d'une <b>borne Wi-Fi</b>, ou d'outils du poste comme <b>ClamAV</b> et <b>fail2ban</b>. Il faut
+alors un intermédiaire, et « le plus universel, le plus connu, qui vient des NOC », c'est le <b>collecteur
+syslog</b> (§5.5).</p>
+<ul>
+<li>Rien de neuf côté SIEM : on reprend l'<b>Elastic du lab 1</b> ou le <b>Splunk du lab 2</b>, déjà fonctionnels, et
+on y ajoute la réception syslog.</li>
+<li>Le travail reste celui du lab 1 : <b>recevoir</b>, puis <b>normaliser</b> (parser des lignes de texte libre, §5.2)
+avant d'écrire une règle de détection.</li>
+<li>Sujet de la séance : ce sont des informations issues de la <b>protection du poste de travail</b> (un antimalware
+comme ClamAV, §13), que le SOC doit raccrocher à son SIEM.</li>
+</ul>
+<p class="small"><i>Les énoncés des labs 3.1 et 3.2 ne sont pas dans les ressources : ce résumé vient de l'oral.</i></p>
+
+<h3 id="ch12-compare">12.5 Les trois labs côte à côte</h3>
+<div class="tw"><table><thead><tr><th></th><th>Lab 1 : ELK</th><th>Lab 2 : Splunk + Suricata</th><th>Lab 3.3 : Wazuh</th></tr></thead><tbody>
 <tr><td>Nature</td><td>ETL de dataviz libre, exploité en SIEM</td><td>SIEM propriétaire tout-en-un + NIDS libre</td><td>Plateforme cyber libre, à base de HIDS</td></tr>
 <tr><td>Collecte</td><td>Logstash (fichiers), Beats</td><td>Universal / heavy forwarders ; EVE JSON de Suricata</td><td>Agents Wazuh ; syslog pour l'équipement fermé</td></tr>
 <tr><td>Normalisation</td><td>Filtres Logstash : Grok, csv, date, geoip</td><td>Extraction de champs par Splunk (sourcetype, JSON)</td><td>Décodeurs XML</td></tr>
@@ -1919,12 +1972,187 @@ consomme beaucoup (au moins 4 Go et 3 CPU) ; l'agent de 500 Mo à 1 Go de RAM se
 <button class="vz-c k-green"><span class="n">Wazuh</span><h5>Décodeur ou règle : qui fait quoi ?</h5><span class="q">Extraire / évaluer</span><span class="more"><span class="t">Réponse</span>Le décodeur (<code>local_decoder.xml</code>) extrait des champs de la ligne brute (jail, action, srcip) ; la règle (<code>local_rules.xml</code>) les évalue et fixe le niveau (15), la description et la technique MITRE. On teste avec <code>wazuh-logtest</code>.</span></button>
 <button class="vz-c k-purple"><span class="n">Choix</span><h5>Pourquoi des HIDS plutôt que tous les logs ?</h5><span class="q">L'agent connaît son système</span><span class="more"><span class="t">Réponse</span>L'agent connaît les attaques et vulnérabilités de son système et remonte presque des alertes : beaucoup moins de Grok et de corrélation au centre. Pour un pare-feu fermé, du syslog.</span></button>
 <button class="vz-c k-purple"><span class="n">Choix</span><h5>NIDS ou HIDS ?</h5><span class="q">Frontière réseau / cœur du système</span><span class="more"><span class="t">Réponse</span>Le NIDS (Suricata) voit le trafic aux points frontières via un port mirroring ; le HIDS (agent Splunk ou Wazuh) voit les événements du noyau et les journaux de la machine. Les deux se complètent.</span></button>
+<button class="vz-c k-amber"><span class="n">Suricata</span><h5>Comment inspecter du HTTPS ?</h5><span class="q">Inspection TLS en amont + JA3/JA4</span><span class="more"><span class="t">Réponse</span>Suricata ne déchiffre plus : le pare-feu ou un proxy casse le TLS (certificat racine de l'entreprise poussé par GPO) et lui remet le flux en clair, par pcap ou mieux par socket raw de niveau 2. Sans déchiffrement, les empreintes JA3/JA4 du handshake repèrent un client ou un serveur usurpé.</span></button>
+<button class="vz-c k-blue"><span class="n">Syslog</span><h5>Un équipement sans agent SIEM ?</h5><span class="q">Collecteur syslog (labs 3.1, 3.2)</span><span class="more"><span class="t">Réponse</span>Pare-feu, routeur Cisco, borne Wi-Fi, ClamAV, fail2ban n'ont pas d'agent Splunk ou de Beat : ils envoient du syslog, intermédiaire universel venu des NOC, reçu par l'ELK ou le Splunk des labs précédents puis normalisé avant d'écrire la règle.</span></button>
 </div>
 <div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div>
 </div>
 
 <!-- ===================================================================== -->
-<h2 id="ch13"><span class="num">13.</span> Mises en situation</h2>
+<h2 id="ch13"><span class="num">13.</span> Protéger le poste de travail : de l'antivirus à l'EDR et au XDR</h2>
+<div class="exam"><div class="t">Pourquoi ce chapitre dans un cours de cybersurveillance</div>
+Séance 3 : après les logs des serveurs, « au niveau du poste de travail, on fait quoi ? ». L'objectif est
+de <b>raccrocher au SIEM</b> ce que voit la protection du poste (« c'est pour ça que je fais ce cours »).
+Ce qu'il faut savoir : <b>comment fonctionne un antimalware, puis un EDR</b> — « Ça fonctionne comment un EDR ?
+Faut quand même que vous sachiez expliquer » —, et la différence avec <b>XDR</b>, <b>EPP</b> et <b>MDR</b>. L'histoire
+des familles de virus, en revanche, « je ne vous la demanderai pas, c'est juste l'histoire ».
+Le support ne fait que citer cette partie (« voir cours externe : protection des terminaux ») : la source est l'oral.
+</div>
+
+<h3 id="ch13-menace">13.1 La menace : des virus d'hier aux voleurs d'identifiants</h3>
+<p>Attaquer un poste, c'est y <b>injecter un programme malveillant</b> : on parlait de <b>virologie</b> et de
+<b>virus</b>, puis l'antivirus a évolué avec eux. Le père de la virologie a décrit les familles de virus autour de
+deux modes d'infection : l'<b>infection simple</b> (le programme agit puis s'arrête) et l'<b>autoreproduction</b>
+(il se propage vers d'autres PC, par le réseau ou des supports).</p>
+<div class="tw"><table><thead><tr><th>Famille</th><th>Ce qui la caractérise</th></tr></thead><tbody>
+<tr><td><b>Virus</b></td><td>S'autoreproduit sur des supports, puis déclenche sa charge ; souvent <b>horodaté</b> : des milliers de copies agissent le même jour à la même heure.</td></tr>
+<tr><td><b>Ver</b></td><td>Se <b>déplace</b> sur le réseau, se duplique là où il arrive, repart : une réaction en chaîne.</td></tr>
+<tr><td><b>Bombe logique</b></td><td>Infection simple qui attend un déclencheur (date, heure) pour agir.</td></tr>
+<tr><td><b>Cheval de Troie</b>, <b>PC zombie</b></td><td>But : <b>piloter la machine à distance</b>, « le Graal des pirates ». Revenu en force, avec des réseaux de PC zombies.</td></tr>
+<tr><td><b>C2</b> (Command &amp; Control)</td><td>Pas un virus : l'outil qui permet au pirate de piloter ses bots et ses chevaux de Troie.</td></tr>
+<tr><td><b>Rançongiciel</b> (cryptolocker), <b>wiper</b></td><td>Chiffre pour rançonner, ou efface tout (wipers sur Android : le téléphone est laissé « nu »).</td></tr>
+<tr><td><b>APT</b> (Advanced Persistent Threat)</td><td>Charge d'abord <b>innocente</b> qui observe : est-on surveillé ? quel antimalware ? Puis elle prend forme peu à peu sans se faire détecter et cherche à rester <b>résidente</b>.</td></tr>
+<tr><td><b>Voleurs d'informations</b> (infostealers), keyloggers</td><td>Extraient l'information <b>monnayable</b> — aujourd'hui les <b>identifiants</b>, surtout ceux des navigateurs, très peu protégés — puis repartent : le système reste sain, il y a juste eu une exfiltration.</td></tr>
+</tbody></table></div>
+<div class="grid c2">
+<div class="card"><h4>Les vecteurs d'entrée, inchangés depuis les années 80</h4>Pièces jointes, téléchargements piégés, mise en confiance (on récupère un fichier d'une personne approchée, spear phishing), <b>exploit</b> d'un binaire vulnérable, réseaux <b>peer-to-peer</b>. Et les supports amovibles : un <b>appareil photo</b> n'est pas un stockage de masse (<i>Mass Storage</i>), il expose son électronique par le protocole <b>MTP</b> sur le bus USB, un vecteur longtemps oublié.</div>
+<div class="card"><h4>Le packer</h4>Outil qui <b>adosse une charge malveillante à un binaire légitime</b> pour que le résultat ressemble à un binaire normal. Il permet à un <b>script kiddie</b> de fabriquer un malware sans rien y connaître ; beaucoup d'équipes malveillantes ne font que des packers. Le travail du <b>reverseur</b> a longtemps été de « dépaqueter ».</div>
+</div>
+<p>La branche autoreproductrice a quasiment disparu : ce qui reste, ce sont les malwares <b>pilotés à distance</b> et
+ceux qui <b>volent l'information</b>, parce que c'est ce qui se revend. La tendance pour les EDR : un cheval de Troie
+qui se <b>réveille très lentement</b> (sur six mois, « un peu plus chaque mardi ») pour que l'analyse de comportement
+le considère comme normal.</p>
+
+<h3 id="ch13-statique">13.2 La détection statique : des empreintes sur des fichiers froids</h3>
+<div class="steps" id="anim-statique">
+<div class="step"><b>1. L'empreinte du binaire</b> <span class="who">premiers antivirus</span><br>On ne détecte un virus que si on l'a <b>déjà vu</b> : on calcule son empreinte (<b>MD5</b>, parce qu'il faut aller vite). <b>Scanner</b>, c'est calculer l'empreinte de tous les exécutables du disque et la comparer à la base de connaissances.</div>
+<div class="step"><b>2. La parade : recompiler</b> <span class="who">attaquant</span><br>Changer une option de compilation (GCC) donne un autre binaire, donc une autre empreinte : « d'un virus, vous pouvez en fabriquer 250 différents ».</div>
+<div class="step"><b>3. Les séquences invariantes</b> <span class="who">éditeurs</span><br>On cherche, dans les 120 variantes d'un même virus, les morceaux qui <b>ne changent pas</b> (à tel offset, tant d'octets identiques) et on calcule l'empreinte de ces <b>morceaux</b> : <b>une empreinte couvre 120 souches</b>. C'est toujours ainsi que fonctionne la <b>détection statique</b> ; la méthode de chaque éditeur reste <b>secrète</b>.</div>
+<div class="step"><b>4. La base qui gonfle</b> <span class="who">éditeurs</span><br>La base doit tenir en <b>mémoire</b> (un scan ne peut pas durer cinq minutes) et grossit chaque jour. Des éditeurs ont <b>purgé sans le dire</b> les vieilles signatures : de vieux <b>virus de boot</b> (BIOS, UEFI) sont revenus, repackés et modernisés.</div>
+<div class="step"><b>5. La parade de l'expert</b> <span class="who">attaquant</span><br>Connaissant les formats de binaires (<b>ELF</b>…), on déplace une section, on ajoute deux instructions <code>jump</code> qui ne coûtent rien : nouveau binaire, signature aveugle. Face à qui maîtrise l'assembleur, le statique seul « est mort d'avance ».</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-statique')">▶ Lancer l'animation</button>
+<div class="grid c2">
+<div class="card"><h4>Pourquoi on la garde</h4>Elle analyse binaires et bibliothèques (<b>DLL</b>, <b>.so</b>), elle est <b>rapide</b> et elle lit des <b>fichiers froids</b>, pas chargés en mémoire : parfaite pour une <b>clé USB</b> ou un support de masse. Elle « règle 95 % des problèmes » dans ces cas-là.</div>
+<div class="card"><h4>Tester sans danger : ClamAV et les souches inoffensives</h4><b>ClamAV</b>, l'un des rares antivirus <b>libres</b> : analyse statique d'un répertoire, base d'empreintes native que l'on peut voir et <b>surcharger</b> avec des bases communautaires, outil de <b>mise à jour</b> quasi quotidienne. Pour vérifier qu'une alerte remonte (jusqu'au SIEM), on utilise des <b>souches expurgées</b> de leurs actions ou un fichier de test <b>EICAR</b>, pas un vrai virus.</div>
+</div>
+
+<h3 id="ch13-dynamique">13.3 La détection dynamique : comportement, sandbox, kill switch</h3>
+<p>L'<b>analyse heuristique</b> (comportementale) ne regarde plus le fichier mais un <b>binaire chaud</b>, chargé en
+mémoire : quels <b>appels système</b> fait-il, quelle mémoire utilise-t-il, grossit-il ? Ces paramètres forment une
+<b>empreinte comportementale</b> : Word sur la machine A se comporte comme Word sur la machine B ; s'il dévie sur B,
+c'est intéressant.</p>
+<div class="callout"><div class="t">Un réflexe CTI inattendu</div>
+Chaque mise à jour d'un logiciel change son comportement : les éditeurs l'envoient d'abord aux éditeurs
+d'antimalware pour qu'ils calculent la nouvelle empreinte, sinon l'antimalware bloquerait la mise à jour. Voir
+apparaître chez eux l'empreinte d'une nouvelle version annonce donc sa sortie « d'ici un ou deux jours ».
+</div>
+<div class="steps" id="anim-sandbox">
+<div class="step"><b>1. Le malware se sait étudié</b> <span class="who">malware</span><br>Analyser des appels système, c'est faire soi-même des appels système : le malware regarde si un binaire autour de lui fait ces appels. Il vérifie aussi s'il tourne dans une VM : les pilotes de carte graphique et de carte réseau de <b>VirtualBox</b> portent son nom.</div>
+<div class="step"><b>2. Le kill switch</b> <span class="who">malware</span><br>S'il se croit observé, il se <b>saborde</b> : il se lance et s'éteint, ou se met en pause. Rien à analyser.</div>
+<div class="step"><b>3. La sandbox</b> <span class="who">défense</span><br>Une <b>bulle</b> isolée et réaliste dans laquelle on lance le binaire, à son insu : on observe ce qui en sort (appels système, mémoire). Comportement mauvais → on jette la bulle.</div>
+<div class="step"><b>4. Rendre la sandbox indétectable</b> <span class="who">éditeurs, laboratoires</span><br>Tout le travail est là : le laboratoire de l'école est parti de <b>Cuckoo</b>, puis a construit sa sandbox sur VirtualBox en remplaçant les pilotes virtuels par de vrais pilotes (quatre ans de travail).</div>
+<div class="step"><b>5. Sur le poste</b> <span class="who">utilisateur</span><br>Avec la détection heuristique (ex. ClamAV en mode heuristique), chaque binaire lancé passe d'abord par la sandbox : on le <b>sent</b>, le lancement est un peu plus long. Une fois la séquence jugée saine, il tourne normalement, et l'observation continue.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-sandbox')">▶ Lancer l'animation</button>
+<div class="tw"><table><thead><tr><th>Évasion</th><th>Principe</th><th>Ce qu'elle trompe</th></tr></thead><tbody>
+<tr><td><b>Furtivité</b></td><td>Activation lissée dans le temps (six mois).</td><td>L'analyse de comportement, qui ne voit pas de changement brusque.</td></tr>
+<tr><td><b>Polymorphisme</b></td><td>Le virus <b>réécrit son code</b> à chaque chargement (à la mode dans les années 2010).</td><td>Toute empreinte : il ne reste que le comportemental.</td></tr>
+<tr><td><b>Obfuscation</b></td><td>Masquer le code ; remplacer un appel système suspect, qu'aucun binaire normal ne fait, par trois appels conformes.</td><td>L'heuristique.</td></tr>
+<tr><td><b>Détection de l'observation</b></td><td>Chercher l'analyseur ou la VM, puis kill switch.</td><td>La sandbox.</td></tr>
+</tbody></table></div>
+<div class="grid c2">
+<div class="card"><h4>VirusTotal</h4>Analyse en ligne d'un binaire inconnu : <b>sandboxing</b> et <b>analyse d'empreinte</b>. Mais il <b>garde tout</b> : un échantillon déposé est aussitôt connu de tous les éditeurs. On n'y teste donc jamais un binaire que l'on veut garder discret.</div>
+<div class="card"><h4>Une empreinte est un IOC</h4>Empreinte de binaire ou de comportement : un <b>IOC</b> à partager (§10) et à mettre dans le SIEM (« dès que tu vois cette empreinte, tu alertes »). S'abonner à ces flux, c'est faire de la <b>CTI</b> : on voit naître les nouvelles variantes « toutes les heures ».</div>
+</div>
+<div class="callout ok"><div class="t">Conclusion du prof : mixer les deux</div>
+« L'antivirus est mort d'avance » : il ne peut pas être à jour, tant il est simple de produire des variantes. Mais
+on est obligé d'en mettre, sinon on s'infecte trop facilement. On combine la <b>détection statique</b> (empreintes,
+fichiers froids) et la <b>détection dynamique</b> (fichiers chauds ; un fichier froid peut être monté dans une
+sandbox, analysé, puis remis froid). Méfiance envers le marketing qui promet de détecter « les menaces passées,
+présentes et <b>futures</b> » : demander à l'ingénieur comment. Et prudence avec les classements d'antivirus
+publiés : on ne sait pas toujours qui les finance.
+</div>
+
+<h3 id="ch13-edr">13.4 Antimalware, EDR, XDR, EPP, MDR : qui fait quoi</h3>
+<div class="viz"><div class="t">Des fonctions qui s'emboîtent (cliquer pour révéler)</div>
+<svg viewBox="0 0 900 340" role="img" aria-label="L'antimalware est inclus dans l'EDR, lui-même inclus dans le XDR qui reçoit les logs d'une sonde réseau ; une console EPP gère les postes, un MDR l'externalise">
+<defs><marker id="ar-ep" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="currentColor"/></marker></defs>
+<g class="vz-step"><rect class="vz-box" x="40" y="150" width="380" height="150" rx="10"/><text class="vz-lbl" x="230" y="178" text-anchor="middle">Antimalware (ex-antivirus)</text><text class="vz-sub" x="230" y="204" text-anchor="middle">statique : empreintes, fichiers froids</text><text class="vz-sub" x="230" y="226" text-anchor="middle">dynamique : fichiers chauds, sandbox</text><text class="vz-sub" x="230" y="248" text-anchor="middle">scans d'intégrité (hash des répertoires)</text><text class="vz-sub" x="230" y="270" text-anchor="middle">mise en quarantaine</text></g>
+<g class="vz-step"><rect class="vz-ok" x="20" y="70" width="420" height="250" rx="12" fill-opacity="0.12"/><text class="vz-lbl" x="230" y="96" text-anchor="middle">EDR : sur le poste (endpoint)</text><text class="vz-sub" x="230" y="118" text-anchor="middle">+ HIDS : noyau, appels système, mémoire, logs, IOC, ML</text><text class="vz-sub" x="230" y="138" text-anchor="middle">+ règles du pare-feu personnel (droits admin)</text></g>
+<g class="vz-step"><rect class="vz-filt" x="8" y="10" width="580" height="322" rx="14" fill-opacity="0.08"/><text class="vz-lbl" x="230" y="36" text-anchor="middle">XDR : l'EDR + des logs externes</text><text class="vz-sub" x="230" y="56" text-anchor="middle">corrèle le poste avec ce que voit le réseau</text><rect class="vz-dec" x="460" y="150" width="112" height="80" rx="10"/><text class="vz-lbl" x="516" y="180" text-anchor="middle">Sonde</text><text class="vz-sub" x="516" y="200" text-anchor="middle">réseau (NDR,</text><text class="vz-sub" x="516" y="218" text-anchor="middle">Suricata)</text><path class="vz-flow" d="M460,190 L446,190" marker-end="url(#ar-ep)"/></g>
+<g class="vz-step"><rect class="vz-box" x="630" y="30" width="250" height="120" rx="10"/><text class="vz-lbl" x="755" y="58" text-anchor="middle">EPP : console centrale</text><text class="vz-sub" x="755" y="82" text-anchor="middle">alertes de tous les postes,</text><text class="vz-sub" x="755" y="102" text-anchor="middle">mises à jour en échec,</text><text class="vz-sub" x="755" y="122" text-anchor="middle">prise en main (RDP)</text><path class="vz-flow" d="M590,90 L626,90" marker-end="url(#ar-ep)"/></g>
+<g class="vz-step"><rect class="vz-bad" x="630" y="190" width="250" height="120" rx="10" fill-opacity="0.15"/><text class="vz-lbl" x="755" y="218" text-anchor="middle">MDR : géré à distance</text><text class="vz-sub" x="755" y="242" text-anchor="middle">un prestataire reçoit les</text><text class="vz-sub" x="755" y="262" text-anchor="middle">remontées EDR/XDR et intervient,</text><text class="vz-sub" x="755" y="282" text-anchor="middle">faute de spécialistes en interne</text><path class="vz-flow" d="M755,150 L755,186" marker-end="url(#ar-ep)"/></g>
+</svg></div>
+<div class="vz-recite" data-recite="endpoint-inf5057">
+<div class="tw"><table><thead><tr><th>Niveau</th><th>Ce qu'il ajoute</th><th>Où il tourne</th></tr></thead><tbody>
+<tr><td><b>Antimalware</b></td><td>Analyse <b>statique</b> (signatures sur des morceaux invariants), <b>dynamique</b> (au lancement, en sandbox ou non), <b>scans d'intégrité</b> (hash de tous les répertoires chaque jour, comparé à la veille : ajout ou suppression à valider, ou à classer en faux positif), <b>quarantaine</b> (on met de côté, on n'éradique pas : c'est à l'humain d'éradiquer). Mode <b>à la demande</b> ou <b>résident</b> (service permanent qui surveille aussi les ports USB, mais charge sa base en mémoire : il consomme).</td><td>Le poste</td></tr>
+<tr><td><b>EDR</b> (Endpoint Detection and Response)</td><td>Les fonctions d'un <b>HIDS</b> : analyse comportementale du <b>système lui-même</b> (le noyau est un binaire : que fait-il chaque lundi, chaque mardi ? empreinte comparée jour après jour), appels système dont réseau et sockets, mémoire, logs système, <b>IOC</b> partagés, <b>machine learning</b> ; plus la capacité à <b>modifier le pare-feu personnel</b> (bloquer un scan de ports, blacklister), car il a les droits <b>admin</b>.</td><td>Le poste (<b>endpoint</b>)</td></tr>
+<tr><td><b>XDR</b> (Extended Detection and Response)</td><td>Reçoit des <b>logs externes</b>, typiquement d'une <b>sonde réseau</b> (NDR, Suricata), et réagit aussi sur ces critères : un flux venu de l'extérieur, vu par la sonde, est bloqué à l'arrivée sur le poste.</td><td>Le poste, alimenté par le réseau</td></tr>
+<tr><td><b>EPP</b> (au sens du cours)</td><td><b>Console d'administration</b> de tous les postes (« vos 4 000 postes ») : alertes, versions et mises à jour en échec (« 500 postes pas à jour » → un pare-feu bloque les mises à jour), prise en main à distance (<b>RDP</b>) pour investiguer.</td><td>Un serveur de l'entreprise</td></tr>
+<tr><td><b>MDR</b> (Managed Detection and Response)</td><td>La même chose <b>managée</b> par un prestataire, à l'extérieur : support technique, intervention à distance en cas d'incident. Pour qui n'a pas de spécialistes cyber.</td><td>Chez le prestataire</td></tr>
+</tbody></table></div>
+</div>
+<div class="callout warn"><div class="t">Deux sens pour EPP</div>
+Le prof définit l'EPP comme la <b>plateforme de gestion des endpoints</b>, la console. Dans le vocabulaire
+courant des éditeurs, <b>Endpoint Protection Platform</b> désigne plutôt la couche de <b>prévention</b> du poste
+(antimalware de nouvelle génération), que l'EDR complète par la détection et la réponse. À l'examen, donner la
+définition du cours, en sachant que l'autre existe.
+</div>
+<div class="example"><div class="t">Et Microsoft Defender ?</div>
+« Allez-y à fond » : gratuit, efficace, et Microsoft sait mieux que personne ce qui se passe sur les postes
+bureautiques de la planète ; « le pire, c'est de ne rien mettre ». Si l'on était resté à l'antimalware du poste,
+Microsoft « tuait le game », comme ailleurs en intégrant les produits des concurrents dans l'OS. La concurrence
+survit parce que le <b>XDR</b> va chercher des informations <b>extérieures</b> au poste, que Microsoft ne maîtrise pas.
+L'EDR a d'ailleurs relancé un marché d'antimalware moribond : abonnements, supervision de tous les endpoints.
+</div>
+
+<h3 id="ch13-marche">13.5 Le marché français et l'histoire de Stormshield</h3>
+<p>Dans les ministères, les <b>OIV</b>, les <b>entités essentielles</b> et <b>importantes</b> (EE, EI), on trouve des
+EDR <b>français</b>, soutenus par l'ANSSI : <b>Tehtris</b> (fondé par deux anciens de la DGSE, en difficulté),
+<b>HarfangLab</b>, <b>Stormshield</b> (son agent de poste s'appelle <b>SES</b>). L'histoire de Stormshield est un cas
+d'école de souveraineté :</p>
+<div class="steps" id="anim-stormshield">
+<div class="step"><b>1. Deux champions français</b> <span class="who">Arkoon (Lyon), Netasq (Villeneuve-d'Ascq)</span><br>Deux boîtiers <b>VPN IPsec</b> agréés par l'ANSSI au niveau <b>Diffusion Restreinte</b> (informations sensibles, non classifiées), l'un sur <b>noyau Linux</b> (Arkoon), l'autre sur <b>FreeBSD</b> (Netasq). Reconnus mondialement.</div>
+<div class="step"><b>2. Faire vivre les deux</b> <span class="who">Bercy</span><br>Quand deux produits français sont à égalité, l'État en achète la moitié chez chacun (Terre d'un côté, Air et Marine de l'autre). Pour équiper des véhicules blindés légers (VBL) dans le sable, il fallait un boîtier <b>sans ventilateur</b> : une <b>joint-venture</b> (deux sous-officiers, deux ingénieurs) l'a adapté.</div>
+<div class="step"><b>3. L'OPA hostile</b> <span class="who">acheteur américain</span><br>Contacter un à un, en secret et sous NDA, les <b>petits porteurs</b> pour leur racheter leurs actions bien au-dessus du cours (« à 50 % de plus »), jusqu'à un bloc décisif ; le jour J, on devient majoritaire et on rapatrie la technologie.</div>
+<div class="step"><b>4. La CTI financière</b> <span class="who">Minefi</span><br>Des équipes de CTI orientées finance repèrent les <b>signaux faibles</b> : l'État est prévenu avant et gèle le marché en cours.</div>
+<div class="step"><b>5. La parade</b> <span class="who">Airbus</span><br>Un grand groupe entre au <b>capital</b> : rassurés, les marchés font monter l'action, l'offre de l'acheteur n'est plus intéressante, les petits porteurs ne vendent plus. L'OPA échoue.</div>
+<div class="step"><b>6. Stormshield</b> <span class="who">Airbus</span><br>En retour, Airbus reçoit Arkoon et Netasq, réunis sous le nom de <b>Stormshield</b> : les boîtiers de Netasq (FreeBSD), devenus des <b>UTM</b> (pare-feu, VPN, passerelle de messagerie : toute la menace réseau), et l'<b>EDR d'Arkoon</b>. La certification Stormshield porte sur les boîtiers, pas sur l'EDR.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-stormshield')">▶ Lancer l'animation</button>
+<p>Côté libre, <b>ClamAV</b> survit parce que <b>Cisco</b> l'a repris en s'engageant à le garder libre (charte avec la
+fondation GNU) : interface Windows ajoutée, empreintes complémentaires produites par la communauté. Un cas rare,
+alors que beaucoup de projets libres deviennent commerciaux.</p>
+
+<h3 id="ch13-actu">13.6 Menaces actuelles et bons réflexes</h3>
+<div class="grid c2">
+<div class="card"><h4>Ce qui monte</h4>Malwares <b>Android</b> (surface longtemps négligée, désormais partout), <b>Shadow IT</b>, rançongiciels, <b>bootkits UEFI</b>, et l'<b>IA</b>, qui aide à modifier des malwares et « démultiplie la force de frappe ».</div>
+<div class="card"><h4>Pourquoi l'UEFI inquiète</h4>Le <b>BIOS</b> passait la main à l'OS ; l'<b>UEFI</b> est un OS qui <b>reste actif sous le vôtre</b> : qui le contrôle contrôle tout ce qui tourne au-dessus. Les BIOS étaient américains (AMI, leader) ; les UEFI viennent d'Asie (Corée du Sud, Singapour), rien d'européen. Piste : <b>Coreboot</b>, au code source ouvert.</div>
+<div class="card"><h4>Si un poste est compromis</h4>Suivre les procédures du <b>CSIRT</b> national : <b>ne pas éteindre le PC</b>, car certains malwares ne vivent qu'en <b>RAM</b> et la preuve disparaîtrait.</div>
+<div class="card"><h4>Le cadre légal</h4>Écrire un virus est un délit. En France, seules la <b>DGA</b> et la <b>DGSE</b> ont le droit de faire de la <b>lutte informatique offensive</b> (LIO), d'après le cours.</div>
+</div>
+
+<h3 id="ch13-usb">13.7 Les clés USB et la station blanche</h3>
+<p>Le <b>BYOD</b> (amener ses clés USB et périphériques personnels, non maîtrisés) est une menace directe pour le poste
+(présentation d'étudiants en séance 3). La réponse : la <b>station blanche</b>, qui « sanitise » un support avant qu'il
+n'approche un poste. Dans certaines entités, c'est obligatoire : au ministère des Armées, brancher une clé non passée
+à la station blanche est une <b>faute professionnelle grave</b>.</p>
+<div class="steps" id="anim-station">
+<div class="step"><b>1. Un réseau à part</b> <span class="who">VLAN des stations</span><br>Les stations blanches sont sur un <b>VLAN dédié</b>. Une passerelle vers Internet récupère et sanitise les mises à jour (empreintes…), puis les pousse à toutes les stations.</div>
+<div class="step"><b>2. Analyser et marquer</b> <span class="who">station blanche</span><br>La clé est analysée (fichiers froids : terrain idéal de la détection statique), puis <b>marquée</b> d'un <b>tampon numérique</b> indélébile.</div>
+<div class="step"><b>3. Vérifier sur le poste</b> <span class="who">antimalware du poste</span><br>À l'insertion, l'antimalware lit le tampon et demande au <b>service central</b> quand il a été posé.</div>
+<div class="step"><b>4. Alerter</b> <span class="who">RSSI</span><br>Clé, disque ou appareil photo sans tampon : alerte immédiate, le <b>RSSI</b> sait qui a branché quoi.</div>
+</div>
+<button class="btn primary" onclick="playSteps('anim-station')">▶ Lancer l'animation</button>
+<p>Limite : le <b>coût</b>, souvent dans la borne elle-même (écran, mécanique, ergonomie).</p>
+<div class="viz"><div class="t">S'entraîner : « Expliquez-moi comment ça marche »</div>
+<div class="vz-grid g3">
+<button class="vz-c k-blue"><span class="n">Statique</span><h5>Comment un antivirus reconnaît-il 120 variantes ?</h5><span class="q">Empreinte de séquences invariantes</span><span class="more"><span class="t">Réponse</span>Recompiler change l'empreinte du binaire entier ; l'éditeur repère les morceaux qui ne changent pas d'une variante à l'autre et calcule l'empreinte de ces morceaux. Limite : deux <code>jump</code> ajoutés à la main suffisent à la contourner.</span></button>
+<button class="vz-c k-blue"><span class="n">Statique</span><h5>Pourquoi scanner une clé USB en statique ?</h5><span class="q">Fichiers froids</span><span class="more"><span class="t">Réponse</span>Les fichiers n'y sont pas chargés en mémoire : la comparaison d'empreintes est rapide et ne demande pas de les exécuter. Elle règle l'essentiel des cas sur un support de masse.</span></button>
+<button class="vz-c k-amber"><span class="n">Dynamique</span><h5>Pourquoi une sandbox, et pourquoi indétectable ?</h5><span class="q">Kill switch</span><span class="more"><span class="t">Réponse</span>L'heuristique observe un binaire chaud ; un malware qui détecte l'observation (appels système d'un analyseur, pilotes VirtualBox) se saborde. La sandbox l'exécute dans une bulle réaliste, à son insu.</span></button>
+<button class="vz-c k-green"><span class="n">EDR</span><h5>Quelles sont les quatre fonctions d'un EDR ?</h5><span class="q">Statique, dynamique, HIDS, pare-feu</span><span class="more"><span class="t">Réponse</span>Détection statique et dynamique (l'antimalware), analyse comportementale du système lui-même (noyau, appels système, mémoire, logs, IOC), et modification du pare-feu personnel pour bloquer, par exemple, un scan de ports.</span></button>
+<button class="vz-c k-green"><span class="n">XDR</span><h5>Qu'ajoute un XDR à un EDR ?</h5><span class="q">Des logs externes</span><span class="more"><span class="t">Réponse</span>Il reçoit des informations d'autres sources, typiquement une sonde réseau (NDR, Suricata), et réagit aussi sur elles. C'est ce qui laisse de la place aux concurrents de Microsoft Defender.</span></button>
+<button class="vz-c k-purple"><span class="n">EPP / MDR</span><h5>Console ou prestataire ?</h5><span class="q">EPP gère, MDR externalise</span><span class="more"><span class="t">Réponse</span>L'EPP (au sens du cours) est la console qui administre tous les postes : alertes, mises à jour, prise en main RDP. Le MDR, c'est cette supervision confiée à un prestataire qui intervient à distance.</span></button>
+<button class="vz-c k-red"><span class="n">Réflexe</span><h5>Un poste est compromis : on l'éteint ?</h5><span class="q">Non</span><span class="more"><span class="t">Réponse</span>Procédure du CSIRT : ne pas éteindre, car des malwares ne résident qu'en RAM ; la preuve disparaîtrait.</span></button>
+<button class="vz-c k-red"><span class="n">Réflexe</span><h5>Tester son binaire sur VirusTotal ?</h5><span class="q">Jamais s'il doit rester discret</span><span class="more"><span class="t">Réponse</span>VirusTotal conserve et partage les échantillons avec tous les éditeurs : le binaire devient connu de tous.</span></button>
+<button class="vz-c k-amber"><span class="n">USB</span><h5>Comment sait-on qu'une clé est passée à la station blanche ?</h5><span class="q">Tampon vérifié par l'antimalware</span><span class="more"><span class="t">Réponse</span>La station marque la clé d'un tampon numérique ; l'antimalware du poste le lit et interroge le service central. Sans tampon, alerte au RSSI.</span></button>
+</div>
+<div class="vz-bar"><button class="btn" data-cards="open">Tout déplier</button><button class="btn ghost" data-cards="close">Tout replier</button><span class="cnt"></span></div>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="ch14"><span class="num">14.</span> Mises en situation</h2>
 <details class="case"><summary>Cas 1 — Expliquer le schéma en deux minutes<span class="sit">On vous demande de décrire un SOC complet à un DAF.</span></summary><div>
 Un SOC, ce sont des <b>hommes</b> (L1 qui trient H24, L2 qui enquêtent et écrivent les règles, L3 experts et
 crise, un SOC manager), des <b>processus</b> (ticket, escalade, PDCA) et des <b>outils</b> : le SIRP (ticketing)
@@ -2037,15 +2265,50 @@ les sites lointains, qui ne remonte que ses alertes au SOC central (ce qui règl
 question du RGPD). Démarrer sur une petite part des actifs (quelques pour cent, des serveurs critiques) et
 intégrer de nouveaux périmètres chaque année : la couverture totale n'est pas un objectif réaliste.
 </div></details>
+<details class="case"><summary>Cas 19 — « Ça marche comment, un EDR ? »<span class="sit">Un inconnu apprend que vous êtes « spécialiste cyber » et vous pose la question.</span></summary><div>
+On part de l'<b>antimalware</b> : détection <b>statique</b> (empreintes de morceaux invariants des binaires, sur les
+fichiers froids), détection <b>dynamique</b> (comportement d'un binaire en cours d'exécution, au besoin dans une
+<b>sandbox</b> qu'il ne doit pas détecter), scans d'intégrité, quarantaine. L'<b>EDR</b>, installé sur le poste, y
+ajoute l'analyse du comportement du <b>système lui-même</b> (noyau, appels système, mémoire, logs, IOC partagés) et
+le droit de <b>modifier le pare-feu</b> du poste pour bloquer ce qu'il voit, un scan de ports par exemple. S'il
+reçoit aussi les logs d'une sonde réseau, c'est un <b>XDR</b> ; la console qui gère tous les postes est l'<b>EPP</b> ;
+si un prestataire l'opère, c'est un <b>MDR</b>.
+</div></details>
+<details class="case"><summary>Cas 20 — La menace « future »<span class="sit">Sur un salon, un commercial vous assure que son produit détecte les menaces passées, présentes et futures.</span></summary><div>
+Lui demander <b>comment</b>. Une signature ne détecte que ce qui a déjà été vu ; l'heuristique détecte un
+<b>comportement</b> anormal, ce qui peut couvrir une variante inconnue, mais elle se contourne (obfuscation, réveil
+lent, kill switch face à la sandbox). Réponse attendue de l'éditeur : quelles analyses (statique, dynamique, système),
+quelle sandbox, quelle mise à jour des empreintes, quels faux positifs. Et lire avec prudence les classements
+d'antivirus : on ne sait pas toujours qui les finance.
+</div></details>
+<details class="case"><summary>Cas 21 — Un visiteur tend sa clé USB<span class="sit">Un intervenant extérieur veut brancher sa clé sur un poste d'un site sensible.</span></summary><div>
+Pas sur le poste : d'abord la <b>station blanche</b>, sur son VLAN dédié, qui analyse la clé (la détection statique
+convient aux fichiers froids) et la <b>marque</b> d'un tampon numérique. Sur le poste, l'antimalware vérifie ce tampon
+auprès du service central ; une clé non tamponnée déclenche une alerte au RSSI. Méfiance aussi envers un appareil
+photo : il ne se présente pas comme un stockage de masse (protocole MTP).
+</div></details>
+<details class="case"><summary>Cas 22 — Suricata ne voit rien dans le HTTPS<span class="sit">Le client constate que sa sonde ne lève aucune alerte sur le trafic web chiffré.</span></summary><div>
+Normal : Suricata analyse du <b>clair</b> et ne déchiffre plus. Il faut une <b>inspection TLS</b> sur le pare-feu ou un
+proxy, avec un <b>certificat racine d'entreprise</b> poussé dans les navigateurs par GPO, puis transmettre le flux mis
+en clair à la sonde (pcap, ou mieux socket raw de niveau 2). En attendant, analyser le <b>handshake</b>, lisible sans
+déchiffrement, avec les empreintes <b>JA3/JA4</b>. Prévenir le client : cette inspection est un Man-in-the-Middle
+légitime, que les utilisateurs ne voient pas.
+</div></details>
+<details class="case"><summary>Cas 23 — Le poste du comptable chiffre ses fichiers<span class="sit">Un rançongiciel est en cours ; un collègue propose d'éteindre le poste tout de suite.</span></summary><div>
+Suivre la procédure du <b>CSIRT</b> : <b>ne pas éteindre</b>, car une partie du malware peut ne vivre qu'en <b>RAM</b>
+et les preuves disparaîtraient. Prévenir le SOC, qui qualifie l'alerte et escalade ; l'EDR peut mettre en
+<b>quarantaine</b> et bloquer des flux par le pare-feu du poste ; l'empreinte du binaire devient un <b>IOC</b> à
+chercher sur les autres postes depuis le SIEM ou la console EPP.
+</div></details>
 
 <!-- ===================================================================== -->
-<h2 id="acronymes"><span class="num">14.</span> Acronymes du cours</h2>
+<h2 id="acronymes"><span class="num">15.</span> Acronymes du cours</h2>
 <div class="exam"><div class="t">À apprendre par cœur</div>
 Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœur, c'est du vocabulaire, c'est un minimum ». Seuls les sigles vus dans le cours et les labs figurent ici.
 </div>
 
 <div class="vz-recite" data-recite="acronymes-inf5057">
-<h3 id="acro-soc">14.1 SOC, NOC et organisation</h3>
+<h3 id="acro-soc">15.1 SOC, NOC et organisation</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>SOC</b></td><td>Security Operation Center</td><td>Centre de cybersurveillance : hommes, processus et outils ; détecte, alerte, agit/aide.</td></tr>
 <tr><td><b>SOCaaS</b></td><td>SOC as a Service</td><td>SOC externalisé facturé par abonnement mensuel auprès d'un prestataire.</td></tr>
@@ -2065,7 +2328,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>OODA</b></td><td>Observe – Orient – Decide – Act</td><td>Boucle de décision rapide en situation d'incident (temps court).</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-options">14.2 Options du SOC, menace et réponse à incident</h3>
+<h3 id="acro-options">15.2 Options du SOC, menace et réponse à incident</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>VRM</b></td><td>Vulnerability Risk Management</td><td>Scan automatique et périodique des actifs depuis une VM interne chez le client (OpenVAS, Nessus).</td></tr>
 <tr><td><b>CTI</b></td><td>Cyber Threat Intelligence</td><td>Renseignement sur les cybermenaces ; utile en SOC une fois croisé avec l'inventaire (CVE ↔ CPE).</td></tr>
@@ -2087,7 +2350,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>RETEX</b></td><td>Retour d'expérience</td><td>Dernière phase de la réponse à incident pour améliorer règles et procédures.</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-defense">14.3 Défense, sondes, réseau et cadre légal</h3>
+<h3 id="acro-defense">15.3 Défense, sondes, réseau et cadre légal</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>IDS</b></td><td>Intrusion Detection System</td><td>Détecteur d'intrusion : observe, détecte et alerte sans bloquer.</td></tr>
 <tr><td><b>IPS</b></td><td>Intrusion Prevention System</td><td>Détecteur couplé à un pare-feu qui bloque automatiquement (risque de blocage légitime).</td></tr>
@@ -2118,7 +2381,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>OIV</b></td><td>Opérateur d'importance vitale</td><td>Entité soumise à des obligations réglementaires strictes de cybersurveillance.</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-siem">14.4 SIEM, langages de règles et pile Elastic (lab 1)</h3>
+<h3 id="acro-siem">15.4 SIEM, langages de règles et pile Elastic (lab 1)</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>SIEM</b></td><td>Security Information and Event Management</td><td>Log collector (5 fonctions) + Detect, Alert, Display ; brique technique intégrée au SOC.</td></tr>
 <tr><td><b>ELK</b></td><td>Elasticsearch – Logstash – Kibana</td><td>Suite libre exploitée en SIEM, mais dont le flux réel est <b>L → E → K</b>.</td></tr>
@@ -2130,7 +2393,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>YARA-L</b></td><td>YARA Log Language</td><td>Langage de détection utilisé par Google Security Operations (ex-Chronicle).</td></tr>
 </tbody></table></div>
 
-<h3 id="acro-partage">14.5 Séance 2 : partage de la menace, qualifications et labs 2-3</h3>
+<h3 id="acro-partage">15.5 Séance 2 : partage de la menace, qualifications et labs 2-3</h3>
 <div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
 <tr><td><b>CNA</b></td><td>CVE Numbering Authority</td><td>Organisme habilité à attribuer et publier des CVE : la confiance dans la source.</td></tr>
 <tr><td><b>NIST</b></td><td>National Institute of Standards and Technology</td><td>Agence américaine qui valide et enrichit les CVE (base NVD).</td></tr>
@@ -2160,7 +2423,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>PASSI</b></td><td>Prestataire d'audit de la sécurité des SI</td><td>Qualification ANSSI de l'audit.</td></tr>
 <tr><td><b>NDA</b></td><td>Non-Disclosure Agreement</td><td>Accord de confidentialité du contrat de cybersurveillance.</td></tr>
 <tr><td><b>CTH</b></td><td>Cyber Threat Hunting</td><td>Recherche proactive de menaces et d'IOC, activité d'un CSIRT/CERT (les hunters).</td></tr>
-<tr><td><b>EPP</b></td><td>Endpoint Protection Platform</td><td>Protection des postes (antimalware) ; complétée par l'EDR, le XDR, le NDR ou un service MDR.</td></tr>
+<tr><td><b>EPP</b></td><td>Endpoint Protection Platform</td><td>Au sens du cours : console centrale de gestion des postes (alertes, mises à jour, prise en main). Couramment : la couche de prévention du poste.</td></tr>
 <tr><td><b>OISF</b></td><td>Open Information Security Foundation</td><td>Fondation qui porte Suricata.</td></tr>
 <tr><td><b>EVE</b></td><td>Extensible Event Format</td><td>Sortie JSON de Suricata (<code>eve.json</code>) reprise par le SIEM.</td></tr>
 <tr><td><b>ET</b></td><td>Emerging Threats</td><td>Jeux de règles Suricata/Snort (ET Open gratuit, ET Pro commercial).</td></tr>
@@ -2168,10 +2431,32 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 <tr><td><b>FIM</b></td><td>File Integrity Monitoring</td><td>Contrôle d'intégrité des fichiers par l'agent Wazuh.</td></tr>
 <tr><td><b>SCA</b></td><td>Security Configuration Assessment</td><td>Évaluation de conformité de la configuration par l'agent Wazuh.</td></tr>
 </tbody></table></div>
+
+<h3 id="acro-poste">15.6 Séance 3 : protection du poste de travail</h3>
+<div class="tw"><table><thead><tr><th>Sigle</th><th>Développement</th><th>Rôle / à retenir</th></tr></thead><tbody>
+<tr><td><b>APT</b></td><td>Advanced Persistent Threat</td><td>Charge discrète qui observe, s'adapte à l'antimalware en place et cherche à rester résidente.</td></tr>
+<tr><td><b>C2</b></td><td>Command and Control</td><td>Outil qui pilote à distance bots et chevaux de Troie.</td></tr>
+<tr><td><b>MTP</b></td><td>Media Transfer Protocol</td><td>Protocole des appareils photo sur le bus USB : pas un stockage de masse, un vecteur oublié.</td></tr>
+<tr><td><b>EICAR</b></td><td>European Institute for Computer Antivirus Research</td><td>Fichier de test inoffensif que tout antivirus détecte : vérifier une alerte sans vrai virus.</td></tr>
+<tr><td><b>ELF</b></td><td>Executable and Linkable Format</td><td>Format des binaires Linux, qu'un expert remanie pour aveugler une signature.</td></tr>
+<tr><td><b>DLL</b></td><td>Dynamic Link Library</td><td>Bibliothèque dynamique Windows (équivalent Linux : <code>.so</code>), analysable en statique.</td></tr>
+<tr><td><b>UEFI</b></td><td>Unified Extensible Firmware Interface</td><td>Micrologiciel qui reste actif sous l'OS : cible des bootkits ; alternative ouverte Coreboot.</td></tr>
+<tr><td><b>BIOS</b></td><td>Basic Input Output System</td><td>Ancien micrologiciel, qui passait la main à l'OS (leader : AMI, américain).</td></tr>
+<tr><td><b>TLS</b></td><td>Transport Layer Security</td><td>Chiffrement du HTTPS ; l'inspection TLS le casse pour la sonde.</td></tr>
+<tr><td><b>JA3 / JA4</b></td><td>Empreintes du handshake TLS</td><td>Reconnaissent un client ou un serveur usurpé sans rien déchiffrer.</td></tr>
+<tr><td><b>SES</b></td><td>Stormshield Endpoint Security</td><td>Agent de protection de poste de Stormshield (hérité d'Arkoon).</td></tr>
+<tr><td><b>IPsec</b></td><td>IP Security</td><td>Protocole des VPN chiffrés (boîtiers Arkoon et Netasq).</td></tr>
+<tr><td><b>DR</b></td><td>Diffusion Restreinte</td><td>Mention des informations sensibles non classifiées ; VPN agréés DR par l'ANSSI.</td></tr>
+<tr><td><b>OPA</b></td><td>Offre publique d'achat</td><td>Hostile : rachat discret aux petits porteurs pour prendre le contrôle d'une entreprise.</td></tr>
+<tr><td><b>EE / EI</b></td><td>Entités essentielles / importantes</td><td>Catégories d'entités régulées (avec les OIV) qui emploient des solutions françaises.</td></tr>
+<tr><td><b>RDP</b></td><td>Remote Desktop Protocol</td><td>Prise en main à distance d'un poste depuis la console EPP.</td></tr>
+<tr><td><b>LIO</b></td><td>Lutte informatique offensive</td><td>Réservée en France à la DGA et à la DGSE.</td></tr>
+<tr><td><b>DGA</b>, <b>DGSE</b></td><td>Direction générale de l'armement, Direction générale de la sécurité extérieure</td><td>Seules entités autorisées à la LIO selon le cours.</td></tr>
+</tbody></table></div>
 </div>
 
 <!-- ===================================================================== -->
-<h2 id="qcm-sec"><span class="num">15.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
+<h2 id="qcm-sec"><span class="num">16.</span> QCM — <span id="count-badge" class="badge acc"></span></h2>
 <p><b>Une seule bonne réponse par question</b>, ordre tiré au hasard, correction expliquée.</p>
 <div id="qcm"></div>
 
@@ -2179,7 +2464,7 @@ Vocabulaire minimum exigé pour le contrôle : « tout ça à apprendre par cœu
 </div>
 
 <button id="top" title="Haut de page">↑</button>
-<script src="qcm.js?v=6"></script>
+<script src="qcm.js?v=7"></script>
 <script src="../assets/app.js?v=39"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'inf5057');</script>
 </body>

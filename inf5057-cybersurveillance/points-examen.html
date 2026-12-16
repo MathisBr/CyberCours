@@ -21,15 +21,16 @@
 
 <div class="hero" style="margin-top:22px">
   <h1>Ce que le prof a signalé pour l'examen</h1>
-  <p class="lead">Relecture des enregistrements des <b>séances 1 et 2</b> (14 et 15/12/2026), avec un seul critère :
+  <p class="lead">Relecture des enregistrements des <b>séances 1, 2 et 3</b> (14, 15 et 16/12/2026), avec un seul critère :
   les passages où l'enseignant désigne <b>lui-même</b> ce qui compte ou ce qui sera au contrôle. Sous
   chaque citation, <b>la réponse à savoir donner</b> et le lien vers la fiche. Page à compléter après
   les séances suivantes.</p>
 </div>
 
 <div class="callout danger"><div class="t">Le format annoncé</div>
-Un <b>contrôle sur table le vendredi</b> (18/12), après trois matinées de cours et trois labs, « simple »
-et « sur tout ce qu'on a vu ». <b>Trois quarts des questions sur le schéma du SOC</b> — surtout le
+Un contrôle le <b>vendredi 18/12</b>, après trois matinées de cours et trois labs, « simple »
+et « sur tout ce qu'on a vu ». Annoncé « sur table » en séance 1, il se passe sur <b>votre ordinateur</b>,
+démarré sur une <b>clé USB</b> (OS live au noyau signé, environnement d'examen verrouillé) : voir plus bas. <b>Trois quarts des questions sur le schéma du SOC</b> — surtout le
 discours autour —, <b>un quart sur les labs</b> (« dans le lab 2, vous avez fait ci, comment ? »).
 <p style="margin-bottom:0"><b>Écarté</b> : les questions posées pour animer le cours, les anecdotes, et
 les étiquettes « point examen » des transcriptions, ajoutées par l'outil de transcription et non
@@ -45,8 +46,23 @@ sens.</p>
 universels</b> YARA et Sigma.<br>
 <b>5.</b> La <b>CTI croisée avec l'inventaire</b> (CVE ↔ CPE) : « super important ».<br>
 <b>6.</b> Les <b>labs</b> : savoir expliquer ce qu'on a fait et pourquoi (1/4 des questions) ; au lab 2,
-les <b>règles de corrélation</b> et <b>Suricata</b> comptent plus que Splunk lui-même.
+les <b>règles de corrélation</b> et <b>Suricata</b> comptent plus que Splunk lui-même.<br>
+<b>7.</b> Savoir <b>expliquer comment fonctionne un EDR</b> (et un antimalware, un XDR) : « faut quand même que
+vous sachiez expliquer ».
 </div>
+
+<div class="px-item fort"><div class="src">Séance 3 (1<sup>re</sup> partie) · 01:15 et 02:03 · (2<sup>e</sup> partie) · 05:40 et 09:00 <span class="th">Le support de l'examen</span></div>
+<blockquote>À l'examen, vous aurez une clé USB, vous booterez dessus, ce qui installera un autre OS dont le
+noyau est signé. Et l'examen ne peut se faire qu'avec ce noyau signé. […] C'est du live : ça ne stocke rien
+sur votre machine, on ne touche pas au disque dur. […] — Il faut bien qu'on désactive le Secure Boot ? — Oui.</blockquote>
+<div class="rep"><div class="t">À faire avant vendredi</div>
+Tester la clé prêtée (à rendre vendredi) et le script de compatibilité envoyé en début d'année ; un
+avertissement sur la carte graphique n'empêche pas forcément l'interface de démarrer. Désactiver le
+<b>Secure Boot</b> et autoriser le démarrage USB dans le BIOS/UEFI ; menu de démarrage souvent sur F12 ; garder
+l'entrée de démarrage proposée par défaut. Avec <b>BitLocker</b>, récupérer d'abord sa clé de récupération
+(conseil échangé entre étudiants pendant les tests). Le jour J, arriver en avance : on démarre, puis on passe
+la clé au voisin.
+<a class="lien" href="fiche.html#essentiel">→ Fiche : le format de l'examen</a></div></div>
 
 <div class="px-item fort"><div class="src">Séance 1 (1<sup>re</sup> partie) · 24:46 <span class="th">Le contrôle</span></div>
 <blockquote>Trois soirs, trois nuits, trois labs. […] Je prendrai un des labs que je corrigerai, et puis
@@ -92,10 +108,35 @@ comment on les a transformés en recherche SPL enregistrée comme alerte ; expli
 (Suricata en port mirroring, règles Emerging Threats tenues à jour, EVE JSON vers le SIEM, analyse d'un pcap)
 et la règle de détection d'une fuite d'information, avec ses limites (archive, HTTPS). Les énoncés
 montrent que la fuite d'information, annoncée en séance 1 comme le lab 3, est le bonus du lab 2 ; le lab 3
-porte sur Wazuh.
+se choisit entre syslog (3.1, 3.2) et Wazuh (3.3). Côté HTTPS, Suricata ne déchiffre pas : inspection TLS en
+amont, empreintes JA3/JA4 sur le handshake (séance 3).
 <a class="lien" href="fiche.html#ch12-splunk">→ Fiche §12.1 : Splunk et les Event IDs</a>
 <a class="lien" href="fiche.html#ch12-suricata">→ Fiche §12.2 : Suricata et la fuite d'information</a>
-<a class="lien" href="fiche.html#ch12-wazuh">→ Fiche §12.3 : Wazuh</a></div></div>
+<a class="lien" href="fiche.html#ch12-wazuh">→ Fiche §12.3 : Wazuh (lab 3.3)</a></div></div>
+
+<div class="px-item fort"><div class="src">Séance 3 (1<sup>re</sup> partie) · 50:40 et 12:21 <span class="th">Expliquer un EDR</span></div>
+<blockquote>Un antimalware, sur quel principe ça fonctionne ? Si vous êtes dans la rue et qu'on vous dit :
+« Tu es spécialiste en cyber ? Ça fonctionne comment un EDR ? », faut quand même que vous sachiez expliquer.
+[…] Le vocabulaire des familles de virus, je ne vous le demanderai pas, c'est juste l'histoire.</blockquote>
+<div class="rep"><div class="t">La réponse à savoir donner</div>
+Antimalware : détection <b>statique</b> (empreintes de morceaux invariants, fichiers froids), <b>dynamique</b>
+(comportement d'un binaire chaud, sandbox indétectable face au kill switch), scans d'intégrité, quarantaine.
+<b>EDR</b> : + analyse comportementale du système (HIDS : noyau, appels système, mémoire, logs, IOC) + pilotage
+du pare-feu personnel. <b>XDR</b> : + logs externes (sonde réseau). <b>EPP</b> : console centrale ; <b>MDR</b> :
+supervision externalisée. L'histoire des familles de virus n'est pas au programme des questions.
+<a class="lien" href="fiche.html#ch13-edr">→ Fiche §13.4 : antimalware, EDR, XDR, EPP, MDR</a>
+<a class="lien" href="fiche.html#ch13-statique">→ Fiche §13.2 et §13.3 : statique et dynamique</a></div></div>
+
+<div class="px-item"><div class="src">Séance 3 (2<sup>e</sup> partie) · 03:24 et 04:36 <span class="th">Le lab 3, au choix</span></div>
+<blockquote>Trois labs : 3.1, 3.2, 3.3, vous faites celui que vous voulez. […] Je vais récupérer de l'entreprise
+des informations qui ne sont pas au format de mon SIEM […] l'intermédiaire le plus universel, qui vient des
+NOC, c'est des collecteurs Syslog. […] Le 3, c'est la plateforme EDR libre Wazuh.</blockquote>
+<div class="rep"><div class="t">Ce qu'il faut savoir faire</div>
+Pour le lab choisi : expliquer pourquoi un équipement fermé (pare-feu, routeur, borne Wi-Fi, ClamAV, fail2ban)
+passe par syslog, et comment ses lignes sont reçues et normalisées dans l'ELK ou le Splunk ; ou, pour Wazuh,
+l'enrôlement de l'agent, le décodeur et la règle. Rendu vendredi matin.
+<a class="lien" href="fiche.html#ch12-syslog">→ Fiche §12.4 : syslog (labs 3.1, 3.2)</a>
+<a class="lien" href="fiche.html#ch12-wazuh">→ Fiche §12.3 : Wazuh (lab 3.3)</a></div></div>
 
 <div class="px-item fort"><div class="src">Séance 1 (2<sup>e</sup> partie) · 38:00 <span class="th">Le schéma, surtout le discours</span></div>
 <blockquote>Vous imprimez ça dans votre cervelle. Alors ce n'est pas tant le schéma que je vous demande
