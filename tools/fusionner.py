@@ -204,7 +204,9 @@ def fusionner(F):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{titre_page}</title>
+<link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <script src="../assets/theme.js?v=1"></script>
 <link rel="stylesheet" href="../assets/core.css?v=31">
 <link rel="stylesheet" href="../assets/viz.css?v=16">
@@ -308,7 +310,9 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{F['code']} — Ce que les profs ont signalé</title>
+<link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <script src="../assets/theme.js?v=1"></script>
 <link rel="stylesheet" href="../assets/core.css?v=31">
 <link rel="stylesheet" href="../assets/viz.css?v=16">

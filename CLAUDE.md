@@ -15,7 +15,8 @@ compteurs.js,         GÉNÉRÉS par tools/generer.py (lancé par sitecheck) : n
 glossaire-data.js     des QCM pour l'accueil, sigles extraits des fiches. Ne jamais les éditer.
 assets/               moteur commun : core.css, viz.css, app.js (onglets, recherche, QCM),
                       accueil.css / accueil.js, atelier.js, scenes.js ; theme.js (dans <head>, évite l'éclair
-                      blanc en thème sombre), icon.svg (logo), fonts/ (Atkinson Hyperlegible, licence OFL)
+                      blanc en thème sombre), icon.svg (logo ; icon-32.png et apple-touch-icon.png en sont tirés, pour Safari et l’écran
+                      d’accueil de l’iPhone), fonts/ (Atkinson Hyperlegible, licence OFL)
 tools/                sources.py (extraction des supports), couverture.py (+ couverture_ignore.txt), signaux.py,
                       nouveau_cours.py + modele/ (squelette),
                       generer.py, qcmcheck.py, sitecheck.py, jsdata.py (lecture des .js sans node),
