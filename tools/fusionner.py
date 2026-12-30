@@ -204,20 +204,17 @@ def fusionner(F):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{titre_page}</title>
-<link rel="stylesheet" href="../assets/core.css?v=29">
-<link rel="stylesheet" href="../assets/viz.css?v=12">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="../assets/core.css?v=31">
+<link rel="stylesheet" href="../assets/viz.css?v=16">
 </head>
 <body>
 <!-- Généré par tools/fusionner.py à partir des fiches de cours : ne pas modifier à la main. -->
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> {F['code']} <small>· {F['titre'].lower()}</small></div>
-  <div class="spacer"></div>
+  <a class="brand" href="../index.html" title="Accueil"><span class="logo"></span><b>{F['code']}</b> <small>{F['titre'].lower()}</small></a>
   <input id="search" type="search" placeholder="Rechercher…  (Ctrl+K)">
-  <a class="home" href="points-examen.html">Signaux d'examen</a>
-  <a class="home" href="../index.html">← Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
-  <button class="btn ghost" onclick="window.print()" title="Imprimer / PDF">⎙</button>
 </header>
 
 <div class="layout">
@@ -242,7 +239,8 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 
 <button id="top" title="Haut de page">↑</button>
 <script src="qcm.js?v=@V@"></script>
-<script src="../assets/app.js?v=37"></script>
+<script src="../catalogue.js?v=3"></script>
+<script src="../assets/app.js?v=41"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, '{F['cle']}');</script>
 </body>
 </html>
@@ -310,23 +308,21 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{F['code']} — Ce que les profs ont signalé</title>
-<link rel="stylesheet" href="../assets/core.css?v=29">
-<link rel="stylesheet" href="../assets/viz.css?v=12">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="../assets/core.css?v=31">
+<link rel="stylesheet" href="../assets/viz.css?v=16">
 </head>
 <body>
 <!-- Généré par tools/fusionner.py à partir des pages de cours : ne pas modifier à la main. -->
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> {F['code']} <small>· signaux d'examen</small></div>
-  <div class="spacer"></div>
-  <a class="home" href="fiche.html">← La fiche</a>
-  <a class="home" href="../index.html">Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <a class="brand" href="../index.html" title="Accueil"><span class="logo"></span><b>{F['code']}</b> <small>signaux d'examen</small></a>
 </header>
 
 <main class="px-wrap">
 
-<div class="hero" style="margin-top:22px">
+<div class="hero">
   <h1>Ce que les profs ont signalé</h1>
   <p class="lead">Tous les passages où un intervenant a lui-même insisté, pour les cours du contrôle du 20 novembre : gestion de crise
   (entreprise, État, DSI) et module OSINT. Sous chaque citation, la réponse à savoir donner et le lien vers la fiche unique.
@@ -343,7 +339,8 @@ passages qui semblent reconstitués par l'outil. Les citations sont resserrées,
 </main>
 
 <button id="top" title="Haut de page">↑</button>
-<script src="../assets/app.js?v=37"></script>
+<script src="../catalogue.js?v=3"></script>
+<script src="../assets/app.js?v=41"></script>
 </body>
 </html>
 """

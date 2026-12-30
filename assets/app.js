@@ -1,22 +1,19 @@
 /* ============================================================
    Révisions Majeure Cybersécurité S9 — moteur commun
-   - thème clair / sombre
+   - barre du haut : pages du cours (lues dans catalogue.js), thème, impression
    - navigation par ONGLETS (un chapitre à la fois), construite
      automatiquement à partir des <h2> de la page
    - recherche plein texte sur TOUTES les sections, y compris inactives
    - QCM en vue dédiée : une question à la fois, ordre des questions ET
      des propositions totalement aléatoire, correction immédiate expliquée,
-     pourcentage de réussite en direct, rejeu des erreurs
+     répétition espacée (Memoire), rejeu des erreurs, test par chapitre
    ============================================================ */
 (function () {
   'use strict';
 
   /* ================= Thème ================= */
+  /* Le thème est posé avant l'affichage par assets/theme.js ; ici, seulement la bascule. */
   var KEY_THEME = 'majcyb.theme';
-  var saved = localStorage.getItem(KEY_THEME);
-  if (saved) document.documentElement.setAttribute('data-theme', saved);
-  else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
-    document.documentElement.setAttribute('data-theme', 'dark');
 
   window.toggleTheme = function () {
     var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -45,6 +42,17 @@
     for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
     return true;
   }
+  /* Icônes au trait, dessinées ici pour ne dépendre d'aucune police d'emoji. */
+  var TRACES = {
+    theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    imprimer: '<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>',
+    chercher: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+    plan: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    fermer: '<path d="m6 6 12 12M18 6 6 18"/>',
+    livre: '<path d="M12 6c-2-1.500-4.500-2-8-2v14c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V4c-3.500 0-6 .5-8 2zM12 6v14"/>'
+  };
+  function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + TRACES[n] + '</svg>'; }
+
   var LETTERS = 'ABCDEFGH';
   /* Identifiant de page = « dossier-du-cours/page » : deux cours peuvent avoir
      chacun leur fiche.html sans que leurs progressions se mélangent. */
@@ -82,13 +90,12 @@
 
       var nav = el('div', 'sec-nav');
       nav.innerHTML =
-        '<button class="btn" data-go="' + (i - 1) + '">◀ Précédent</button>' +
-        '<span class="sec-pos">' + (i + 1) + ' / ' + groups.length + '</span>' +
-        '<button class="btn" data-go="' + (i + 1) + '">Suivant ▶</button>';
+        (i > 0 ? '<button class="prec" data-go="' + (i - 1) + '"><small>Précédent</small><b></b></button>' : '') +
+        (i + 1 < groups.length ? '<button class="suiv" data-go="' + (i + 1) + '"><small>Suivant · ' + (i + 2) + ' / ' + groups.length + '</small><b></b></button>' : '');
       nav.querySelectorAll('button').forEach(function (b) {
         var t = parseInt(b.dataset.go, 10);
-        if (t < 0 || t >= groups.length) b.disabled = true;
-        else b.onclick = function () { showSection(t); };
+        b.querySelector('b').textContent = groups[t].title;
+        b.onclick = function () { showSection(t); };
       });
       sec.appendChild(nav);
 
@@ -108,16 +115,21 @@
       var a = el('a', 'tab-link');
       a.href = '#' + g.el.id;
       a.dataset.idx = i;
-      a.textContent = g.title;
+      var no = g.title.match(/^(\d+)\.\s*(.*)$/);
+      a.innerHTML = '<span class="no"></span><span class="t"></span>';
+      a.querySelector('.no').textContent = no ? no[1] : '';
+      a.querySelector('.t').textContent = (no ? no[2] : g.title).replace(/^★\s*/, '');
       a.onclick = function (e) { e.preventDefault(); showSection(i); };
       nav.appendChild(a);
+      var sous = el('div', 'sous');
+      nav.appendChild(sous);
 
       g.el.querySelectorAll('h3[id]').forEach(function (h) {
         var s = el('a', 'lvl3');
         s.href = '#' + h.id;
         s.textContent = (h.textContent || '').replace(/\s+/g, ' ').trim();
         s.onclick = function (e) { e.preventDefault(); showSection(i, h.id); };
-        nav.appendChild(s);
+        sous.appendChild(s);
       });
     });
   }
@@ -165,7 +177,19 @@
     SECTIONS.forEach(function (g, k) { g.el.classList.toggle('active', k === i); });
     document.querySelectorAll('#toc a').forEach(function (a) { a.classList.remove('active'); });
     var link = document.querySelector('#toc a.tab-link[data-idx="' + i + '"]');
-    if (link) link.classList.add('active');
+    document.querySelectorAll('#toc a[aria-current]').forEach(function (a) { a.removeAttribute('aria-current'); });
+    document.querySelectorAll('#toc .sous').forEach(function (d, k) { d.classList.toggle('ouvert', k === i); });
+    if (link) {
+      link.classList.add('active');
+      link.setAttribute('aria-current', 'true');
+      var plan = document.querySelector('.sidebar');
+      if (plan && plan.offsetParent) {
+        var y = link.offsetTop - plan.scrollTop;
+        if (y < 60 || y > plan.clientHeight - 160) plan.scrollTop = link.offsetTop - 90;
+      }
+    }
+    marquerNav();
+    document.body.classList.toggle('qcm-joue', !!SECTIONS[i].el.querySelector('#qcm-run:not(.hidden)'));
 
     document.body.classList.remove('toc-open');
     var bq = document.getElementById('back-qcm');
@@ -177,6 +201,8 @@
     if (history.replaceState) history.replaceState(null, '', '#' + (anchorId || SECTIONS[i].el.id));
 
     revealAllSteps(SECTIONS[i].el);
+    /* Un tableau plus large que l'écran doit pouvoir défiler au clavier. */
+    SECTIONS[i].el.querySelectorAll('.tw, pre').forEach(function (t) { if (t.scrollWidth > t.clientWidth) t.tabIndex = 0; });
     watchViz(SECTIONS[i].el);
     setupCards(SECTIONS[i].el);
     setupPicks(SECTIONS[i].el);
@@ -185,7 +211,8 @@
 
     if (anchorId) {
       var t = document.getElementById(anchorId);
-      if (t) { t.scrollIntoView({ block: 'start' }); return; }
+      /* Le titre du chapitre lui-même : on reste en haut de page, rien ne passe sous la barre. */
+      if (t && t.tagName !== 'H2' && t.id !== 'qcm') { t.scrollIntoView({ block: 'start' }); return; }
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -343,7 +370,7 @@
           clearMarks();
           showSection(h.i);
           findBar(highlight(SECTIONS[h.i].el, termes));
-          close();
+          close(); document.body.classList.remove('cherche');
         };
         panel.appendChild(r);
       });
@@ -356,12 +383,13 @@
       if (e.key === 'Enter') { var f = panel.querySelector('.search-hit'); if (f) f.click(); }
     });
     document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); input.focus(); input.select(); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); document.body.classList.add('cherche'); input.focus(); input.select(); }
       if (e.key === 'F3' && FIND.marks.length) { e.preventDefault(); findGo(FIND.i + (e.shiftKey ? -1 : 1)); }
-      if (e.key === 'Escape') { close(); input.blur(); findClose(); }
+      if (e.key === 'Escape') { close(); input.blur(); findClose(); document.body.classList.remove('cherche'); }
     });
     document.addEventListener('click', function (e) {
-      if (!panel.contains(e.target) && e.target !== input) close();
+      if (panel.contains(e.target) || e.target === input || e.target.closest('.search-toggle')) return;
+      close(); document.body.classList.remove('cherche');
     });
   }
 
@@ -523,6 +551,7 @@
       if (!svg || !dataBox) return;
 
       var articles = Array.prototype.slice.call(dataBox.querySelectorAll('article[data-node]'));
+      svg.setAttribute('role', 'group');   // il contient des briques cliquables : ce n'est plus une simple image
       var nodes = Array.prototype.slice.call(svg.querySelectorAll('.vz-node[data-node]'));
       var flows = Array.prototype.slice.call(svg.querySelectorAll('.vz-flow'));
       var flbls = Array.prototype.slice.call(svg.querySelectorAll('.vz-flbl'));
@@ -542,7 +571,7 @@
 
       var bar = el('div', 'vzm-bar');
       bar.innerHTML =
-        '<div class="vzm-seg" role="tablist">' +
+        '<div class="vzm-seg" role="group">' +
           '<button type="button" data-mode="explore" class="active">Explorer</button>' +
           '<button type="button" data-mode="steps">Pas à pas</button>' +
           '<button type="button" data-mode="quiz">Quiz schéma muet</button>' +
@@ -550,7 +579,7 @@
         '<button type="button" class="btn vzm-blind" aria-pressed="false">Masquer les textes</button>' +
         '<span class="vzm-stat"></span>';
       var panel = el('div', 'vzm-panel');
-      box.insertBefore(bar, svg);
+      box.insertBefore(bar, svg.closest('.vz-defile') || svg);
       box.insertBefore(panel, dataBox);
 
       var mode = 'explore', activeId = null, stepCur = 1, autoTimer = null;
@@ -593,8 +622,8 @@
           '<div class="vzm-phead"><h4>' + d.title + '</h4>' + (d.tag ? '<span class="vzm-tag">' + d.tag + '</span>' : '') + '</div>' +
           '<div class="vzm-pbody">' + d.html + '</div>' +
           '<div class="vzm-pfoot">' +
-            '<button type="button" class="btn" data-nav="-1">◀ Précédente</button>' +
-            '<button type="button" class="btn" data-nav="1">Suivante ▶</button>' +
+            '<button type="button" class="btn" data-nav="-1">Précédente</button>' +
+            '<button type="button" class="btn" data-nav="1">Suivante</button>' +
             '<button type="button" class="btn ghost" data-nav="0">Tout afficher</button>' +
           '</div>';
       }
@@ -622,9 +651,9 @@
           '<div class="vzm-phead"><h4>Construction du schéma — Étape ' + stepCur + ' / ' + steps.length + '</h4></div>' +
           '<div class="vzm-pbody">' + (sEl ? sEl.innerHTML : '') + '</div>' +
           '<div class="vzm-pfoot">' +
-            '<button type="button" class="btn" data-step-go="-1"' + (stepCur <= 1 ? ' disabled' : '') + '>◀ Précédente</button>' +
-            '<button type="button" class="btn primary" data-step-go="1"' + (stepCur >= steps.length ? ' disabled' : '') + '>Suivante ▶</button>' +
-            '<button type="button" class="btn" data-auto="1">' + (autoTimer ? '⏸ Pause' : '▶ Lecture auto') + '</button>' +
+            '<button type="button" class="btn" data-step-go="-1"' + (stepCur <= 1 ? ' disabled' : '') + '>Précédente</button>' +
+            '<button type="button" class="btn primary" data-step-go="1"' + (stepCur >= steps.length ? ' disabled' : '') + '>Suivante</button>' +
+            '<button type="button" class="btn" data-auto="1">' + (autoTimer ? 'Pause' : 'Lecture auto') + '</button>' +
           '</div>';
       }
 
@@ -641,7 +670,7 @@
           panel.innerHTML =
             '<div class="vzm-phead"><h4>Quiz terminé : ' + quizScore + ' / ' + quizQueue.length + '</h4></div>' +
             '<div class="vzm-pbody"><p>' + (quizScore === quizQueue.length ? 'Sans faute ! Tu maîtrises chaque brique du schéma.' : 'Quelques hésitations : recommence ou repasse en mode Explorer sur les briques manquées.') + '</p></div>' +
-            '<div class="vzm-pfoot"><button type="button" class="btn primary" data-quiz-replay="1">↻ Rejouer le quiz</button></div>';
+            '<div class="vzm-pfoot"><button type="button" class="btn primary" data-quiz-replay="1">Rejouer le quiz</button></div>';
           return;
         }
         quizSolved = false;
@@ -688,7 +717,7 @@
               quizScore++;
               n.classList.add('is-found');
               stat.textContent = 'Question ' + (quizIdx + 1) + ' / ' + quizQueue.length + ' · Score ' + quizScore;
-              if (fb) { fb.className = 'vzm-qfb ok'; fb.innerHTML = '✔ Exact : <b>' + infoById[id].title + '</b>.'; }
+              if (fb) { fb.className = 'vzm-qfb ok'; fb.innerHTML = 'Exact : <b>' + infoById[id].title + '</b>.'; }
               var foot = el('div', 'vzm-pfoot');
               foot.innerHTML = '<button type="button" class="btn primary" data-quiz-next="1">' + (quizIdx + 1 < quizQueue.length ? 'Question suivante ▶' : 'Voir le résultat') + '</button>';
               panel.appendChild(foot);
@@ -696,7 +725,7 @@
               n.classList.remove('is-wrong');
               void n.offsetWidth;
               n.classList.add('is-wrong');
-              if (fb) { fb.className = 'vzm-qfb bad'; fb.innerHTML = '✘ Tu as cliqué sur <b>' + (infoById[id] ? infoById[id].title : id) + '</b>. Réessaie !'; }
+              if (fb) { fb.className = 'vzm-qfb bad'; fb.innerHTML = 'Tu as cliqué sur <b>' + (infoById[id] ? infoById[id].title : id) + '</b>. Réessaie !'; }
             }
           }
         }
@@ -827,29 +856,198 @@
   }
 
   /* ============================================================
-     QCM — vue dédiée, une question à la fois
-     Quatre façons de jouer la même banque de questions :
-       - entraînement : correction expliquée après chaque réponse ;
-       - révision intelligente : répétition espacée (boîtes de Leitner),
-         les erreurs et les questions « dues » d'abord ;
-       - cartes mémoire : question → réponse → « je savais / à revoir » ;
-       - examen blanc : chronométré, correction seulement à la fin.
-     Historique par matière dans localStorage (clé majcyb.<clé>) :
-       a, c        réponses données / justes, toutes séries confondues
+     MÉMOIRE — quand revoir quoi (répétition espacée)
+     Partagée par le QCM des fiches, la séance du jour (seance.js) et l'accueil.
+     Historique par QCM dans localStorage (clé majcyb.<clé>) :
+       a, c        premières réponses données / justes
        wrong, seen identifiants à revoir / déjà vus
-       res         { id: { b: boîte 1-5, t: date, o: 1 si dernière réponse juste } }
+       res         { id: { b: palier 1-5, t: date, o: 1 si dernière réponse juste,
+                           h: 1 si donnée en hésitant, r: 1 si erreur reprise dans la série } }
+     Règles :
+       - faux : palier 1 ; la question revient dans la série, puis le lendemain ;
+       - juste en hésitant : palier 1, revient le lendemain ;
+       - juste du premier coup : palier 2 ; ensuite un palier de plus à chaque réussite,
+         mais SEULEMENT si la question était due : répéter dans l'heure ne fait pas monter ;
+       - une date de partiel resserre les délais pour que tout repasse avant.
+     ============================================================ */
+  var DELAIS = [0, 1, 3, 7, 16, 35];          // jours avant de revoir, par palier
+  var ECART_MIN = 8 * 3600000;                // en deçà, une réussite ne prouve pas la mémoire
+  function lireJSON(cle, defaut) {
+    try { var v = JSON.parse(localStorage.getItem(cle)); return v === null ? defaut : v; } catch (e) { return defaut; }
+  }
+  function ecrireJSON(cle, v) {
+    try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function minuit(t, plus) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (plus || 0)); return d.getTime(); }
+  function joursEntre(a, b) { return Math.round((minuit(b) - minuit(a)) / 86400000); }
+  function pl(n, mot, pluriel) { return n + ' ' + (n > 1 ? (pluriel || mot + 's') : mot); }
+
+  var Memoire = window.Memoire = {
+    lire: function (cle) {
+      var h = lireJSON('majcyb.' + cle, {});
+      if (!h || typeof h !== 'object') h = {};
+      if (typeof h.a !== 'number') h.a = 0;
+      if (typeof h.c !== 'number') h.c = 0;
+      if (!Array.isArray(h.wrong)) h.wrong = [];
+      if (!Array.isArray(h.seen)) h.seen = [];
+      if (!h.res || typeof h.res !== 'object') h.res = {};
+      return h;
+    },
+    ecrire: function (cle, h) { return ecrireJSON('majcyb.' + cle, h); },
+    /* État d'une question, ou reconstitution à partir des anciennes listes. */
+    etat: function (h, id) {
+      if (h.res[id]) return h.res[id];
+      if (h.wrong.indexOf(id) !== -1) return { b: 1, t: 0, o: 0 };
+      if (h.seen.indexOf(id) !== -1) return { b: 2, t: 0, o: 1 };
+      return null;
+    },
+    /* « Sue » : juste, sans hésiter. */
+    sue: function (s) { return !!s && !!s.o && !s.h && (s.b || 1) >= 2; },
+    partiel: function (cle) {
+      var d = lireJSON('majcyb.partiels', {})[cle];
+      return /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '';
+    },
+    fixerPartiel: function (cle, date) {
+      var p = lireJSON('majcyb.partiels', {});
+      if (date) p[cle] = date; else delete p[cle];
+      ecrireJSON('majcyb.partiels', p);
+    },
+    /* Jours avant le partiel : 0 le jour même, négatif s'il est passé, null sans date. */
+    joursAvant: function (cle, t) {
+      var d = Memoire.partiel(cle);
+      return d ? joursEntre(t === undefined ? Date.now() : t, new Date(d + 'T12:00:00').getTime()) : null;
+    },
+    /* Date à partir de laquelle la question est à revoir. */
+    echeance: function (s, cle) {
+      if (!s.o && !s.r) return 0;
+      var n = DELAIS[Math.min(s.b || 1, 5)], reste = Memoire.joursAvant(cle, s.t || 0);
+      if (s.t && reste !== null && reste > 0) n = Math.min(n, Math.max(1, Math.round(reste * 0.3)));
+      return minuit(s.t || 0, n);
+    },
+    /* verdict : 'su' | 'doute' | 'faux' | 'reprise' (réussie après une erreur dans la même série) */
+    noter: function (cle, id, verdict) {
+      var h = Memoire.lire(cle), s = Memoire.etat(h, id), now = Date.now(), n;
+      if (verdict === 'reprise') {
+        if (s && !s.o) { h.res[id] = { b: 1, t: now, o: 0, r: 1 }; Memoire.ecrire(cle, h); }
+        return h.res[id];
+      }
+      var ok = verdict !== 'faux', w = h.wrong.indexOf(id);
+      h.a++; if (ok) h.c++;
+      if (h.seen.indexOf(id) === -1) h.seen.push(id);
+      if (!ok && w === -1) h.wrong.push(id);
+      if (verdict === 'su' && w !== -1) h.wrong.splice(w, 1);
+      if (!ok) n = { b: 1, t: now, o: 0 };
+      else if (verdict === 'doute') n = { b: 1, t: now, o: 1, h: 1 };
+      else if (!s) n = { b: 2, t: now, o: 1 };
+      else {
+        var gagne = now - (s.t || 0) >= ECART_MIN && now >= Memoire.echeance(s, cle);
+        n = { b: Math.min(5, (s.b || 1) + (gagne ? 1 : 0)), t: now, o: 1 };
+      }
+      h.res[id] = n;
+      Memoire.ecrire(cle, h);
+      return n;
+    },
+    /* Compte sans charger les questions : sert à l'accueil et à la séance du jour. */
+    bilan: function (cle, total) {
+      var h = Memoire.lire(cle), ids = {}, r = { vues: 0, sues: 0, dues: 0, demain: 0, reponses: h.a };
+      h.seen.concat(h.wrong, Object.keys(h.res)).forEach(function (id) { ids[id] = 1; });
+      var now = Date.now(), dem = minuit(now, 1);
+      Object.keys(ids).forEach(function (id) {
+        var s = Memoire.etat(h, id), e = Memoire.echeance(s, cle);
+        r.vues++;
+        if (Memoire.sue(s)) r.sues++;
+        if (e <= now) r.dues++;
+        if (e <= dem) r.demain++;
+      });
+      if (total) { r.vues = Math.min(r.vues, total); r.sues = Math.min(r.sues, total); }
+      r.neuves = Math.max(0, (total || 0) - r.vues);
+      return r;
+    }
+  };
+
+  /* Compose une série de n questions : ce qui est à revoir d'abord, avec toujours une part de
+     nouvelles (sinon l'un des deux étouffe l'autre), en alternant les chapitres et les cours. */
+  function composer(pool, n) {
+    var hs = {}, now = Date.now(), dues = [], neuves = [], plusTard = [], textes = {};
+    var lus = {};
+    shuffle(pool.slice()).forEach(function (q) {
+      /* La fiche fusionnée reprend des questions d'autres cours : jamais deux fois la même. */
+      if (textes[q.q]) return;
+      textes[q.q] = 1;
+      var S = q._s, h = hs[S.cle] || (hs[S.cle] = Memoire.lire(S.cle));
+      var s = Memoire.etat(h, q.id);
+      if (!s) {
+        var l = lus[S.page] || (lus[S.page] = lireJSON('majcyb.seen.' + S.page, []));
+        neuves.push({ q: q, p: l.indexOf('sec-ch' + q.ch) === -1 ? 1 : 0 });    // chapitres déjà lus d'abord
+        return;
+      }
+      var e = Memoire.echeance(s, S.cle);
+      /* Le plus fragile d'abord : erreurs, puis petits paliers, puis les plus en retard. */
+      if (e <= now) dues.push({ q: q, p: (s.o ? s.b || 1 : 0) - Math.min(0.9, (now - e) / 8640000000) });
+      else plusTard.push({ q: q, p: e });
+    });
+    function prendre(l, k) { return l.sort(function (a, b) { return a.p - b.p; }).slice(0, k).map(function (x) { return x.q; }); }
+    var nn = Math.min(neuves.length, Math.max(n - dues.length, Math.round(n * 0.3)));
+    var revoir = prendre(dues, n - nn), nouv = repartir(neuves, nn);
+    var serie = revoir.concat(nouv);
+    if (!serie.length) serie = prendre(plusTard, n);
+    return { serie: alterner(shuffle(serie)), dues: revoir.length, neuves: nouv.length, attente: dues.length };
+  }
+  /* Les nouvelles sont prises à tour de rôle dans chaque cours, deux par tour si son partiel
+     est à moins de 15 jours : aucun cours choisi n'est étouffé par un autre. */
+  function repartir(l, n) {
+    var par = {}, out = [];
+    l.sort(function (a, b) { return a.p - b.p; }).forEach(function (x) { (par[x.q._s.cle] || (par[x.q._s.cle] = [])).push(x.q); });
+    var cles = shuffle(Object.keys(par));
+    while (out.length < n && cles.length) {
+      cles = cles.filter(function (c) {
+        var j = Memoire.joursAvant(c);
+        out = out.concat(par[c].splice(0, j !== null && j >= 0 && j < 15 ? 2 : 1));
+        return par[c].length;
+      });
+    }
+    return out.slice(0, n);
+  }
+  /* Évite deux questions de suite sur le même chapitre quand c'est possible. */
+  function alterner(l) {
+    var out = [], prec = '';
+    while (l.length) {
+      var k = 0;
+      for (var i = 0; i < l.length; i++) if (l[i]._s.cle + l[i].ch !== prec) { k = i; break; }
+      var q = l.splice(k, 1)[0];
+      prec = q._s.cle + q.ch;
+      out.push(q);
+    }
+    return out;
+  }
+  function quand(t) {
+    var j = joursEntre(Date.now(), t);
+    return j <= 0 ? 'aujourd’hui' : j === 1 ? 'demain' : 'dans ' + j + ' jours';
+  }
+
+  /* ============================================================
+     QCM — vue dédiée, une question à la fois
+     Façons de jouer la même banque de questions :
+       - révision conseillée : composer() choisit ; ce qui est déjà su est demandé de tête,
+         sans propositions (retrouver ancre mieux que reconnaître) ;
+       - au hasard, cartes mémoire, rejouer les erreurs, tout enchaîner ;
+       - examen blanc : chronométré, correction seulement à la fin.
+     Hors examen, une question ratée revient quelques questions plus loin.
      ============================================================ */
   var Q = {
-    all: [], chapters: {}, key: 'qcm', mono: true,
+    src: null,        // source de la page : { cle, all, chapters, mono, opts, page, fiche, code }
+    all: [], chapters: {}, opts: {},
     mode: 'train',    // train | cards | exam
-    serie: [], idx: 0, order: [],
-    answered: 0, correct: 0, wrongIds: [], validated: false,
+    vue: 'train',     // affichage de la question en cours : train | cards
+    conseil: false,   // série composée par la répétition espacée
+    serie: [], idx: 0, total: 0, finies: 0, order: [], reprises: {}, enReprise: false,
+    answered: 0, correct: 0, rates: [], validated: false,
     exam: null,       // { fin: horodatage, timer, reponses: [{ q, sel, ok, pts }] }
-    opts: {}          // réglages facultatifs, voir initQCM
+    retour: -1,       // chapitre d'où vient un « Me tester »
+    fin: null         // séance du jour : appelée en quittant la série
   };
-  /* Délai avant qu'une question réussie redevienne « due », par boîte (en jours). */
-  var INTERVALLES = [0, 0, 1, 3, 7, 16];
-  var JOUR = 86400000;
+  /* Questions qui n'ont pas de sens sans leurs propositions (« Lequel de ces… »). */
+  var AVEC_PROPS = /\b(parmi|ces|suivante?s?|affirmations?|propositions?|lesquel(?:le)?s|exacte?s?|associez|plusieurs réponses)\b|\blequel|\blaquelle/i;
 
   /* opts (facultatif), pour imiter un examen précis :
        nombre, minutes   valeurs proposées par défaut (sinon 20 et 20)
@@ -858,79 +1056,43 @@
                          jamais moins de 0 ; sinon tout ou rien
        seuil             pourcentage de réussite affiché comme verdict en fin de série
        fiche             page de la fiche pour le lien « Revoir ce chapitre » quand le QCM est ailleurs */
-  window.initQCM = function (data, chapters, storageKey, opts) {
-    Q.opts = opts || {};
-    Q.all = data || [];
-    Q.chapters = chapters || {};
-    Q.key = 'majcyb.' + (storageKey || 'qcm');
+  function creerSource(data, chapters, cle, opts) {
+    var S = { cle: cle || 'qcm', all: data || [], chapters: chapters || {}, opts: opts || {}, page: PAGE, code: '' };
+    S.fiche = S.opts.fiche || '';
     /* Un QCM dont TOUTES les questions ont une seule bonne réponse se joue au
        bouton radio, comme sur Moodle. Le drapeau est global et non calculé
        question par question : sinon la forme du contrôle trahirait le nombre
        de bonnes réponses attendues dans les QCM mixtes. */
-    Q.mono = Q.all.length > 0 && Q.all.every(function (q) { return q.a && q.a.length === 1; });
-    var host = document.getElementById('qcm');
-    if (!host) return;
+    S.mono = S.all.length > 0 && S.all.every(function (q) { return q.a && q.a.length === 1; });
+    S.all.forEach(function (q) { q._s = S; });
+    return S;
+  }
+  function poserHote(host) {
     host.innerHTML =
       '<div id="qcm-setup"></div>' +
       '<div id="qcm-run" class="hidden"></div>' +
       '<div id="qcm-end" class="hidden"></div>';
+  }
+  window.initQCM = function (data, chapters, storageKey, opts) {
+    var S = creerSource(data, chapters, storageKey, opts);
+    Q.src = S; Q.opts = S.opts; Q.all = S.all; Q.chapters = S.chapters;
+    var host = document.getElementById('qcm');
+    if (!host) return;
+    poserHote(host);
     renderSetup();
     var badge = document.getElementById('count-badge');
     if (badge) badge.textContent = Q.all.length + ' questions';
   };
+  /* Utilisé par la séance du jour, qui mélange plusieurs QCM. */
+  window.QCM = {
+    source: creerSource, composer: composer, poser: poserHote,
+    jouer: function (serie, fin) { Q.fin = fin; Q.conseil = true; lancer(serie, 'train'); }
+  };
 
-  /* ---------- Historique ---------- */
-  function hist() {
-    var h;
-    try { h = JSON.parse(localStorage.getItem(Q.key)) || {}; } catch (e) { h = {}; }
-    if (typeof h.a !== 'number') h.a = 0;
-    if (typeof h.c !== 'number') h.c = 0;
-    if (!Array.isArray(h.wrong)) h.wrong = [];
-    if (!Array.isArray(h.seen)) h.seen = [];
-    if (!h.res || typeof h.res !== 'object') h.res = {};
-    return h;
-  }
-  function saveHist(h) {
-    try { localStorage.setItem(Q.key, JSON.stringify(h)); } catch (e) { /* stockage plein ou bloqué */ }
-  }
-  /* État d'une question : son entrée res, ou une reconstitution à partir des
-     anciennes listes (historiques antérieurs à la répétition espacée). */
-  function etat(h, id) {
-    if (h.res[id]) return h.res[id];
-    if (h.wrong.indexOf(id) !== -1) return { b: 1, t: 0, o: 0 };
-    if (h.seen.indexOf(id) !== -1) return { b: 2, t: 0, o: 1 };
-    return null;
-  }
-  function persist(id, ok) {
-    var h = hist();
-    h.a++; if (ok) h.c++;
-    var i = h.wrong.indexOf(id);
-    if (!ok && i === -1) h.wrong.push(id);
-    if (ok && i !== -1) h.wrong.splice(i, 1);
-    if (h.seen.indexOf(id) === -1) h.seen.push(id);
-    var r = etat(h, id) || { b: 0 };
-    h.res[id] = { b: ok ? Math.min((r.b || 0) + 1, 5) : 1, t: Date.now(), o: ok ? 1 : 0 };
-    saveHist(h);
-  }
-
-  /* Le mode « sans répétition » est une préférence, pas un historique. */
-  function skipSeenOn() { return localStorage.getItem(Q.key + '.skipseen') === '1'; }
-  function setSkipSeen(v) { localStorage.setItem(Q.key + '.skipseen', v ? '1' : '0'); }
-
-  /* ---------- Répétition espacée ---------- */
-  /* Priorité : erreurs, puis questions jamais vues, puis réussites dont le délai est
-     écoulé (boîte la plus basse d'abord). Les réussites récentes ne reviennent pas. */
-  function aReviser(pool) {
-    var h = hist(), now = Date.now(), erreurs = [], neuves = [], dues = [];
-    pool.forEach(function (q) {
-      var s = etat(h, q.id);
-      if (!s) neuves.push(q);
-      else if (!s.o) erreurs.push(q);
-      else if (now - (s.t || 0) >= INTERVALLES[s.b || 1] * JOUR) dues.push(q);
-    });
-    dues = shuffle(dues).sort(function (x, y) { return (etat(h, x.id).b || 1) - (etat(h, y.id).b || 1); });
-    return shuffle(erreurs).concat(shuffle(neuves), dues);
-  }
+  /* Préférences, pas historique. */
+  function cleSkip() { return 'majcyb.' + Q.src.cle + '.skipseen'; }
+  function skipSeenOn() { return localStorage.getItem(cleSkip()) === '1'; }
+  function deTete() { return localStorage.getItem('majcyb.tete') !== '0'; }
 
   /* ---------- Écran de réglage ---------- */
   function filtered(raw) {
@@ -940,85 +1102,93 @@
       return (chap === 'all' || String(q.ch) === chap) && (diff === '0' || String(q.d) === diff);
     });
     if (raw || !skipSeenOn()) return pool;
-    var seen = hist().seen;
+    var seen = Memoire.lire(Q.src.cle).seen;
     return pool.filter(function (q) { return seen.indexOf(q.id) === -1; });
   }
 
+  function etatChapitre(h, c) {
+    var r = { n: 0, vues: 0, sues: 0, dues: 0 }, now = Date.now();
+    Q.all.forEach(function (q) {
+      if (String(q.ch) !== String(c)) return;
+      r.n++;
+      var s = Memoire.etat(h, q.id);
+      if (!s) return;
+      r.vues++;
+      if (Memoire.sue(s)) r.sues++;
+      if (Memoire.echeance(s, Q.src.cle) <= now) r.dues++;
+    });
+    r.p = r.n ? Math.round(r.sues / r.n * 100) : 0;
+    return r;
+  }
   function maitrise(h) {
     var lignes = '';
     Object.keys(Q.chapters).forEach(function (c) {
-      var qs = Q.all.filter(function (q) { return String(q.ch) === String(c); });
-      if (!qs.length) return;
-      var vues = 0, sues = 0, erreurs = 0;
-      qs.forEach(function (q) {
-        var s = etat(h, q.id);
-        if (s) { vues++; if (s.o) sues++; else erreurs++; }
-      });
-      var p = Math.round(sues / qs.length * 100);
-      var cls = p >= 80 ? 'good' : (p >= 50 ? 'mid' : 'bad');
-      lignes += '<tr><td>' + c + '. ' + Q.chapters[c] + '</td>' +
-        '<td class="m-bar"><span class="mbar ' + cls + '"><i style="width:' + p + '%"></i></span> ' + p + ' %</td>' +
-        '<td>' + vues + ' / ' + qs.length + '</td><td>' + (erreurs || '') + '</td>' +
-        '<td><button class="btn" data-travail="' + c + '">Travailler</button></td></tr>';
+      var e = etatChapitre(h, c);
+      if (!e.n) return;
+      var cls = e.p >= 80 ? 'good' : (e.p >= 50 ? 'mid' : 'bad');
+      lignes += '<li><span class="ma-t">' + c + '. ' + Q.chapters[c] + '</span>' +
+        '<span class="mbar ' + cls + '"><i style="width:' + e.p + '%"></i></span>' +
+        '<small>' + (e.vues ? pl(e.sues, 'sue') + ' sur ' + e.n + (e.dues ? ' · ' + e.dues + ' à revoir' : '') : 'pas commencé · ' + pl(e.n, 'question')) + '</small>' +
+        '<button class="btn" data-travail="' + c + '" aria-label="Travailler le chapitre ' + c + '">Travailler</button></li>';
     });
-    return '<details class="maitrise"' + (h.a ? '' : '') + '><summary>Maîtrise par chapitre</summary>' +
-      '<p class="m-note">« Maîtrisé » = dernière réponse juste. Le bouton lance une révision intelligente du chapitre.</p>' +
-      '<div class="tw"><table><thead><tr><th>Chapitre</th><th>Maîtrisé</th><th>Vues</th><th>Erreurs</th><th></th></tr></thead>' +
-      '<tbody>' + lignes + '</tbody></table></div></details>';
+    return '<details class="maitrise"><summary>Où j’en suis, chapitre par chapitre</summary>' +
+      '<p class="m-note">Une question est « sue » quand ta dernière réponse était juste et sans hésiter.</p>' +
+      '<ul class="ma-l">' + lignes + '</ul></details>';
   }
 
   function renderSetup() {
-    var h = hist();
+    var h = Memoire.lire(Q.src.cle), b = Memoire.bilan(Q.src.cle, Q.all.length);
     var opts = '<option value="all">Tous les chapitres (' + Q.all.length + ')</option>';
     Object.keys(Q.chapters).forEach(function (c) {
       var n = Q.all.filter(function (q) { return String(q.ch) === String(c); }).length;
       opts += '<option value="' + c + '">' + c + '. ' + Q.chapters[c] + ' (' + n + ')</option>';
     });
-    var taux = h.a ? Math.round(h.c / h.a * 100) + ' %' : '—';
+    var pc = function (n) { return n / Math.max(1, Q.all.length) * 100; };
 
     document.getElementById('qcm-setup').innerHTML =
       '<div class="qcm-panel">' +
-        '<div class="qcm-controls">' +
-          '<label>Chapitre <select id="q-chap">' + opts + '</select></label>' +
-          '<label>Niveau <select id="q-diff">' +
-            '<option value="0">Tous</option><option value="1">1 · Base</option>' +
-            '<option value="2">2 · Intermédiaire</option><option value="3">3 · Expert</option>' +
-          '</select></label>' +
-          '<label>Nombre <input id="q-count" type="number" min="1" max="500" value="' + (Q.opts.nombre || 20) + '"></label>' +
-        '</div>' +
+        '<div class="qcm-bilan"><p>' + (b.vues
+          ? '<b>' + pl(b.sues, 'question sue', 'questions sues') + '</b> sur ' + Q.all.length + ' · ' + pl(b.vues, 'vue')
+          : 'Tu n’as pas encore joué ce QCM.') + '</p>' +
+          '<div class="progress double"><i class="vu" style="width:' + pc(b.vues) + '%"></i><i style="width:' + pc(b.sues) + '%"></i></div>' +
+          '<p id="q-partiel-info" class="q-seen-info"></p></div>' +
         '<div class="qcm-modes">' +
-          '<div><span class="m-lbl">Entraînement</span>' +
-            '<button class="btn primary" id="q-start">Commencer</button>' +
-            '<button class="btn" id="q-smart" title="Erreurs, questions jamais vues, puis questions à revoir selon la répétition espacée">Révision intelligente</button>' +
-            '<button class="btn" id="q-full">Tout enchaîner</button>' +
-            '<button class="btn" id="q-wrong">Rejouer mes erreurs (' + h.wrong.length + ')</button></div>' +
-          '<div><span class="m-lbl">Autres modes</span>' +
-            '<button class="btn" id="q-cards" title="Question, puis réponse, puis « je savais / à revoir »">Cartes mémoire</button>' +
-            '<button class="btn" id="q-exam" title="Chronométré, correction seulement à la fin">Examen blanc</button>' +
-            '<label>Durée <input id="q-minutes" type="number" min="1" max="240" value="' + (Q.opts.minutes || 20) + '"> min</label></div>' +
+          '<button class="mode primary" id="q-smart"><b>Révision conseillée</b><small id="q-due"></small></button>' +
+          '<button class="mode" id="q-start"><b>Au hasard</b><small>Corrigées et expliquées une à une</small></button>' +
+          '<button class="mode" id="q-cards"><b>Cartes mémoire</b><small>Réponds de tête, puis note-toi</small></button>' +
+          '<button class="mode" id="q-exam"><b>Examen blanc</b><small>Chronométré, corrigé à la fin</small></button>' +
         '</div>' +
-        '<div class="qcm-controls" style="margin-top:8px">' +
+        '<div class="qcm-plus">' +
+          '<button class="btn" id="q-wrong"' + (h.wrong.length ? '' : ' disabled') + '>Rejouer mes erreurs (' + h.wrong.length + ')</button>' +
+          '<button class="btn" id="q-full">Tout enchaîner</button>' +
+        '</div>' +
+        '<details class="maitrise" id="q-reglages"><summary>Réglages : <span id="q-choix"></span></summary>' +
+          '<div class="qcm-controls">' +
+            '<label class="large">Chapitre <select id="q-chap">' + opts + '</select></label>' +
+            '<label>Niveau <select id="q-diff">' +
+              '<option value="0">Tous</option><option value="1">1 · Base</option>' +
+              '<option value="2">2 · Intermédiaire</option><option value="3">3 · Expert</option>' +
+            '</select></label>' +
+            '<label>Questions <input id="q-count" type="number" inputmode="numeric" min="1" max="500" value="' + (Q.opts.nombre || 20) + '"></label>' +
+            '<label>Examen blanc (min) <input id="q-minutes" type="number" inputmode="numeric" min="1" max="240" value="' + (Q.opts.minutes || 20) + '"></label>' +
+            '<label>Date du partiel <input id="q-partiel" type="date" value="' + Memoire.partiel(Q.src.cle) + '"></label>' +
+          '</div>' +
+          '<label class="q-skip"><input type="checkbox" id="q-tete"' + (deTete() ? ' checked' : '') + '> ' +
+            'En révision conseillée, demander de tête ce que je sais déjà</label>' +
           '<label class="q-skip"><input type="checkbox" id="q-skipseen"' + (skipSeenOn() ? ' checked' : '') + '> ' +
-          '<b>Ne pas reproposer</b> les questions déjà faites</label>' +
-          '<span id="q-seen-info" class="q-seen-info"></span>' +
-        '</div>' +
-        '<div class="qcm-stats">' +
-          '<span>Historique : <b>' + taux + '</b>' + (h.a ? ' sur ' + h.a + ' réponses' : '') + '</span>' +
-          '<span>À revoir : <b>' + h.wrong.length + '</b></span>' +
-          '<span>Déjà vues : <b>' + h.seen.length + '</b> / ' + Q.all.length + '</span>' +
-          '<span id="q-due"></span>' +
-        '</div>' +
+            'Hors révision conseillée, ne pas reproposer les questions déjà faites</label>' +
+          '<div id="q-seen-info" class="q-seen-info" aria-live="polite"></div>' +
+        '</details>' +
         maitrise(h) +
-        '<div class="qcm-controls m-reset">' +
-          '<button class="btn ghost" id="q-seen-reset">Oublier les questions vues</button>' +
-          '<button class="btn ghost" id="q-reset">Réinitialiser les statistiques</button>' +
-        '</div>' +
+        '<details class="maitrise m-reset"><summary>Remettre à zéro</summary><div class="qcm-plus">' +
+          '<button class="btn" id="q-reset">Effacer ma progression sur ce QCM</button>' +
+        '</div></details>' +
       '</div>' +
-      '<p class="q-help">Ordre des questions et des propositions tiré au hasard. ' +
-      (Q.mono ? 'Une seule bonne réponse par question. ' : 'Plusieurs réponses peuvent être correctes. ') +
+      '<p class="q-help">' +
+      (Q.src.mono ? 'Une seule bonne réponse par question. ' : 'Plusieurs réponses peuvent être correctes. ') +
       (Q.opts.partiel ? 'Notation partielle : chaque case juste rapporte sa part du point, chaque case fausse en retire autant. ' : '') +
       (Q.opts.seuil ? 'Seuil de réussite : ' + Q.opts.seuil + ' %. ' : '') +
-      'Raccourcis : <kbd>1</kbd>–<kbd>4</kbd> ou <kbd>A</kbd>–<kbd>D</kbd> pour répondre, <kbd>Entrée</kbd> pour valider.</p>';
+      '<span class="clavier">Clavier : <kbd>1</kbd>–<kbd>4</kbd> pour répondre, <kbd>Entrée</kbd> pour valider, <kbd>H</kbd> pour valider en hésitant.</span></p>';
 
     var $ = function (id) { return document.getElementById(id); };
     $('q-start').onclick = function () { start('train'); };
@@ -1028,20 +1198,14 @@
     $('q-cards').onclick = function () { start('cards'); };
     $('q-exam').onclick = function () { start('exam'); };
     $('q-reset').onclick = function () {
-      if (confirm('Effacer les statistiques enregistrées pour cette matière ?')) {
-        localStorage.removeItem(Q.key); renderSetup();
+      if (confirm('Effacer toute ta progression sur ce QCM (questions vues, sues et à revoir) ?')) {
+        localStorage.removeItem('majcyb.' + Q.src.cle); renderSetup(); peindreMaitrise();
       }
     };
-    $('q-chap').onchange = syncAvail;
-    $('q-diff').onchange = syncAvail;
-    $('q-skipseen').onchange = function () { setSkipSeen(this.checked); syncAvail(); };
-    $('q-seen-reset').onclick = function () {
-      var n = hist().seen.length;
-      if (!n) { alert('Aucune question n’est encore marquée comme vue.'); return; }
-      if (confirm('Oublier les ' + n + ' question(s) déjà vues ?\n\nLes statistiques et les erreurs à revoir sont conservées.')) {
-        var x = hist(); x.seen = []; saveHist(x); renderSetup();
-      }
-    };
+    $('q-chap').onchange = $('q-diff').onchange = $('q-count').oninput = syncAvail;
+    $('q-skipseen').onchange = function () { localStorage.setItem(cleSkip(), this.checked ? '1' : '0'); syncAvail(); };
+    $('q-tete').onchange = function () { localStorage.setItem('majcyb.tete', this.checked ? '1' : '0'); };
+    $('q-partiel').onchange = function () { Memoire.fixerPartiel(Q.src.cle, this.value); syncAvail(); };
     document.querySelectorAll('[data-travail]').forEach(function (b) {
       b.onclick = function () {
         $('q-chap').value = b.getAttribute('data-travail');
@@ -1052,60 +1216,93 @@
     syncAvail();
   }
 
+  function nombre() { return Math.max(1, parseInt((document.getElementById('q-count') || {}).value, 10) || 20); }
   function syncAvail() {
-    var dispo = filtered().length, brut = filtered(true).length;
-    var b = document.getElementById('q-full');
-    if (b) b.textContent = 'Tout enchaîner (' + dispo + ')';
-    var due = document.getElementById('q-due');
-    if (due) due.innerHTML = 'À réviser maintenant : <b>' + aReviser(filtered(true)).length + '</b>';
-    var info = document.getElementById('q-seen-info');
-    if (info) {
-      info.innerHTML = skipSeenOn()
-        ? (dispo ? '<b>' + dispo + '</b> question(s) restante(s) sur ' + brut + ' pour ce filtre'
-                 : '<b class="q-done">Tout ce filtre a été vu.</b> Décoche, change de filtre, ou oublie les questions vues.')
-        : brut + ' question(s) pour ce filtre';
-    }
+    var $ = function (id) { return document.getElementById(id); };
+    var dispo = filtered().length, brut = filtered(true).length, c = composer(filtered(true), nombre());
+    $('q-full').textContent = 'Tout enchaîner (' + dispo + ')';
+    $('q-due').textContent = c.dues || c.neuves
+      ? [c.dues ? c.dues + ' à revoir' : '', c.neuves ? pl(c.neuves, 'nouvelle') : ''].filter(Boolean).join(' et ') +
+        (c.attente > c.dues ? ' (' + c.attente + ' à revoir en tout)' : '')
+      : c.serie.length ? 'Tout est à jour. Tu peux prendre de l’avance.' : 'Aucune question pour ce choix';
+    $('q-smart').disabled = !c.serie.length;
+    var chap = $('q-chap'), diff = $('q-diff');
+    $('q-choix').textContent = (chap.value === 'all' ? 'tous les chapitres' : 'chapitre ' + chap.value) +
+      (diff.value === '0' ? '' : ', niveau ' + diff.value) + ', ' + pl(nombre(), 'question');
+    $('q-seen-info').innerHTML = skipSeenOn()
+      ? (dispo ? '<b>' + dispo + '</b> question' + (dispo > 1 ? 's restantes' : ' restante') + ' sur ' + brut + ' pour ce choix'
+               : '<b class="q-done">Tu as tout vu ici.</b> Décoche la case ou change de chapitre.')
+      : brut + ' question' + (brut > 1 ? 's' : '') + ' pour ce choix';
+    $('q-partiel-info').textContent = conseilPartiel(Q.src.cle, Q.all.length);
   }
+  /* « Partiel dans 12 jours : 8 nouvelles questions par jour pour tout voir avant. » */
+  function conseilPartiel(cle, total) {
+    var j = Memoire.joursAvant(cle);
+    if (j === null) return '';
+    if (j < 0) return 'Partiel passé.';
+    if (j === 0) return 'Partiel aujourd’hui.';
+    var neuves = Memoire.bilan(cle, total).neuves;
+    return 'Partiel ' + (j === 1 ? 'demain' : 'dans ' + j + ' jours') + (neuves
+      ? ' : ' + pl(Math.ceil(neuves / Math.max(1, j - 1)), 'nouvelle question', 'nouvelles questions') + ' par jour pour tout voir avant.'
+      : ' : tout est vu, reste à revoir.');
+  }
+  window.conseilPartiel = conseilPartiel;
 
   /* ---------- Lancement ---------- */
   function start(kind) {
-    var n = parseInt((document.getElementById('q-count') || {}).value, 10) || 20;
-    var pool;
+    var n = nombre(), pool;
+    Q.retour = -1; Q.conseil = kind === 'smart';
     if (kind === 'wrong') {
-      var w = hist().wrong;
-      pool = Q.all.filter(function (q) { return w.indexOf(q.id) !== -1; });
-      if (!pool.length) { alert('Aucune erreur enregistrée pour l’instant. Lancez d’abord une série.'); return; }
-      pool = shuffle(pool);
+      var w = Memoire.lire(Q.src.cle).wrong;
+      pool = shuffle(Q.all.filter(function (q) { return w.indexOf(q.id) !== -1; }));
+      if (!pool.length) return;
     } else if (kind === 'smart') {
-      pool = aReviser(filtered(true)).slice(0, n);
-      if (!pool.length) { alert('Rien à réviser pour ce filtre : tout est maîtrisé et aucune question n’est due. Revenez plus tard, ou lancez une série normale.'); return; }
+      pool = composer(filtered(true), n).serie;
+      if (!pool.length) return;
     } else {
-      pool = filtered();
-      pool = kind === 'all' ? shuffle(pool) : shuffle(pool).slice(0, Math.min(n, pool.length));
+      pool = shuffle(filtered());
+      if (kind !== 'all') pool = pool.slice(0, n);
       if (!pool.length) {
         alert(skipSeenOn() && filtered(true).length
-          ? 'Toutes les questions de ce filtre ont déjà été faites.\n\nChange de filtre, décoche « Ne pas reproposer », ou oublie les questions vues.'
-          : 'Aucune question ne correspond à ce filtre.');
+          ? 'Toutes les questions de ce choix ont déjà été faites.\n\nChange de chapitre ou de niveau, ou décoche « ne pas reproposer » dans les réglages.'
+          : 'Aucune question ne correspond à ce choix.');
         return;
       }
     }
-
-    Q.mode = kind === 'cards' ? 'cards' : (kind === 'exam' ? 'exam' : 'train');
-    /* La révision intelligente garde son ordre de priorité ; le reste est mélangé. */
-    Q.serie = kind === 'smart' ? pool : shuffle(pool);
-    Q.idx = 0; Q.answered = 0; Q.correct = 0; Q.wrongIds = [];
+    lancer(pool, kind === 'cards' ? 'cards' : (kind === 'exam' ? 'exam' : 'train'));
+  }
+  function lancer(serie, mode) {
+    Q.mode = mode;
+    Q.serie = serie.slice(); Q.total = serie.length;
+    Q.idx = 0; Q.finies = 0; Q.answered = 0; Q.correct = 0; Q.rates = []; Q.reprises = {};
+    Q.forcer = false;
     stopTimer();
     Q.exam = null;
-    if (Q.mode === 'exam') {
+    if (mode === 'exam') {
       var minutes = parseInt((document.getElementById('q-minutes') || {}).value, 10) || 20;
       Q.exam = { fin: Date.now() + minutes * 60000, reponses: [] };
       Q.exam.timer = setInterval(tick, 1000);
     }
-
     document.getElementById('qcm-setup').classList.add('hidden');
     document.getElementById('qcm-end').classList.add('hidden');
     document.getElementById('qcm-run').classList.remove('hidden');
+    document.body.classList.add('qcm-joue');
     renderQuestion();
+  }
+
+  /* « Me tester sur ce chapitre », en bas de chaque chapitre de la fiche. */
+  var N_TEST = 6;
+  function indexQcm() {
+    for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].el.querySelector('#qcm')) return i;
+    return -1;
+  }
+  function testerChapitre(c, depuis) {
+    var k = indexQcm(), serie = composer(Q.all.filter(function (q) { return String(q.ch) === String(c); }), N_TEST).serie;
+    if (k < 0 || !serie.length) return;
+    showSection(k);
+    Q.conseil = true;
+    Q.retour = depuis; Q.chapTest = c;
+    lancer(serie, 'train');
   }
 
   function stopTimer() { if (Q.exam && Q.exam.timer) { clearInterval(Q.exam.timer); Q.exam.timer = null; } }
@@ -1115,26 +1312,33 @@
   }
   function tick() {
     var t = document.getElementById('q-timer');
-    if (t) t.textContent = '⏱ ' + restant();
+    if (t) t.textContent = restant();
     if (Date.now() >= Q.exam.fin) { stopTimer(); finish(true); }
   }
 
   function quit() {
+    var ou = Q.retour;
     stopTimer();
+    Q.retour = -1;
+    document.body.classList.remove('qcm-joue');
     document.getElementById('qcm-run').classList.add('hidden');
     document.getElementById('qcm-end').classList.add('hidden');
+    peindreMaitrise();
+    if (Q.fin) return Q.fin();
     document.getElementById('qcm-setup').classList.remove('hidden');
     renderSetup();
+    if (ou >= 0) showSection(ou);
   }
 
   /* ---------- Une question ---------- */
-  function lienFiche(q) {
+  function lienChapitre(q, texte) {
     /* Les chapitres du QCM sont calqués sur les <h2 id="chN"> de la fiche. */
-    if (document.getElementById('ch' + q.ch))
-      return '<a href="#ch' + q.ch + '" class="q-revoir" data-revoir="ch' + q.ch + '">📖 Revoir ce chapitre dans la fiche</a>';
-    return Q.opts.fiche
-      ? '<a href="' + Q.opts.fiche + '#ch' + q.ch + '" class="q-revoir" target="_blank" rel="noopener">📖 Revoir ce chapitre dans la fiche</a>' : '';
+    if (q._s === Q.src && document.getElementById('ch' + q.ch))
+      return '<a href="#ch' + q.ch + '" class="q-revoir" data-revoir="ch' + q.ch + '">' + ic('livre') + texte + '</a>';
+    var lien = q.lien || (q._s.fiche && q._s.fiche + '#ch' + q.ch);
+    return lien ? '<a href="' + lien + '" class="q-revoir" target="_blank" rel="noopener">' + ic('livre') + texte + '</a>' : '';
   }
+  function lienFiche(q) { return lienChapitre(q, 'Revoir ce chapitre dans la fiche'); }
 
   /* Remonter au QCM : en haut de page dans une fiche à onglets, sinon au début du bloc #qcm
      (page d'examen dont l'introduction précède le QCM). */
@@ -1144,10 +1348,19 @@
     window.scrollTo({ top: y, behavior: 'auto' });
   }
 
+  /* La correction arrive sous les réponses : si elle est hors de l'écran, on la fait venir. */
+  function montrerCorrection() {
+    var f = document.getElementById('q-feedback'), barre = document.querySelector('.q-actions');
+    var bas = f.getBoundingClientRect().bottom + barre.offsetHeight + 24 - window.innerHeight;
+    if (bas <= 0) return;
+    var marge = f.getBoundingClientRect().top - 90;
+    window.scrollBy({ top: Math.min(bas, marge), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
   /* Points d'une réponse : 1 ou 0, ou une fraction si la notation partielle est active. */
   function points(sel, q) {
     if (sameSet(sel, q.a)) return 1;
-    if (!Q.opts.partiel || q.a.length < 2 || !sel.length) return 0;
+    if (!q._s.opts.partiel || q.a.length < 2 || !sel.length) return 0;
     var justes = 0, fausses = 0;
     sel.forEach(function (i) { if (q.a.indexOf(i) !== -1) justes++; else fausses++; });
     return Math.max(0, (justes - fausses) / q.a.length);
@@ -1155,62 +1368,77 @@
   function fmtPts(p) { return (Math.round(p * 100) / 100).toString().replace('.', ','); }
 
   function renderQuestion() {
-    var q = Q.serie[Q.idx];
+    var q = Q.serie[Q.idx], S = q._s, exam = Q.mode === 'exam';
     Q.validated = false;
+    Q.enReprise = !!Q.reprises[S.cle + q.id];
     Q.order = shuffle(q.o.map(function (_, i) { return i; }));
+    var seule = !AVEC_PROPS.test(q.q);         // compréhensible sans ses propositions
+    /* De tête : cartes mémoire, sigles, et en révision conseillée ce qui est déjà su. */
+    Q.vue = S.carte || Q.mode === 'cards' ||
+      (Q.conseil && !Q.enReprise && !Q.forcer && seule && deTete() && Memoire.sue(Memoire.etat(Memoire.lire(S.cle), q.id))) ? 'cards' : 'train';
+    Q.forcer = false;
+    var carte = Q.vue === 'cards';
     var dl = ['', 'Base', 'Intermédiaire', 'Expert'][q.d || 1];
-    var droite = Q.mode === 'exam'
-      ? '<span class="q-score" id="q-timer">⏱ ' + restant() + '</span>'
-      : '<span class="q-score">' + (Q.mode === 'cards' ? 'Sues' : 'Réussite') + ' : <b id="q-pct">' +
-        (Q.answered ? Math.round(Q.correct / Q.answered * 100) + ' %' : '—') + '</b></span>';
+    var droite = exam
+      ? '<span class="q-score" id="q-timer" role="timer">' + restant() + '</span>'
+      : '<span class="q-score">Réussite : <b id="q-pct">' + (Q.answered ? Math.round(Q.correct / Q.answered * 100) + ' %' : '—') + '</b></span>';
 
-    var actions = Q.mode === 'cards'
+    var actions = carte
       ? '<button class="btn primary" id="q-reveal">Voir la réponse</button>' +
-        '<button class="btn primary hidden" id="q-knew">✔ Je savais <kbd>1</kbd></button>' +
-        '<button class="btn hidden" id="q-again">✘ À revoir <kbd>2</kbd></button>'
-      : '<button class="btn primary" id="q-validate" disabled>' + (Q.mode === 'exam' ? 'Valider et continuer' : 'Valider') + '</button>' +
-        (Q.mode === 'exam' ? '<button class="btn ghost" id="q-skipq">Passer</button>' : '') +
-        '<button class="btn primary hidden" id="q-next">' + (Q.idx + 1 < Q.serie.length ? 'Suivant ▶' : 'Voir mon score ▶') + '</button>' +
-        '<span class="q-hint">' + (Q.mono ? 'Une seule réponse est correcte.' : 'Plusieurs réponses peuvent être correctes.') + '</span>';
+        (S.carte || Q.mode === 'cards' ? '' : '<button class="btn" id="q-props">Voir les propositions</button>') +
+        '<button class="btn primary hidden" id="q-knew">Je savais</button>' +
+        '<button class="btn hidden" id="q-presque">À peu près</button>' +
+        '<button class="btn hidden" id="q-again">À revoir</button>' +
+        '<span class="q-hint">Réponds de tête avant de regarder.</span>'
+      : '<button class="btn primary" id="q-validate" disabled>' + (exam ? 'Valider et continuer' : 'Valider') + '</button>' +
+        (exam ? '<button class="btn ghost" id="q-skipq">Passer</button>' : '<button class="btn" id="q-doute" disabled>J’hésite</button>') +
+        '<button class="btn primary hidden" id="q-next">Continuer</button>' +
+        '<span class="q-hint">' + (S.mono ? 'Une seule réponse est correcte.' : 'Plusieurs réponses peuvent être correctes.') + '</span>';
 
     document.getElementById('qcm-run').innerHTML =
       '<div class="qcm-panel qcm-card">' +
         '<div class="q-top">' +
-          '<span class="q-count">' + { train: '', cards: 'Carte ', exam: 'Examen · ' }[Q.mode] +
-            (Q.idx + 1) + ' / ' + Q.serie.length + '</span>' + droite +
-          '<button class="btn ghost" id="q-quit">' + (Q.mode === 'exam' ? 'Terminer' : 'Quitter') + '</button>' +
+          '<span class="q-count">' + (exam ? 'Examen · ' : '') +
+            (Q.enReprise ? 'Reprise' : Math.min(Q.answered + 1, Q.total) + ' / ' + Q.total) + '</span>' + droite +
+          '<button class="btn ghost" id="q-quit">' + (exam ? 'Terminer' : 'Quitter') + '</button>' +
         '</div>' +
-        '<div class="progress"><i style="width:' + (Q.idx / Q.serie.length * 100) + '%"></i></div>' +
+        '<div class="progress"><i style="width:' + (exam ? Q.idx : Q.finies) / Q.total * 100 + '%"></i></div>' +
         '<div class="q-meta">' +
-          '<span class="badge acc">Ch. ' + q.ch + ' — ' + (Q.chapters[q.ch] || '') + '</span>' +
-          '<span class="badge b' + (q.d || 1) + '">' + dl + '</span>' +
+          (S.code ? '<span class="badge acc">' + S.code + '</span>' : '') +
+          (S.chapters[q.ch] ? '<span class="badge acc">Ch. ' + q.ch + ' — ' + S.chapters[q.ch] + '</span>' : '') +
+          (q.d ? '<span class="badge b' + q.d + '">' + dl + '</span>' : '') +
         '</div>' +
         '<div class="q-text">' + q.q + '</div>' +
         '<div class="q-opts" id="q-opts"></div>' +
-        '<div id="q-feedback"></div>' +
+        '<div id="q-feedback" aria-live="polite"></div>' +
         '<div class="q-actions">' + actions + '</div>' +
       '</div>';
 
     var $ = function (id) { return document.getElementById(id); };
-    $('q-quit').onclick = Q.mode === 'exam' ? function () {
+    $('q-quit').onclick = exam ? function () {
       if (confirm('Terminer l’examen maintenant ? Les questions sans réponse comptent comme fausses.')) finish(true);
     } : quit;
 
-    if (Q.mode === 'cards') {
+    if (carte) {
+      /* Une question du type « Lequel de ces… » montre quand même ses propositions. */
+      if (!seule && !S.carte) $('q-opts').innerHTML = '<ul class="card-props">' + Q.order.map(function (i) { return '<li>' + q.o[i] + '</li>'; }).join('') + '</ul>';
       $('q-reveal').onclick = revealCard;
-      $('q-knew').onclick = function () { rateCard(true); };
-      $('q-again').onclick = function () { rateCard(false); };
+      if ($('q-props')) $('q-props').onclick = function () { Q.forcer = true; renderQuestion(); };
+      $('q-knew').onclick = function () { rateCard('su'); };
+      $('q-presque').onclick = function () { rateCard('doute'); };
+      $('q-again').onclick = function () { rateCard('faux'); };
     } else {
       var box = $('q-opts');
       Q.order.forEach(function (orig, pos) {
         var lab = el('label', 'opt');
         lab.dataset.idx = orig;
-        lab.innerHTML = '<input type="' + (Q.mono ? 'radio" name="q-opt' : 'checkbox') + '" value="' + orig + '">' +
-          '<span><b>' + LETTERS[pos] + '.</b> ' + q.o[orig] + '</span>';
+        lab.innerHTML = '<input type="' + (S.mono ? 'radio" name="q-opt' : 'checkbox') + '" value="' + orig + '">' +
+          '<span class="lt" aria-hidden="true">' + LETTERS[pos] + '</span><span class="ot">' + q.o[orig] + '</span>';
         lab.querySelector('input').addEventListener('change', syncOpts);
         box.appendChild(lab);
       });
-      $('q-validate').onclick = validate;
+      $('q-validate').onclick = function () { validate(false); };
+      if ($('q-doute')) $('q-doute').onclick = function () { validate(true); };
       $('q-next').onclick = next;
       if ($('q-skipq')) $('q-skipq').onclick = function () { recordExam([]); };
     }
@@ -1221,8 +1449,8 @@
     /* En mode radio, le navigateur décoche l'autre choix sans émettre d'événement. */
     var box = document.getElementById('q-opts');
     box.querySelectorAll('.opt').forEach(function (o) { o.classList.toggle('sel', o.querySelector('input').checked); });
-    var v = document.getElementById('q-validate');
-    if (v) v.disabled = box.querySelectorAll('input:checked').length === 0;
+    var vide = box.querySelectorAll('input:checked').length === 0;
+    ['q-validate', 'q-doute'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = vide; });
   }
 
   function selection() {
@@ -1231,7 +1459,30 @@
     return sel;
   }
 
-  function validate() {
+  /* Enregistre une réponse hors examen. Une question ratée revient trois questions plus loin
+     (deux reprises au plus) ; ces reprises ne comptent pas dans le score.
+     Renvoie la phrase qui annonce quand la question reviendra. */
+  function enregistrer(q, verdict, pts) {
+    var k = q._s.cle + q.id, s;
+    if (Q.enReprise) {
+      if (verdict !== 'faux') s = Memoire.noter(q._s.cle, q.id, 'reprise');
+    } else {
+      Q.answered++;
+      Q.correct += pts;
+      if (verdict === 'faux') Q.rates.push(q);
+      s = Memoire.noter(q._s.cle, q.id, verdict);
+    }
+    if (verdict === 'faux' && (Q.reprises[k] || 0) < 2) {
+      Q.reprises[k] = (Q.reprises[k] || 0) + 1;
+      Q.serie.splice(Math.min(Q.idx + 4, Q.serie.length), 0, q);
+      return 'Elle revient dans cette série.';
+    }
+    Q.finies++;
+    if (verdict === 'faux') return 'Elle sera à revoir à ta prochaine séance.';
+    return (verdict === 'doute' && !Q.enReprise ? 'Tu hésitais : elle revient ' : 'Elle revient ') + quand(Memoire.echeance(s, q._s.cle)) + '.';
+  }
+
+  function validate(doute) {
     if (Q.validated) return;
     var q = Q.serie[Q.idx], sel = selection();
     if (!sel.length) return;
@@ -1243,21 +1494,24 @@
       var good = q.a.indexOf(idx) !== -1, chosen = sel.indexOf(idx) !== -1;
       o.querySelector('input').disabled = true;
       o.classList.remove('sel');
-      if (good) { o.classList.add('good'); o.insertAdjacentHTML('beforeend', '<span class="mark">✔ bonne réponse</span>'); }
-      else if (chosen) { o.classList.add('bad'); o.insertAdjacentHTML('beforeend', '<span class="mark">✘ à écarter</span>'); }
+      if (good) { o.classList.add('good'); o.insertAdjacentHTML('beforeend', '<span class="mark">Bonne réponse</span>'); }
+      else if (chosen) { o.classList.add('bad'); o.insertAdjacentHTML('beforeend', '<span class="mark">Ta réponse, à écarter</span>'); }
     });
-    Q.answered++;
-    Q.correct += pts;
-    if (!ok) Q.wrongIds.push(q.id);
-    persist(q.id, ok);
+    var suite = enregistrer(q, ok ? (doute ? 'doute' : 'su') : 'faux', pts);
     document.getElementById('q-feedback').innerHTML =
       '<div class="verdict ' + (ok ? 'good' : (pts > 0 ? 'mid' : 'bad')) + '">' +
-        (ok ? '✔ Correct' : (pts > 0 ? '◐ Partiellement juste (' + fmtPts(pts) + ' point)' : '✘ Incorrect')) + '</div>' +
+        (ok ? 'Correct' : (pts > 0 ? 'Partiellement juste (' + fmtPts(pts) + ' point)' : 'Incorrect')) +
+        ' <small>' + suite + '</small></div>' +
       '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' + (ok ? '' : lienFiche(q));
     document.getElementById('q-pct').textContent = Math.round(Q.correct / Q.answered * 100) + ' %';
     document.getElementById('q-validate').classList.add('hidden');
-    document.getElementById('q-next').classList.remove('hidden');
-    document.getElementById('q-next').focus();
+    document.getElementById('q-doute').classList.add('hidden');
+    document.querySelector('.q-hint').classList.add('hidden');
+    var suiv = document.getElementById('q-next');
+    if (Q.idx + 1 >= Q.serie.length) suiv.textContent = 'Voir mon score';
+    suiv.classList.remove('hidden');
+    suiv.focus({ preventScroll: true });
+    montrerCorrection();
   }
 
   /* Examen : la réponse est enregistrée sans être corrigée, puis on enchaîne. */
@@ -1266,8 +1520,8 @@
     Q.exam.reponses.push({ q: q, sel: sel, ok: ok, pts: pts });
     Q.answered++;
     Q.correct += pts;
-    if (!ok) Q.wrongIds.push(q.id);
-    if (sel.length) persist(q.id, ok);
+    if (!ok) Q.rates.push(q);
+    if (sel.length) Memoire.noter(q._s.cle, q.id, ok ? 'su' : 'faux');
     next();
   }
 
@@ -1277,17 +1531,15 @@
     document.getElementById('q-feedback').innerHTML =
       '<div class="verdict good">Réponse</div>' +
       '<ul class="card-rep">' + q.a.map(function (i) { return '<li>' + q.o[i] + '</li>'; }).join('') + '</ul>' +
-      '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' + lienFiche(q);
-    document.getElementById('q-reveal').classList.add('hidden');
-    document.getElementById('q-knew').classList.remove('hidden');
-    document.getElementById('q-again').classList.remove('hidden');
-    document.getElementById('q-knew').focus();
+      (q.e ? '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' : '') + lienFiche(q);
+    ['q-reveal', 'q-props'].forEach(function (id) { var b = document.getElementById(id); if (b) b.classList.add('hidden'); });
+    ['q-knew', 'q-presque', 'q-again'].forEach(function (id) { document.getElementById(id).classList.remove('hidden'); });
+    document.querySelector('.q-hint').textContent = 'Ta réponse disait-elle la même chose ?';
+    document.getElementById('q-knew').focus({ preventScroll: true });
+    montrerCorrection();
   }
-  function rateCard(ok) {
-    var q = Q.serie[Q.idx];
-    Q.answered++;
-    if (ok) Q.correct++; else Q.wrongIds.push(q.id);
-    persist(q.id, ok);
+  function rateCard(verdict) {
+    enregistrer(Q.serie[Q.idx], verdict, verdict === 'faux' ? 0 : 1);
     next();
   }
 
@@ -1300,62 +1552,155 @@
   /* ---------- Fin de série ---------- */
   function finish(exam) {
     stopTimer();
-    var total = Q.serie.length;
+    var total = Q.total, S0 = Q.src || { opts: {} }, o = Q.fin ? {} : S0.opts;
     var pct = Math.round(Q.correct / total * 100);
     var cls = pct >= 80 ? 'good' : (pct >= 60 ? 'mid' : 'bad');
     /* Verdict sur le score exact : 31,8 / 40 arrondi à 80 % n'atteint pas le seuil. */
-    var reussi = Q.opts.seuil && Q.correct >= total * Q.opts.seuil / 100 - 1e-9;
-    var msg = pct >= 90 ? 'Niveau examen atteint. Attaque les questions « Expert » et les autres chapitres.'
-      : pct >= 75 ? 'Bonne maîtrise. Reprends les questions ratées puis refais une série complète.'
-      : pct >= 50 ? 'Base acquise mais fragile : relis les chapitres concernés avant de rejouer.'
-      : 'Relis le cours en entier sur ce périmètre, le QCM ne suffira pas.';
+    var reussi = o.seuil && Q.correct >= total * o.seuil / 100 - 1e-9;
 
     var revue = '';
     if (exam && Q.exam) {
       var faites = Q.exam.reponses.length;
       /* Questions jamais atteintes (temps écoulé) : comptées fausses, sans être enregistrées. */
-      Q.serie.slice(faites).forEach(function (q) { Q.exam.reponses.push({ q: q, sel: [], ok: false, pts: 0 }); });
+      Q.serie.slice(faites).forEach(function (q) { Q.exam.reponses.push({ q: q, sel: [], ok: false, pts: 0 }); Q.rates.push(q); });
       revue = '<h3 class="rev-t">Correction</h3>' + Q.exam.reponses.map(function (r, k) {
         var q = r.q;
         var votre = r.sel.length ? r.sel.map(function (i) { return q.o[i]; }).join(' · ') : '<i>sans réponse</i>';
         var partiel = !r.ok && r.pts > 0;
         return '<div class="qcm-panel rev ' + (r.ok ? 'ok' : (partiel ? 'mi' : 'ko')) + '">' +
-          '<div class="rev-h">' + (r.ok ? '✔' : (partiel ? '◐' : '✘')) + ' ' + (k + 1) + '. ' + q.q +
+          '<div class="rev-h"><i>' + (r.ok ? 'Juste' : (partiel ? 'En partie' : 'Faux')) + '</i> · ' + (k + 1) + '. ' + q.q +
             (partiel ? ' <span class="rev-pts">(' + fmtPts(r.pts) + ' point)</span>' : '') + '</div>' +
-          (r.ok ? '' : '<div class="rev-l"><b>Votre réponse :</b> ' + votre + '</div>') +
+          (r.ok ? '' : '<div class="rev-l"><b>Ta réponse :</b> ' + votre + '</div>') +
           '<div class="rev-l"><b>Bonne réponse :</b> ' + q.a.map(function (i) { return q.o[i]; }).join(' · ') + '</div>' +
           '<div class="expl"><b>Explication.</b> ' + q.e + '</div>' + (r.ok ? '' : lienFiche(q)) +
         '</div>';
       }).join('');
     }
 
+    /* Ce qu'il faut relire : les chapitres ratés, du plus raté au moins raté. */
+    var parChap = {}, cles = {};
+    Q.serie.forEach(function (q) { cles[q._s.cle] = 1; });
+    Q.rates.forEach(function (q) { var k = q._s.cle + '/' + q.ch; (parChap[k] || (parChap[k] = { q: q, n: 0 })).n++; });
+    var relire = Object.keys(parChap).map(function (k) { return parChap[k]; }).filter(function (x) { return x.q._s.chapters[x.q.ch]; })
+      .sort(function (a, b) { return b.n - a.n; }).slice(0, 5).map(function (x) {
+        var S = x.q._s, nom = (S.code ? S.code + ' · ' : '') + x.q.ch + '. ' + S.chapters[x.q.ch];
+        return '<li>' + (lienChapitre(x.q, nom) || nom) + ' <small>' + pl(x.n, 'erreur') + '</small></li>';
+      }).join('');
+    var demain = Object.keys(cles).reduce(function (n, c) { return n + Memoire.bilan(c).demain; }, 0);
+
+    var suivant = Q.retour >= 0 && Q.retour + 1 < indexQcm() ? Q.retour + 1 : -1;
+    var boutons = Q.retour >= 0
+      ? (suivant >= 0 ? '<button class="btn primary" id="e-suite">Chapitre suivant</button>' : '') +
+        '<button class="btn" id="e-smart">Encore ' + N_TEST + ' questions</button><button class="btn" id="e-again">Revenir au chapitre</button>'
+      : '<button class="btn primary" id="e-smart">Continuer à réviser</button><button class="btn" id="e-again">Terminer</button>';
+
     document.getElementById('qcm-run').classList.add('hidden');
+    document.body.classList.remove('qcm-joue');
     var end = document.getElementById('qcm-end');
     end.classList.remove('hidden');
     end.innerHTML =
       '<div class="qcm-panel score-box">' +
         (exam ? '<p class="rev-mode">Examen blanc</p>' : '') +
         '<div class="big ' + cls + '">' + pct + ' %</div>' +
-        '<p><b>' + fmtPts(Q.correct) + ' / ' + total + '</b> ' + (Q.mode === 'cards' ? 'cartes sues' : (Q.opts.partiel ? 'points' : 'bonnes réponses')) + '</p>' +
-        (Q.opts.seuil && Q.mode !== 'cards'
+        '<p><b>' + fmtPts(Q.correct) + ' / ' + total + '</b> ' + (o.partiel ? 'points' : exam ? 'bonnes réponses' : 'du premier coup') + '</p>' +
+        (o.seuil && Q.mode !== 'cards'
           ? '<p class="seuil ' + (reussi ? 'good' : 'bad') + '">' + (reussi
-              ? '✔ Seuil de ' + Q.opts.seuil + ' % atteint'
-              : '✘ Seuil de ' + Q.opts.seuil + ' % non atteint : il manque ' +
-                fmtPts(total * Q.opts.seuil / 100 - Q.correct) + ' point(s)') + '</p>'
+              ? 'Seuil de ' + o.seuil + ' % atteint'
+              : 'Seuil de ' + o.seuil + ' % non atteint : il manque ' +
+                fmtPts(total * o.seuil / 100 - Q.correct) + ' point(s)') + '</p>'
           : '') +
-        '<p style="color:var(--fg-soft)">' + msg + '</p>' +
-        (Q.wrongIds.length ? '<p style="font-size:.85rem;color:var(--fg-mute)">' + Q.wrongIds.length +
-          ' question(s) ajoutée(s) à la liste « à revoir ».</p>' : '') +
-        '<div class="q-actions" style="justify-content:center">' +
-          '<button class="btn primary" id="e-smart">Révision intelligente</button>' +
-          '<button class="btn" id="e-wrong">Rejouer mes erreurs</button>' +
-          '<button class="btn" id="e-again">Retour aux réglages</button>' +
-        '</div>' +
+        (relire ? '<div class="relire"><b>À relire</b><ul>' + relire + '</ul></div>' : '<p>Aucune erreur dans cette série.</p>') +
+        '<p class="demain">' + (demain ? 'Demain : ' + pl(demain, 'question') + ' à revoir.' : 'Rien à revoir demain.') + '</p>' +
+        '<div class="q-actions">' + boutons + '</div>' +
       '</div>' + revue;
-    document.getElementById('e-smart').onclick = function () { start('smart'); };
-    document.getElementById('e-wrong').onclick = function () { start('wrong'); };
+    var retour = Q.retour, chap = Q.chapTest;
+    document.getElementById('e-smart').onclick = function () {
+      if (retour >= 0) testerChapitre(chap, retour); else if (Q.fin) Q.fin(true); else start('smart');
+    };
     document.getElementById('e-again').onclick = quit;
+    if (suivant >= 0) document.getElementById('e-suite').onclick = function () { quit(); showSection(suivant); };
+    peindreMaitrise();
     hautQcm();
+  }
+
+  /* ---------- Lire, se cacher les mots, se tester ---------- */
+  /* Dans le plan : pourcentage de questions sues, à la place de la coche « chapitre ouvert ». */
+  function peindreMaitrise() {
+    if (!Q.src || !SECTIONS.length) return;
+    var h = Memoire.lire(Q.src.cle);
+    Object.keys(Q.chapters).forEach(function (c) {
+      var t = document.getElementById('ch' + c), sec = t && t.closest('.section-content');
+      if (!sec) return;
+      var e = etatChapitre(h, c), k = SECTIONS.map(function (g) { return g.el; }).indexOf(sec);
+      var a = document.querySelector('#toc a.tab-link[data-idx="' + k + '"]');
+      if (a) {
+        var m = a.querySelector('.su') || a.appendChild(el('span', 'su'));
+        m.textContent = e.vues ? e.p + ' %' : '';
+        m.title = e.vues ? pl(e.sues, 'question sue', 'questions sues') + ' sur ' + e.n : '';
+        a.classList.toggle('note', !!e.vues);
+      }
+      var p = sec.querySelector('.tester small');
+      if (p) p.textContent = e.vues ? pl(e.sues, 'sue') + ' sur ' + e.n + (e.dues ? ' · ' + e.dues + ' à revoir' : '')
+                                    : pl(Math.min(N_TEST, e.n), 'question') + ' pour vérifier ce que tu as retenu';
+    });
+  }
+  function setupChapitres() {
+    SECTIONS.forEach(function (g, i) {
+      var h2 = g.el.querySelector(':scope > h2');
+      if (!h2 || g.el.querySelector('#qcm')) return;
+      var m = h2.id.match(/^ch(\w+)$/), c = m && m[1];
+      if (c && Q.src && Q.all.some(function (q) { return String(q.ch) === c; })) {
+        var t = el('div', 'tester', '<div><b>Avant de passer à la suite</b><small></small></div><button class="btn primary" type="button">Me tester sur ce chapitre</button>');
+        t.querySelector('button').onclick = function () { testerChapitre(c, i); };
+        g.el.insertBefore(t, g.el.querySelector('.sec-nav'));
+      }
+      setupCaches(g.el, h2);
+    });
+    peindreMaitrise();
+  }
+  /* « Cacher les mots-clés » : les mots en gras du chapitre deviennent des barres à découvrir. */
+  function setupCaches(sec, h2) {
+    var mots = Array.prototype.filter.call(sec.querySelectorAll('b, strong'), function (b) {
+      return b.textContent.trim().length > 1 && !b.closest('button, a, summary, label, h1, h2, h3, h4, h5, th, svg, .t, .viz, .vz-recite, .tester, .sec-nav, .scene') &&
+        !b.parentElement.closest('b, strong') && !(b.parentElement.classList.contains('step') && b === b.parentElement.firstElementChild);
+    });
+    if (mots.length < 4) return;
+    var bar = el('div', 'caches', '<button class="btn" type="button" aria-pressed="false">Cacher les mots-clés</button><small aria-live="polite"></small>');
+    h2.parentNode.insertBefore(bar, h2.nextSibling);
+    var bt = bar.querySelector('button'), info = bar.querySelector('small'), on = false;
+    function compter() {
+      var n = mots.filter(function (b) { return b.classList.contains('cache'); }).length;
+      info.textContent = !on ? '' : n ? 'Retrouve chaque mot, puis touche la barre. Reste ' + n + '.' : 'Tout est découvert.';
+    }
+    function decouvrir(b) {
+      b.classList.remove('cache'); b.classList.add('trouve');
+      ['role', 'tabindex', 'aria-label'].forEach(function (a) { b.removeAttribute(a); });
+      compter();
+    }
+    bt.onclick = function () {
+      on = !on;
+      bt.setAttribute('aria-pressed', on);
+      bt.textContent = on ? 'Tout montrer' : 'Cacher les mots-clés';
+      mots.forEach(function (b) {
+        b.classList.remove('trouve');
+        b.classList.toggle('cache', on);
+        if (on) { b.setAttribute('role', 'button'); b.tabIndex = 0; b.setAttribute('aria-label', 'Mot caché, à découvrir'); }
+        else ['role', 'tabindex', 'aria-label'].forEach(function (a) { b.removeAttribute(a); });
+      });
+      compter();
+    };
+    sec.addEventListener('click', function (e) {
+      var b = e.target.closest('.cache');
+      if (b) { e.preventDefault(); e.stopPropagation(); decouvrir(b); }
+    }, true);
+    sec.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cache')) {
+        e.preventDefault(); e.stopPropagation();
+        var k = mots.indexOf(e.target);
+        decouvrir(e.target);
+        for (var j = k + 1; j < mots.length; j++) if (mots[j].classList.contains('cache')) { mots[j].focus(); break; }
+      }
+    }, true);
   }
 
   /* ---------- Revoir dans la fiche, puis revenir au QCM ---------- */
@@ -1373,7 +1718,7 @@
     }
     var b = document.getElementById('back-qcm');
     if (!b) {
-      b = el('button', 'btn primary back-qcm', '↩ Retour au QCM');
+      b = el('button', 'btn primary back-qcm', 'Retour au QCM');
       b.id = 'back-qcm';
       b.onclick = function () { if (retourQcm !== null) showSection(retourQcm); b.remove(); };
       document.body.appendChild(b);
@@ -1389,15 +1734,17 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = e.key.toLowerCase();
 
-    if (Q.mode === 'cards') {
-      if (!Q.validated && (k === 'enter' || k === ' ')) { e.preventDefault(); revealCard(); }
-      else if (Q.validated && k === '1') { e.preventDefault(); rateCard(true); }
-      else if (Q.validated && k === '2') { e.preventDefault(); rateCard(false); }
+    if (Q.vue === 'cards') {
+      /* Un autre bouton a le focus : Entrée et Espace lui reviennent. */
+      if (!Q.validated && (k === 'enter' || k === ' ') && !(act && act.tagName === 'BUTTON' && act.id !== 'q-reveal')) { e.preventDefault(); revealCard(); }
+      else if (Q.validated && '123'.indexOf(k) !== -1) { e.preventDefault(); rateCard(['su', 'doute', 'faux'][+k - 1]); }
       return;
     }
+    if (k === 'h' && Q.mode !== 'exam' && !Q.validated) { e.preventDefault(); validate(true); return; }
     if (k === 'enter') {
+      if (act && act.tagName === 'BUTTON' && act.id !== 'q-next' && act.id !== 'q-validate') return;
       e.preventDefault();
-      if (!Q.validated) { var v = document.getElementById('q-validate'); if (v && !v.disabled) validate(); }
+      if (!Q.validated) { var v = document.getElementById('q-validate'); if (v && !v.disabled) validate(false); }
       else next();
       return;
     }
@@ -1407,7 +1754,7 @@
     var opt = document.querySelectorAll('#q-opts .opt input')[pos];
     if (!opt) return;
     e.preventDefault();
-    opt.checked = Q.mono ? true : !opt.checked;
+    opt.checked = Q.serie[Q.idx]._s.mono ? true : !opt.checked;
     syncOpts();
   });
 
@@ -1415,17 +1762,122 @@
      Sous 1080 px, la barre latérale est masquée : un bouton « ☰ Chapitres » l'ouvre
      en tiroir, fermé par un choix, un clic à côté ou Échap. */
   function setupDrawer() {
-    var side = document.querySelector('.sidebar'), bar = document.querySelector('.topbar');
-    if (!side || !bar || !SECTIONS.length) return;
-    var b = el('button', 'btn ghost toc-toggle', '☰ Chapitres');
-    b.setAttribute('aria-label', 'Afficher les chapitres');
-    b.onclick = function (e) { e.stopPropagation(); document.body.classList.toggle('toc-open'); };
-    bar.insertBefore(b, bar.children[1] || null);
+    var side = document.querySelector('.sidebar');
+    if (!side || !SECTIONS.length) return;
+    var b = document.querySelector('.toc-toggle'), avant = null;
+    function ouvrir(v) {
+      document.body.classList.toggle('toc-open', v);
+      b.setAttribute('aria-expanded', v);
+      if (v) { avant = document.activeElement; side.querySelector('.fermer').focus(); }
+      else if (avant) { avant.focus(); avant = null; }
+    }
+    var outils = el('div', 'side-outils',
+      '<button class="btn" data-o="theme">' + ic('theme') + 'Thème</button>' +
+      '<button class="btn" data-o="impr">' + ic('imprimer') + 'Imprimer</button>' +
+      '<button class="outil fermer" aria-label="Fermer le plan">' + ic('fermer') + '</button>');
+    outils.querySelector('[data-o=theme]').onclick = function () { toggleTheme(); };
+    outils.querySelector('[data-o=impr]').onclick = function () { ouvrir(false); window.print(); };
+    outils.querySelector('.fermer').onclick = function () { ouvrir(false); };
+    side.insertBefore(outils, side.firstChild);
+    b.onclick = function (e) { e.stopPropagation(); ouvrir(true); };
     var fond = el('div', 'toc-fond');
-    fond.onclick = function () { document.body.classList.remove('toc-open'); };
+    fond.onclick = function () { ouvrir(false); };
     document.body.appendChild(fond);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') document.body.classList.remove('toc-open');
+      if (e.key === 'Escape' && document.body.classList.contains('toc-open')) ouvrir(false);
+    });
+  }
+
+  /* ================= Barre du haut =================
+     Le HTML ne porte que la marque (lien vers l'accueil) et, s'il y a lieu, le champ de
+     recherche. Le reste est construit ici : une page ajoutée au catalogue apparaît dans la
+     barre de toutes les pages du cours, sans rien modifier d'autre. */
+  var NOMS = { fiche: 'Fiche', atelier: 'Atelier', attestation: 'Attestation' };
+  function liensCours() {
+    var ici = PAGE.split('/'), cours = (window.CATALOGUE || []).filter(function (c) { return c.dossier === ici[0]; })[0];
+    if (!cours) return [];
+    var liens = [];
+    cours.ressources.forEach(function (r) {
+      var nom = NOMS[r.type] || (r.page === 'points-examen.html' ? 'Signaux d’examen' : r.titre);
+      liens.push({ nom: nom, href: r.page, page: r.page.replace(/\.html$/, ''), qcm: false });
+      if (r.qcm && r.type === 'fiche') liens.push({ nom: 'QCM', href: r.page + '#qcm', page: r.page.replace(/\.html$/, ''), qcm: true });
+    });
+    return liens.length > 1 ? liens : [];
+  }
+  function marquerNav() {
+    var page = PAGE.split('/')[1], auQcm = current >= 0 && !!SECTIONS[current].el.querySelector('#qcm');
+    document.querySelectorAll('.cours-nav a').forEach(function (a) {
+      var aSonQcm = document.querySelector('.cours-nav a[data-qcm="1"][data-page="' + page + '"]');
+      var oui = a.dataset.page ? a.dataset.page === page && (a.dataset.qcm === '1') === (auQcm && !!aSonQcm) : a.hasAttribute('data-ici');
+      if (oui) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  function outil(cls, icone, titre, action) {
+    var b = el('button', 'outil ' + cls, ic(icone));
+    b.type = 'button'; b.title = titre; b.setAttribute('aria-label', titre); b.onclick = action;
+    return b;
+  }
+  function setupBar() {
+    var bar = document.querySelector('.topbar');
+    if (!bar) return;
+    var plan = !!document.getElementById('toc'), champ = document.getElementById('search');
+    /* Pas de raccourci clavier affiché sur un écran tactile. */
+    if (window.matchMedia && matchMedia('(hover: none), (max-width: 700px)').matches)
+      bar.querySelectorAll('input[type=search]').forEach(function (i) { i.placeholder = i.placeholder.replace(/\s*\(.*$/, ''); });
+    document.body.classList.toggle('avec-plan', plan);
+    var liens = liensCours();
+    var sousTitre = bar.querySelector('.brand small');
+    if (sousTitre && /\/fiche$/.test(PAGE)) (window.CATALOGUE || []).forEach(function (c) {
+      if (c.dossier === PAGE.split('/')[0]) sousTitre.textContent = c.titre;
+    });
+    if (liens.length) {
+      var nav = el('nav', 'cours-nav', liens.map(function (l) {
+        return '<a href="' + l.href + '" data-page="' + l.page + '" data-qcm="' + (l.qcm ? 1 : 0) + '"><span>' + l.nom + '</span></a>';
+      }).join(''));
+      nav.setAttribute('aria-label', 'Pages du cours');
+      bar.insertBefore(nav, bar.children[1] || null);
+      var bas = nav.cloneNode(true);
+      bas.classList.add('bas');
+      bar.parentNode.insertBefore(bas, bar.nextSibling);
+      /* Dans la fiche, passer de la lecture au QCM ne recharge pas la page. */
+      [nav, bas].forEach(function (n) { n.addEventListener('click', function (e) {
+        var a = e.target.closest('a'), page = PAGE.split('/')[1];
+        if (!a || a.dataset.page !== page || !SECTIONS.length) return;
+        e.preventDefault();
+        var k = -1;
+        SECTIONS.forEach(function (g, i) { if (g.el.querySelector('#qcm')) k = i; });
+        if (a.dataset.qcm === '1') { if (current !== k) lecture = current; showSection(k); }
+        else if (current === k) showSection(lecture);
+      }); });
+    } else if (!bar.querySelector('.cours-nav')) bar.insertBefore(el('div', 'spacer'), bar.children[1] || null);
+    if (champ) {
+      champ.setAttribute('aria-label', 'Rechercher dans la fiche');
+      bar.appendChild(outil('search-toggle', 'chercher', 'Rechercher dans la fiche', function () {
+        document.body.classList.add('cherche'); champ.focus();
+      }));
+    }
+    bar.appendChild(outil('theme', 'theme', 'Thème clair ou sombre', function () { toggleTheme(); }));
+    if (plan) {
+      bar.appendChild(outil('impr', 'imprimer', 'Imprimer ou enregistrer en PDF', function () { window.print(); }));
+      var t = outil('toc-toggle', 'plan', 'Afficher les chapitres', null);
+      t.setAttribute('aria-expanded', 'false');
+      bar.appendChild(t);
+    }
+    marquerNav();
+  }
+  var lecture = 0;   // chapitre où revenir en quittant le QCM par « Fiche »
+
+  /* Un grand schéma garde sa taille sur téléphone : il défile sur le côté au lieu de
+     rétrécir jusqu'à devenir illisible (voir .vz-defile dans core.css). */
+  function envelopperSchemas() {
+    document.querySelectorAll('.viz > svg, figure > svg, .svgbox > svg').forEach(function (s) {
+      if (!s.viewBox || s.viewBox.baseVal.width < 600) return;
+      var d = el('div', 'vz-defile');
+      d.tabIndex = 0;
+      d.setAttribute('role', 'group');
+      d.setAttribute('aria-label', 'Schéma, à faire défiler sur le côté si besoin');
+      s.parentNode.insertBefore(d, s);
+      d.appendChild(s);
     });
   }
 
@@ -1434,6 +1886,9 @@
     /* Le mode onglets ne s'applique qu'aux pages de cours, reconnaissables à leur
        conteneur de menu #toc. La page d'accueil reste une page simple et défilante. */
     if (document.getElementById('toc')) buildSections();
+    setupBar();
+    envelopperSchemas();
+    document.querySelectorAll('div.key-points').forEach(function (d) { d.setAttribute('role', 'list'); });
     if (SECTIONS.length) {
       buildMenu();
       setupDrawer();
@@ -1445,6 +1900,7 @@
       }
       /* Le nombre total de chapitres permet à l'accueil d'afficher « 8 / 17 lus ». */
       localStorage.setItem('majcyb.secs.' + PAGE, String(SECTIONS.length));
+      setupChapitres();
       openFromHash();
       paintProgress();
     }
@@ -1454,5 +1910,11 @@
     setupSearch();
     setupTop();
     window.addEventListener('hashchange', openFromHash);
+    /* À l'arrivée par un lien direct, le navigateur fait défiler de lui-même jusqu'à l'ancre et
+       cache le haut du chapitre : on y revient, sauf pour une sous-partie. */
+    window.addEventListener('load', function () {
+      var t = document.getElementById(location.hash.slice(1));
+      if (SECTIONS.length && t && t.tagName !== 'H3') setTimeout(function () { window.scrollTo(0, 0); }, 0);
+    });
   });
 })();

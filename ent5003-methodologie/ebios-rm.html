@@ -4,18 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EBIOS Risk Manager — préparation à l'attestation (80 %)</title>
-<link rel="stylesheet" href="../assets/core.css?v=29">
-<link rel="stylesheet" href="../assets/viz.css?v=12">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="../assets/core.css?v=31">
+<link rel="stylesheet" href="../assets/viz.css?v=16">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> EBIOS RM <small>· attestation — seuil 80 %</small></div>
-  <div class="spacer"></div>
+  <a class="brand" href="../index.html" title="Accueil"><span class="logo"></span><b>EBIOS RM</b> <small>attestation — seuil 80 %</small></a>
   <input id="search" type="search" placeholder="Rechercher…  (Ctrl+K)">
-  <a class="home" href="../index.html">← Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
-  <button class="btn ghost" onclick="window.print()" title="Imprimer / PDF">⎙</button>
 </header>
 
 <div class="layout">
@@ -403,27 +401,27 @@ vraisemblance, où naissent les mesures, où le risque résiduel est acté.
 <div class="tw"><table>
 <thead><tr><th style="width:7%">N°</th><th style="width:30%">Activité</th><th>Ce qu'on y fait concrètement</th></tr></thead>
 <tbody>
-<tr><td colspan="3" style="background:#EAF0F7"><b>Atelier 1 — Cadrage et socle de sécurité · 4 activités</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>Atelier 1 — Cadrage et socle de sécurité · 4 activités</b></td></tr>
 <tr><td><b>1-1</b></td><td>Définir le cadre de l'étude</td><td>Délimiter l'<b>objet de l'étude</b>, ses <b>missions</b>, le <b>projet</b> lui-même&nbsp;: participants, planning, rôles. C'est ici que se pose la <b>matrice RACI</b> de l'étude.</td></tr>
 <tr><td><b>1-2</b></td><td>Définir le périmètre métier et technique</td><td>Identifier les <b>valeurs métier</b> — processus, fonction support, étape de projet ou information — puis les <b>biens supports</b> sur lesquels elles reposent&nbsp;: numériques, physiques ou organisationnels, <b>y compris des personnes</b>. Et <b>limiter leur nombre</b>&nbsp;: c'est le fondement 5.</td></tr>
 <tr><td><b>1-3</b></td><td>Identifier les événements redoutés</td><td>Formuler les <b>craintes du métier</b> en expressions courtes et compréhensibles, <b>un seul critère de sécurité à la fois</b>, puis leur attribuer une <b>gravité de G1 à G4</b>.</td></tr>
 <tr><td><b>1-4</b></td><td>Déterminer le socle de sécurité</td><td>Lister les <b>référentiels applicables</b>, constater leur <b>état d'application</b>, et surtout identifier les <b>écarts</b> avec leur <b>justification</b>. C'est le livrable le plus utile pour la suite.</td></tr>
 
-<tr><td colspan="3" style="background:#EAF0F7"><b>Atelier 2 — Sources de risque · 3 activités</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>Atelier 2 — Sources de risque · 3 activités</b></td></tr>
 <tr><td><b>2-1</b></td><td>Identifier les sources de risque et objectifs visés</td><td>Recenser les couples <b>SR/OV</b>&nbsp;: qui ou quoi pourrait porter atteinte aux valeurs métier, et dans quels buts. Le commandement 4 précise&nbsp;: interroger d'abord les participants, <b>sans</b> chercher à coller aux exemples du guide.</td></tr>
 <tr><td><b>2-2</b></td><td>Évaluer les couples SR/OV</td><td>Coter chaque couple sur la <b>motivation</b>, les <b>ressources</b> et l'<b>activité</b> de la source — et sur le <b>couple</b>, jamais sur la source seule (commandement 5). La motivation est définie comme «&nbsp;la capacité à <b>surmonter l'échec</b> lors d'une tentative infructueuse&nbsp;».</td></tr>
 <tr><td><b>2-3</b></td><td>Sélectionner les couples SR/OV</td><td><b>Activité distincte de la précédente</b>&nbsp;: on retient les couples <b>les plus pertinents</b> pour la suite, on range les autres en <b>secondaires</b> à mettre sous surveillance, et on <b>apparie</b> les événements redoutés les plus graves aux couples retenus.</td></tr>
 
-<tr><td colspan="3" style="background:#EAF0F7"><b>Atelier 3 — Scénarios stratégiques · 3 activités</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>Atelier 3 — Scénarios stratégiques · 3 activités</b></td></tr>
 <tr><td><b>3-1</b></td><td>Cartographier l'écosystème</td><td>Identifier les <b>parties prenantes</b> — clients, partenaires, fournisseurs — et coter la menace qu'elles induisent sur <b>quatre critères</b>&nbsp;: <b>dépendance</b>, <b>pénétration</b>, <b>maturité cyber</b>, <b>confiance</b>. On en déduit les <b>parties prenantes critiques</b>.</td></tr>
 <tr><td><b>3-2</b></td><td>Élaborer les scénarios stratégiques</td><td>Construire les <b>chemins d'attaque de haut niveau</b> qu'une source de risque pourrait emprunter. Un scénario stratégique est «&nbsp;une <b>vision orientée événements</b> du ou des chemins d'attaque&nbsp;». Il hérite de la <b>gravité</b> de l'événement redouté visé.</td></tr>
 <tr><td><b>3-3</b></td><td>Définir les mesures de sécurité sur l'écosystème</td><td><b>L'activité qu'on oublie.</b> L'atelier 3 produit <b>déjà des mesures</b> — celles qui portent sur les parties prenantes. Elles remontent en entrée de l'atelier 5 et expliquent le commandement 10.</td></tr>
 
-<tr><td colspan="3" style="background:#EAF0F7"><b>Atelier 4 — Scénarios opérationnels · 2 activités</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>Atelier 4 — Scénarios opérationnels · 2 activités</b></td></tr>
 <tr><td><b>4-1</b></td><td>Élaborer les scénarios opérationnels</td><td>Descendre au <b>mode opératoire technique</b> sur les <b>biens supports</b>, sous forme de <b>kill chain</b> — connaître, rentrer, trouver, exploiter. On s'appuie sur <b>MITRE ATT&amp;CK</b> et <b>CAPEC</b>. Le commandement 9&nbsp;: <b>au moins un chemin d'attaque détaillé par scénario stratégique</b>.</td></tr>
 <tr><td><b>4-2</b></td><td>Évaluer la vraisemblance des scénarios opérationnels</td><td><b>C'est ici, et nulle part ailleurs, que la vraisemblance est déterminée</b> (V1 à V4). Croisée avec la gravité de l'atelier 1, elle donne la matrice des risques.</td></tr>
 
-<tr><td colspan="3" style="background:#EAF0F7"><b>Atelier 5 — Traitement du risque · 5 activités</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>Atelier 5 — Traitement du risque · 5 activités</b></td></tr>
 <tr><td><b>5-1</b></td><td>Réaliser une évaluation des risques</td><td>Positionner chaque scénario dans la <b>matrice des risques</b>. La représentation «&nbsp;doit permettre de <b>comparer les risques les uns par rapport aux autres</b> et être compréhensible par l'ensemble des participants&nbsp;».</td></tr>
 <tr><td><b>5-2</b></td><td>Décider de la stratégie de traitement du risque</td><td>Arbitrer, risque par risque, entre <b>maintien</b>, <b>refus</b>, <b>réduction</b> et <b>transfert</b>. C'est une décision de <b>direction</b>, pas de RSSI.</td></tr>
 <tr><td><b>5-3</b></td><td>Définir les mesures de sécurité</td><td>Consigner les mesures dans le <b>PACS</b> — plan d'amélioration continue de la sécurité, renommé <b>plan de traitement du risque</b> dans le guide. Elles proviennent de <b>tous</b> les ateliers, pas seulement des 3 et 4.</td></tr>
@@ -1001,7 +999,8 @@ simulation la plus proche de l'épreuve.
 
 <button id="top" title="Haut de page">↑</button>
 <script src="qcm-ebios-rm.js?v=3"></script>
-<script src="../assets/app.js?v=37"></script>
+<script src="../catalogue.js?v=3"></script>
+<script src="../assets/app.js?v=41"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'ebiosrm');</script>
 </body>
 </html>

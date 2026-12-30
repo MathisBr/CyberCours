@@ -4,18 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Méthodologie de la sécurité (ENT5003) — fiche de révision</title>
-<link rel="stylesheet" href="../assets/core.css?v=29">
-<link rel="stylesheet" href="../assets/viz.css?v=12">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="../assets/core.css?v=31">
+<link rel="stylesheet" href="../assets/viz.css?v=16">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> ENT5003 <small>· Méthodologie de la sécurité</small></div>
-  <div class="spacer"></div>
+  <a class="brand" href="../index.html" title="Accueil"><span class="logo"></span><b>ENT5003</b> <small>Méthodologie de la sécurité</small></a>
   <input id="search" type="search" placeholder="Rechercher…  (Ctrl+K)">
-  <a class="home" href="../index.html">← Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
-  <button class="btn ghost" onclick="window.print()" title="Imprimer / PDF">⎙</button>
 </header>
 
 <div class="layout">
@@ -460,13 +458,13 @@ cybersécurité&nbsp;» — et elle vous sert aussi à sourcer vos réponses ail
 <div class="tw"><table>
 <thead><tr><th style="width:15%">Sigle</th><th style="width:33%">Nom complet</th><th>Ce qu'on y trouve</th></tr></thead>
 <tbody>
-<tr><td colspan="3" style="background:#EAF0F7"><b>France — gouvernemental</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>France — gouvernemental</b></td></tr>
 <tr><td><b>ANSSI</b></td><td>Agence nationale de la sécurité des systèmes d'information</td><td>Le référent national&nbsp;: guides, référentiels, <b>EBIOS RM</b>, guide d'hygiène, labellisation des produits et prestataires.</td></tr>
 <tr><td><b>CERT-FR</b></td><td>Centre gouvernemental de veille, d'alerte et de réponse aux attaques informatiques</td><td>Les <b>bulletins d'alerte et d'actualité</b>, les avis de vulnérabilité. C'est la source à citer pour l'<b>approche centrée menace</b>.</td></tr>
 <tr><td><b>ACYMA</b></td><td>Groupement d'intérêt public Action contre la cybermalveillance</td><td><b>cybermalveillance.gouv.fr</b>&nbsp;: assistance aux victimes, sensibilisation, et le dispositif d'aide aux <b>PME et collectivités</b>.</td></tr>
 <tr><td><b>MININT</b></td><td>Ministère de l'Intérieur — DGSI</td><td>Volet judiciaire et contre-ingérence économique.</td></tr>
 <tr><td><b>CNIL</b></td><td>Commission nationale de l'informatique et des libertés</td><td>Autorité de contrôle du <b>RGPD</b>&nbsp;: sanctions, référentiels, guides de sécurité des données personnelles.</td></tr>
-<tr><td colspan="3" style="background:#EAF0F7"><b>International</b></td></tr>
+<tr><td colspan="3" style="background:var(--accent-soft)"><b>International</b></td></tr>
 <tr><td><b>ENISA</b></td><td>European Union Agency for Cybersecurity</td><td>L'agence européenne&nbsp;: elle porte le <b>cadre de certification</b> du Cybersecurity Act et le panorama annuel des menaces.</td></tr>
 <tr><td><b>CISA</b></td><td>Cybersecurity &amp; Infrastructure Security Agency (États-Unis)</td><td>Alertes et catalogue des vulnérabilités activement exploitées (<i>KEV</i>).</td></tr>
 <tr><td><b>NIST</b></td><td>National Institute of Standards and Technology (États-Unis)</td><td><b>SP 800-207</b> pour le zero trust, <b>SP 800-30</b> pour l'analyse de risque, le <i>Cybersecurity Framework</i>.</td></tr>
@@ -3686,7 +3684,8 @@ correction expliquée immédiatement, mémorisation des erreurs pour pouvoir les
 
 <button id="top" title="Haut de page">↑</button>
 <script src="qcm.js?v=5"></script>
-<script src="../assets/app.js?v=37"></script>
+<script src="../catalogue.js?v=3"></script>
+<script src="../assets/app.js?v=41"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'ent5003');</script>
 </body>
 </html>

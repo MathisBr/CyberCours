@@ -4,22 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CYB5002 — Certification blanche</title>
-<link rel="stylesheet" href="../assets/core.css?v=29">
-<link rel="stylesheet" href="../assets/viz.css?v=12">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<script src="../assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="../assets/core.css?v=31">
+<link rel="stylesheet" href="../assets/viz.css?v=16">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> CYB5002 <small>· certification blanche</small></div>
-  <div class="spacer"></div>
-  <a class="home" href="fiche.html">← La fiche</a>
-  <a class="home" href="../index.html">Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <a class="brand" href="../index.html" title="Accueil"><span class="logo"></span><b>CYB5002</b> <small>certification blanche</small></a>
 </header>
 
 <main class="px-wrap">
 
-<div class="hero" style="margin-top:22px">
+<div class="hero">
   <h1>Certification blanche WCA-P <span id="count-badge" class="badge acc"></span></h1>
   <p class="lead">Une banque de questions au format de l'examen du vendredi 11 décembre : cases à cocher sans savoir
   combien de réponses sont attendues, vrai / faux, cas pratiques courts. Elles complètent le QCM de la fiche
@@ -48,7 +46,8 @@ au-dessus de 80 % ici, sans cocher au hasard.</p>
 </main>
 
 <script src="qcm-certif.js?v=1"></script>
-<script src="../assets/app.js?v=37"></script>
+<script src="../catalogue.js?v=3"></script>
+<script src="../assets/app.js?v=41"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'cyb5002-certif', { nombre: 40, minutes: 60, partiel: true, seuil: 80, fiche: 'fiche.html' });</script>
 </body>
 </html>

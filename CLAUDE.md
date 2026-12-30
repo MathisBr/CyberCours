@@ -8,11 +8,14 @@ Site statique hors ligne, publié sur GitHub Pages. Aucun build : on ouvre les f
 index.html            accueil : coquille vide, remplie par assets/accueil.js
 catalogue.js          SOURCE UNIQUE de l'accueil : un objet par cours (voir son en-tête)
 404.html              redirige les anciennes adresses (avant le rangement par cours)
+seance.html           séance du jour : une série qui mélange les QCM des cours choisis (assets/seance.js),
+                      dates de partiel, sauvegarde et reprise de la progression
 glossaire.html        glossaire des sigles de tous les cours (assets/glossaire.js)
 compteurs.js,         GÉNÉRÉS par tools/generer.py (lancé par sitecheck) : nombre de questions
 glossaire-data.js     des QCM pour l'accueil, sigles extraits des fiches. Ne jamais les éditer.
 assets/               moteur commun : core.css, viz.css, app.js (onglets, recherche, QCM),
-                      accueil.css / accueil.js, atelier.js, scenes.js
+                      accueil.css / accueil.js, atelier.js, scenes.js ; theme.js (dans <head>, évite l'éclair
+                      blanc en thème sombre), icon.svg (logo), fonts/ (Atkinson Hyperlegible, licence OFL)
 tools/                sources.py (extraction des supports), couverture.py (+ couverture_ignore.txt), signaux.py,
                       nouveau_cours.py + modele/ (squelette),
                       generer.py, qcmcheck.py, sitecheck.py, jsdata.py (lecture des .js sans node),
@@ -35,9 +38,15 @@ fiche d'origine, puis on relance `python -I tools/fusionner.py`. Au catalogue, `
 
 Dans un dossier de cours, les chemins sont relatifs : `../assets/…`, `../index.html`, `qcm.js`.
 La progression de lecture est rangée sous `majcyb.seen.<dossier>/<page>` (dérivé du chemin),
-les statistiques de QCM sous `majcyb.<clé passée à initQCM>`, la dernière page sous `majcyb.last`.
+les statistiques de QCM sous `majcyb.<clé passée à initQCM>`, la dernière page sous `majcyb.last`,
+les dates de partiel sous `majcyb.partiels`, les cours de la séance sous `majcyb.seance`. L'`id` d'une question
+est sa mémoire : ne jamais réutiliser l'`id` d'une question supprimée pour une autre.
 
 Le nombre de questions affiché à l'accueil est compté en chargeant le QCM : rien à synchroniser.
+**Barre du haut** : le HTML ne contient que la marque (`<a class="brand">`, lien vers l'accueil) et le champ
+`#search`. `app.js` ajoute le reste : pages du cours (lues dans `catalogue.js`, que chaque page charge), thème,
+impression, plan. Une page ajoutée au catalogue apparaît donc seule dans la barre de tout le cours.
+
 Une page de cours sans `#toc` n'a pas d'onglets ; un lien `page.html#qcm` ouvre l'onglet du QCM.
 
 ## Nouvelle matière : la marche à suivre (économe en tokens)
@@ -94,6 +103,28 @@ Règles de délégation :
 - Un sous-agent ne commite, ne pousse et ne publie rien. Sur ce PC, le site EST
   un dépôt git relié à GitHub `origin/main` : commit et push faits depuis ce poste, sur demande de l'utilisateur.
 
+## Présentation : deux encres et un surligneur
+
+- **Jaune `--marker`** : réservé à ce qui compte (point d'examen, action principale, chapitre ouvert, texte
+  trouvé). S'il y en a partout, il ne sert plus à rien. **Encre bleue `--accent`** : liens et repères.
+- Couleurs toujours par variables (`--ok-soft`, `--d-red`…), **jamais en dur** dans une page : une valeur fixe
+  devient illisible en thème sombre.
+- Pas de liseré coloré sur le côté des encadrés, pas de titres en capitales espacées, pas d'emoji en guise
+  d'icône (utiliser `ic('nom')` dans app.js). Texte jamais sous .88rem ; boutons d'au moins 44 px.
+- Un schéma SVG de 600 unités de large ou plus défile sur le côté sur téléphone au lieu de rétrécir.
+
+## Méthode de révision (objet `Memoire` et `composer()` dans app.js)
+
+- **Se tester plutôt que relire** : chaque chapitre a « Cacher les mots-clés » (les `<b>` du texte, d'où l'intérêt
+  de ne mettre en gras que ce qu'il faut savoir) et « Me tester sur ce chapitre » (6 questions, puis retour).
+- **Espacer** : paliers de 1, 3, 7, 16 et 35 jours. On ne monte que si la question était due : répéter dans
+  l'heure ne compte pas. Une date de partiel plafonne le délai à 30 % des jours restants.
+- **Mélanger** : jamais deux questions de suite sur le même chapitre si c'est évitable ; toujours au moins 30 % de
+  nouvelles tant qu'il en reste, prises à tour de rôle dans chaque cours, sinon l'un étouffe l'autre.
+- **Corriger tout de suite** : une question ratée revient trois questions plus loin, puis le lendemain.
+- **Savoir ce qu'on sait** : « J'hésite » compte juste mais pas « su ». Ce qui est su est ensuite demandé de tête,
+  sans propositions, sauf si l'énoncé en dépend (`AVEC_PROPS`).
+
 ## Composants (assets/core.css, viz.css, app.js)
 
 Tout est déjà stylé, thème sombre compris. Une fiche n'a **ni `<style>` ni `<script>` propres**.
@@ -118,10 +149,10 @@ Tout est déjà stylé, thème sombre compris. Une fiche n'a **ni `<style>` ni `
 | Mise en situation | `<details class="case"><summary>Cas 1 — Titre<span class="sit">Énoncé</span></summary><div>Réponse</div></details>` |
 | QCM | `<h2 id="qcm-sec">… <span id="count-badge" class="badge acc"></span></h2><div id="qcm"></div>` + `initQCM(window.QCM_DATA, window.QCM_CHAPTERS, 'cle')` |
 
-**Fourni sans rien écrire** (app.js) : tiroir « ☰ Chapitres » sous 1080 px ; recherche sans accents,
-multi-mots, avec barre d'occurrences (F3) ; QCM en quatre modes (entraînement, révision intelligente
-à répétition espacée, cartes mémoire, examen blanc chronométré), tableau de maîtrise par chapitre,
-raccourcis 1–4 / A–D, lien « Revoir ce chapitre » vers `<h2 id="chN">` (d'où la règle : les chapitres
+**Fourni sans rien écrire** (app.js) : plan des chapitres en tiroir sous 1080 px ; recherche sans accents,
+multi-mots, avec barre d'occurrences (F3) ; QCM en quatre modes (révision conseillée
+à répétition espacée, au hasard, cartes mémoire, examen blanc chronométré), questions sues par chapitre,
+raccourcis 1–4 / A–D, Entrée, H (j'hésite), lien « Revoir ce chapitre » vers `<h2 id="chN">` (d'où la règle : les chapitres
 du QCM reprennent la numérotation `chN` des h2 de la fiche). Glossaire : un sigle est repris
 automatiquement s'il est écrit « SIGLE (développé) », « développé (SIGLE) » ou « SIGLE : développé ».
 

@@ -3,26 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glossaire des sigles</title>
-<link rel="stylesheet" href="assets/core.css?v=29">
-<link rel="stylesheet" href="assets/accueil.css?v=3">
+<title>Glossaire des sigles — CyberCours</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script src="assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="assets/core.css?v=31">
+<link rel="stylesheet" href="assets/accueil.css?v=5">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> Glossaire <small>· tous les cours</small></div>
-  <div class="spacer"></div>
-  <input id="filtre" type="search" placeholder="Sigle ou mot du développé…  ( / )" aria-label="Filtrer le glossaire">
-  <a class="home" href="index.html">← Accueil</a>
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <a class="brand" href="index.html" title="Accueil"><span class="logo"></span><b>CyberCours</b> <small>Majeure Cybersécurité S9</small></a>
+  <nav class="cours-nav fixe" aria-label="Site"><a href="index.html"><span>Cours</span></a><a href="seance.html"><span>Séance</span></a><a href="glossaire.html" data-ici><span>Glossaire</span></a></nav>
+  <input id="filtre" type="search" placeholder="Sigle ou mot  ( / )" aria-label="Filtrer le glossaire">
 </header>
 
 <main class="home">
-  <div class="home-head">
-    <h1>Glossaire des sigles</h1>
-    <p>Chaque sigle défini dans une fiche, avec son développé et un lien vers le passage du cours.
-    Généré automatiquement à partir des fiches.</p>
-  </div>
+  <h1>Glossaire des sigles</h1>
+  <p class="lead">Chaque sigle défini dans une fiche, son développé, et le passage du cours où il est expliqué. <a href="seance.html#sigles">S’interroger sur les sigles</a></p>
   <div class="gl-tools">
     <nav class="gl-lettres" id="lettres" aria-label="Aller à la lettre"></nav>
     <span id="resultat" aria-live="polite"></span>
@@ -31,9 +28,9 @@
   <noscript><p>Le glossaire nécessite JavaScript.</p></noscript>
 </main>
 
-<script src="catalogue.js?v=1"></script>
+<script src="catalogue.js?v=3"></script>
 <script src="glossaire-data.js?v=1"></script>
-<script src="assets/app.js?v=37"></script>
+<script src="assets/app.js?v=41"></script>
 <script src="assets/glossaire.js?v=1"></script>
 </body>
 </html>

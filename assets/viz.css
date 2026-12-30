@@ -1,5 +1,5 @@
 /* ============================================================
-   viz.css — schémas animés de la fiche INF5244
+   viz.css — schémas, cartes et composants des fiches
    Autonome : aucune dépendance, uniquement les variables de core.css.
    Toutes les animations se déclenchent à l'entrée dans le viewport
    (classe .seen posée par app.js) et sont désactivées si l'utilisateur
@@ -12,21 +12,12 @@
   background: var(--bg-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   overflow-x: auto;
 }
-.viz > .t {
-  font-weight: 700;
-  font-size: .78rem;
-  text-transform: uppercase;
-  letter-spacing: .07em;
-  color: var(--fg-mute);
-  margin-bottom: 14px;
-  text-align: center;
-}
+.viz > .t { font-weight: 720; font-size: 1.02rem; line-height: 1.35; margin-bottom: 14px; }
 .viz .legend {
   margin-top: 14px;
-  font-size: .84rem;
+  font-size: .88rem;
   color: var(--fg-soft);
   text-align: center;
 }
@@ -53,7 +44,7 @@ html.viz-anim .viz:not(.seen) .pyr-row { opacity: 0; transform: translateY(-18px
   position: relative;
   color: #fff;
   font-weight: 700;
-  font-size: .84rem;
+  font-size: .88rem;
   letter-spacing: .02em;
   text-align: center;
   padding: 11px 10px 9px;
@@ -71,7 +62,7 @@ html.viz-anim .viz:not(.seen) .pyr-row { opacity: 0; transform: translateY(-18px
 .pyr-row:hover .pyr-slab { transform: translateY(-3px) scale(1.03); filter: brightness(1.12); }
 .pyr-row:hover .pyr-code, .pyr-row:hover .pyr-ex { color: var(--fg); }
 
-.pyr-slab small { display: block; font-weight: 500; font-size: .72rem; opacity: .92; margin-top: 2px; }
+.pyr-slab small { display: block; font-weight: 500; font-size: .88rem; opacity: .92; margin-top: 2px; }
 
 /* dégradés : du sommet (décision) vers la base (interface) */
 .pyr-6 { width: 190px; background: linear-gradient(160deg, #e05263, #b3243a); }
@@ -82,11 +73,11 @@ html.viz-anim .viz:not(.seen) .pyr-row { opacity: 0; transform: translateY(-18px
 .pyr-1 { width: 490px; background: linear-gradient(160deg, #2c5f80, #123043); }
 
 .pyr-code {
-  font-family: var(--mono); font-size: .78rem; color: var(--fg-soft);
+  font-family: var(--mono); font-size: .88rem; color: var(--fg-soft);
   min-width: 120px; text-align: right; transition: color .18s ease;
 }
 .pyr-ex {
-  font-family: var(--mono); font-size: .78rem; color: var(--fg-mute);
+  font-family: var(--mono); font-size: .88rem; color: var(--fg-mute);
   min-width: 96px; text-align: left; transition: color .18s ease;
 }
 
@@ -140,13 +131,12 @@ html.viz-anim .viz.seen .vz-draw { animation: vzDraw 1.1s .3s ease forwards; }
   background: var(--bg-alt);
 }
 .vz-card h5 {
-  margin: 0; padding: 7px 10px; font-size: .74rem; text-transform: uppercase;
-  letter-spacing: .06em; background: var(--bg-soft); border-bottom: 1px solid var(--border);
+  margin: 0; padding: 7px 10px; font-size: .88rem; background: var(--bg-soft); border-bottom: 1px solid var(--border);
   color: var(--fg-mute);
 }
-.vz-card table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: .76rem; }
+.vz-card table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: .88rem; }
 .vz-card td { padding: 5px 8px; border-bottom: 1px solid var(--border-soft); }
-.vz-card td:first-child { color: var(--fg-mute); font-family: var(--sans); font-size: .74rem; }
+.vz-card td:first-child { color: var(--fg-mute); font-family: var(--sans); font-size: .88rem; }
 .vz-card tr:last-child td { border-bottom: 0; }
 .vz-hot { color: var(--danger); font-weight: 700; }
 .viz.seen .vz-hot { animation: vzFlash 2.4s ease-in-out infinite; }
@@ -160,15 +150,15 @@ html.viz-anim .viz.seen .vz-draw { animation: vzDraw 1.1s .3s ease forwards; }
   background: var(--bg-alt); text-align: center;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
-.vz-arch:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--accent); }
-.vz-arch h5 { margin: 0 0 8px; font-size: .8rem; color: var(--fg); }
-.vz-arch .verdict { margin-top: 8px; font-size: .76rem; font-weight: 600; }
+.vz-arch:hover { border-color: var(--fg-mute); }
+.vz-arch h5 { margin: 0 0 8px; font-size: .88rem; color: var(--fg); }
+.vz-arch .verdict { margin-top: 8px; font-size: .88rem; font-weight: 600; }
 .vz-arch.good .verdict { color: var(--ok); }
 .vz-arch.warn .verdict { color: var(--warn); }
 .vz-arch.bad  .verdict { color: var(--danger); }
-.vz-arch.good { border-left: 3px solid var(--ok); }
-.vz-arch.warn { border-left: 3px solid var(--warn); }
-.vz-arch.bad  { border-left: 3px solid var(--danger); }
+.vz-arch.good { }
+.vz-arch.warn { }
+.vz-arch.bad  { }
 
 @media (max-width: 640px) {
   .pyr-code, .pyr-ex { display: none; }
@@ -195,23 +185,7 @@ html.viz-anim .viz.seen .vz-draw { animation: vzDraw 1.1s .3s ease forwards; }
 /* ---------- 5. Marqueur « signalé en cours » ---------- */
 /* Distingue les blocs que l'enseignant a explicitement désignés comme
    points d'examen, sans changer la nature de l'encadré qui les porte. */
-.flag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 7px 2px;
-  border-radius: 999px;
-  background: var(--warn-soft);
-  border: 1px solid var(--warn);
-  color: var(--warn);
-  font-family: var(--sans);
-  font-size: .64rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: none;
-  vertical-align: 1px;
-  white-space: nowrap;
-}
-.flag::before { content: "◎ "; }
+.flag { display: inline-block; margin-left: 8px; padding: 0 7px; background: var(--marker); color: var(--on-marker); font-size: .88rem; font-weight: 700; white-space: nowrap; }
 
 /* ---- Flux numérotés, comme les schémas du corrigé du TD ---- */
 .viz .vz-flux  { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
@@ -247,36 +221,35 @@ html.viz-anim .viz.seen .vz-draw { animation: vzDraw 1.1s .3s ease forwards; }
      display:block ; la colonne flex remet tout en haut. */
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
   position: relative; text-align: left; width: 100%; font: inherit; color: inherit;
-  background: var(--bg-alt); border: 1px solid var(--border); border-top: 3px solid var(--border);
+  background: var(--bg-alt); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 15px 17px 14px; cursor: pointer;
   transition: transform .22s cubic-bezier(.22,.9,.3,1.2), box-shadow .22s ease, border-color .2s ease;
 }
-.vz-c:hover, .vz-c:focus-visible { transform: translateY(-4px); box-shadow: var(--shadow); }
+.vz-c:hover, .vz-c:focus-visible { border-color: var(--fg-mute); }
 .vz-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .vz-c > .n {
-  display: block; font-size: .72rem; font-weight: 700; letter-spacing: .09em;
-  text-transform: uppercase; color: var(--fg-mute); margin-bottom: 3px;
+  display: block; font-size: .88rem; font-weight: 700; color: var(--fg-mute); margin-bottom: 3px;
 }
 .vz-c > h5 { margin: 0 0 2px; font-size: 1rem; line-height: 1.3; }
-.vz-c > .en { display: block; font-size: .78rem; color: var(--fg-mute); font-style: italic; margin-bottom: 10px; }
+.vz-c > .en { display: block; font-size: .88rem; color: var(--fg-mute); font-style: italic; margin-bottom: 10px; }
 .vz-c > .q {
   display: block; font-size: .88rem; font-weight: 600; margin: 0 0 10px;
   padding-left: 10px; border-left: 2px solid var(--border);
 }
-.vz-c ul { margin: 0; padding-left: 17px; font-size: .82rem; line-height: 1.65; color: var(--fg-soft); }
+.vz-c ul { margin: 0; padding-left: 17px; font-size: .88rem; line-height: 1.65; color: var(--fg-soft); }
 .vz-c ul li::marker { color: var(--fg-mute); }
 .vz-c > .more {
   /* display:block — sans quoi le span reste inline et perd bordure et marges. */
   display: block; margin-top: 12px; padding-top: 11px;
-  border-top: 1px dashed var(--border); font-size: .84rem; line-height: 1.6;
+  border-top: 1px dashed var(--border); font-size: .88rem; line-height: 1.6;
 }
 .vz-c > .more .t {
-  font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  font-size: .88rem; font-weight: 700;
   color: var(--fg-mute); display: block; margin-bottom: 3px;
 }
 .vz-c > .more + .more { margin-top: 9px; padding-top: 9px; border-top-style: dotted; }
 .vz-c > .hint {
-  display: none; margin-top: auto; padding-top: 11px; font-size: .76rem; color: var(--fg-mute);
+  display: none; margin-top: auto; padding-top: 11px; font-size: .88rem; color: var(--fg-mute);
 }
 .vz-c > .hint::before { content: "▸ "; }
 /* État replié : uniquement si le JS d'interaction tourne. */
@@ -285,11 +258,6 @@ html.viz-anim .vz-c > .hint { display: block; }
 html.viz-anim .vz-c[data-open="1"] > .hint::before { content: "▾ "; }
 
 /* Teintes par famille, reprises des classes de schéma. */
-.vz-c.k-red    { border-top-color: var(--d-red); }
-.vz-c.k-blue   { border-top-color: var(--d-blue); }
-.vz-c.k-amber  { border-top-color: var(--d-amber); }
-.vz-c.k-green  { border-top-color: var(--d-green); }
-.vz-c.k-purple { border-top-color: var(--d-purple); }
 .vz-c.k-red:hover    { border-color: var(--d-red); }
 .vz-c.k-blue:hover   { border-color: var(--d-blue); }
 .vz-c.k-amber:hover  { border-color: var(--d-amber); }
@@ -313,12 +281,12 @@ html.viz-anim .vz-c[data-open="1"] > .hint::before { content: "▾ "; }
 .vz-mid {
   text-align: center; margin: 14px auto 2px; max-width: 340px;
   background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
-  padding: 7px 18px; font-size: .82rem; font-weight: 600; color: var(--fg-soft);
+  padding: 7px 18px; font-size: .88rem; font-weight: 600; color: var(--fg-soft);
 }
 /* Barre d'action d'un schéma interactif */
 .vz-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 0; }
-.vz-bar .btn { font-size: .78rem; padding: 5px 11px; }
-.vz-bar .cnt { font-size: .78rem; color: var(--fg-mute); font-family: var(--mono); margin-left: auto; }
+.vz-bar .btn { font-size: .88rem; padding: 5px 11px; }
+.vz-bar .cnt { font-size: .88rem; color: var(--fg-mute); font-family: var(--mono); margin-left: auto; }
 html:not(.viz-anim) .vz-bar { display: none; }
 
 /* Cartes révélées en cascade quand le schéma entre dans le viewport. */
@@ -337,13 +305,13 @@ html.viz-anim .viz:not(.seen) .vz-c { opacity: 0; transform: translateY(10px); }
 
 /* Barre de répartition : <div class="split"><span class="a" style="flex-basis:35%">…</span>
    <span class="b" style="flex-basis:65%">…</span></div> + légende .split-cap */
-.split { display: flex; height: 34px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0 4px; font-size: .8rem; font-weight: 700; }
-.split > span { display: flex; align-items: center; justify-content: center; color: #fff; white-space: nowrap; overflow: hidden; padding: 0 8px; }
+.split { display: flex; height: 34px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0 4px; font-size: .88rem; font-weight: 700; }
+.split > span { display: flex; align-items: center; justify-content: center; color: var(--bg-soft); white-space: nowrap; overflow: hidden; padding: 0 8px; }
 .split .a { background: var(--d-red); }
 .split .b { background: var(--d-blue); }
 .split .c { background: var(--d-green); }
 .split .d { background: var(--d-amber); }
-.split-cap { display: flex; justify-content: space-between; gap: 12px; font-size: .78rem; color: var(--fg-mute); }
+.split-cap { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; color: var(--fg-mute); }
 
 /* Sélecteur à jauges : boutons (data-m = valeurs des jauges, en %) → jauges + texte de l'option.
    Un .pick-out par bouton, dans le même ordre. Piloté par setupPicks() dans app.js. */
@@ -352,23 +320,23 @@ html.viz-anim .viz:not(.seen) .vz-c { opacity: 0; transform: translateY(10px); }
 .pick-btns button.gris { background: var(--bg-alt); }
 .pick-btns button.sombre { background: var(--code-bg); color: var(--code-fg); }
 .pick-btns button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
-.meter { display: grid; grid-template-columns: 210px 1fr; gap: 6px 12px; align-items: center; font-size: .85rem; }
+.meter { display: grid; grid-template-columns: 210px 1fr; gap: 6px 12px; align-items: center; font-size: .88rem; }
 .meter .bar { height: 12px; background: var(--bg-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-soft); }
 .meter .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .6s cubic-bezier(.22,.9,.3,1); }
 .meter .bar i.alt { background: var(--d-amber); }
-.pick-out { margin-top: 12px; font-size: .9rem; padding: 10px 14px; border-radius: 9px; background: var(--bg-alt); border-left: 3px solid var(--accent); }
+.pick-out { margin-top: 12px; font-size: .9rem; padding: 10px 14px; border-radius: 9px; background: var(--bg-alt); }
 @media (max-width: 560px) { .meter { grid-template-columns: 1fr; } }
 
 /* Bandeau de phases : <div class="phase-band"><div class="p1"><b>Avant</b>…</div>…</div> */
 .phase-band { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 6px 0 14px; }
-.phase-band > div { border-radius: 10px; padding: 10px 12px; font-size: .84rem; border: 1px solid var(--border); background: var(--bg-soft); }
-.phase-band b { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.phase-band > div { border-radius: 10px; padding: 10px 12px; font-size: .88rem; border: 1px solid var(--border); background: var(--bg-soft); }
+.phase-band b { display: block; font-size: .88rem; margin-bottom: 4px; }
 .phase-band .p1 b { color: var(--d-blue); }
 .phase-band .p2 b { color: var(--d-amber); }
 .phase-band .p3 b { color: var(--d-green); }
 .phase-band .p4 b { color: var(--d-purple); }
 /* Pastille dans une étape : <span class="who">avant</span> */
-.step .who { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: var(--bg-soft); border: 1px solid var(--border); color: var(--fg-soft); }
+.step .who { display: inline-block; font-size: .88rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; background: var(--bg-soft); border: 1px solid var(--border); color: var(--fg-soft); }
 
 /* Mise en situation à déplier : <details class="case"><summary>Titre<span class="sit">énoncé</span></summary><div>réponse</div></details> */
 details.case { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-soft); margin: 12px 0; }
@@ -381,44 +349,37 @@ details.case .sit { font-weight: 400; color: var(--fg-soft); display: block; mar
 
 /* Page « Ce que le prof a signalé » : une citation (.px-item), sa source (.src) et la réponse
    à savoir donner (.rep). Partagée par les pages points-examen.html des cours. */
-.px-wrap { max-width: 960px; margin: 0 auto; padding: 0 18px 60px; }
+.px-wrap { max-width: 860px; margin: 0 auto; padding: 34px 18px 90px; }
 
 .px-item {
-  background: var(--bg-soft); border: 1px solid var(--border); border-left: 3px solid var(--accent);
-  border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 22px; margin: 0 0 16px;
+  background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin: 0 0 16px;
 }
-.px-item.fort { border-left-width: 5px; }
+.px-item.fort { border-color: var(--fg-mute); }
 .px-item > .src {
-  font-family: var(--mono); font-size: .73rem; text-transform: uppercase; letter-spacing: .07em;
-  color: var(--fg-mute); margin-bottom: 9px; display: flex; gap: 10px; flex-wrap: wrap;
-  align-items: baseline;
+  font-size: .92rem; color: var(--fg-mute); margin-bottom: 10px; display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: baseline;
 }
 .px-item > .src .th {
-  text-transform: none; letter-spacing: 0; color: var(--fg-soft); font-family: var(--sans);
-  font-size: .82rem; font-weight: 600;
+   letter-spacing: 0; color: var(--fg-soft); font-family: var(--sans);
+  font-size: .88rem; font-weight: 600;
 }
 .px-item blockquote {
   margin: 0; padding: 0; border: 0; font-style: normal;
-  font-size: 1.03rem; line-height: 1.63; color: var(--fg);
+  font-size: 1.16rem; line-height: 1.5; color: var(--fg);
 }
 .px-item blockquote::before { content: "« "; color: var(--fg-mute); }
 .px-item blockquote::after  { content: " »"; color: var(--fg-mute); }
 .px-item blockquote em { color: var(--fg-mute); font-style: normal; }
 .px-item .rep {
   margin-top: 14px; padding: 13px 16px; border-radius: 9px;
-  background: var(--bg-alt); border-left: 3px solid var(--ok);
-  font-size: .94rem; line-height: 1.62;
+  background: var(--bg-alt); font-size: .94rem; line-height: 1.62;
 }
 .px-item .rep > .t {
-  font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 700; font-size: .88rem;
   color: var(--fg-mute); margin-bottom: 5px;
 }
 .px-item .rep p { margin: 8px 0 0; }
-.px-item .rep .lien { display: block; margin-top: 9px; font-size: .86rem; }
-.px-seance {
-  margin: 34px 0 14px; font-size: .78rem; text-transform: uppercase; letter-spacing: .09em;
-  color: var(--fg-mute); font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 6px;
-}
+.px-item .rep .lien { display: block; margin-top: 9px; font-size: .88rem; }
+.px-seance { margin: 46px 0 16px; font-size: 1.3rem; line-height: 1.3; font-weight: 750; letter-spacing: -.012em; }
 
 
 /* ============================================================
@@ -430,22 +391,22 @@ details.case .sit { font-weight: 400; color: var(--fg-soft); display: block; mar
 }
 .vzm-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--bg-alt); }
 .vzm-seg button {
-  border: 0; background: transparent; color: var(--fg-soft); font: inherit; font-size: .8rem; font-weight: 600;
-  padding: 5px 11px; cursor: pointer; transition: background .15s ease, color .15s ease;
+  border: 0; background: transparent; color: var(--fg-soft); font: inherit; font-size: .88rem; font-weight: 600;
+  min-height: 38px; padding: 5px 13px; cursor: pointer; transition: background .15s ease, color .15s ease;
 }
 .vzm-seg button + button { border-left: 1px solid var(--border); }
 .vzm-seg button:hover { color: var(--fg); background: var(--bg-soft); }
-.vzm-seg button.active { background: var(--accent); color: #fff; }
-.vzm-bar .vzm-blind { font-size: .8rem; padding: 5px 10px; }
+.vzm-seg button.active { background: var(--fg); color: var(--bg); }
+.vzm-bar .vzm-blind { font-size: .88rem; padding: 5px 10px; }
 .vzm-bar .vzm-blind[aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
-.vzm-stat { margin-left: auto; font-family: var(--mono); font-size: .78rem; color: var(--fg-mute); }
+.vzm-stat { margin-left: auto; font-family: var(--mono); font-size: .88rem; color: var(--fg-mute); }
 
 .viz .vz-zone-client { fill: var(--ok-soft); fill-opacity: .36; stroke: var(--d-green); stroke-width: 1.4; stroke-dasharray: 6 4; }
 .viz .vz-zone-soc { fill: var(--accent-soft); fill-opacity: .42; stroke: var(--d-blue); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.viz .vz-zone-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.viz .vz-zone-lbl { font-size: 10.5px; font-weight: 700; }
 .viz .vz-rgpd { stroke: var(--d-red); stroke-width: 1.6; stroke-dasharray: 4 4; }
 .viz .vz-rgpd-bg { fill: var(--danger-soft); stroke: var(--d-red); stroke-width: 1.1; }
-.viz .vz-rgpd-txt { font-size: 8.5px; font-weight: 800; fill: var(--d-red); letter-spacing: .05em; }
+.viz .vz-rgpd-txt { font-size: 8.5px; font-weight: 800; fill: var(--d-red); }
 .viz .vz-pill { fill: var(--bg-soft); stroke: var(--border); stroke-width: 1; }
 .viz .vz-ptxt { font-size: 8.5px; font-weight: 700; fill: var(--fg-soft); letter-spacing: .03em; }
 
@@ -479,23 +440,22 @@ details.case .sit { font-weight: 400; color: var(--fg-soft); display: block; mar
 
 .vzm-panel {
   margin-top: 14px; padding: 14px 16px; border-radius: 10px;
-  background: var(--bg-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent);
-}
+  background: var(--bg-alt); border: 1px solid var(--border); }
 .vzm-phead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .vzm-phead h4 { margin: 0; font-size: 1rem; color: var(--fg); }
 .vzm-tag {
-  font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  font-size: .88rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
   background: var(--bg-soft); border: 1px solid var(--border); color: var(--fg-soft);
 }
 .vzm-pbody { font-size: .9rem; line-height: 1.58; color: var(--fg-soft); }
 .vzm-pbody p { margin: 5px 0; }
 .vzm-pbody b { color: var(--fg); }
 .vzm-pfoot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-.vzm-pfoot .btn { font-size: .8rem; padding: 5px 11px; }
+.vzm-pfoot .btn { font-size: .88rem; padding: 5px 11px; }
 .vzm-qprompt { font-size: .96rem; font-weight: 600; color: var(--fg); margin: 4px 0 8px; }
-.vzm-qfb { font-size: .88rem; margin-top: 8px; padding: 8px 11px; border-radius: 8px; background: var(--bg-soft); border-left: 3px solid var(--border); }
-.vzm-qfb.ok { border-left-color: var(--ok); color: var(--ok); }
-.vzm-qfb.bad { border-left-color: var(--danger); color: var(--danger); }
+.vzm-qfb { font-size: .88rem; margin-top: 8px; padding: 8px 11px; border-radius: 8px; background: var(--bg-soft); }
+.vzm-qfb.ok { color: var(--ok); }
+.vzm-qfb.bad { color: var(--danger); }
 
 .vz-map[data-ready="1"] .vzm-data { display: none; }
 html:not(.viz-anim) .vzm-bar,
@@ -521,8 +481,8 @@ html:not(.viz-anim) .vzm-panel { display: none; }
   margin: 12px 0 14px; padding: 10px 12px; border-radius: 10px;
   background: var(--bg-alt); border: 1px solid var(--border);
 }
-.vzr-bar .btn { font-size: .82rem; padding: 5px 11px; }
-.vzr-cnt { margin-left: auto; font-family: var(--mono); font-size: .8rem; color: var(--fg-mute); }
+.vzr-bar .btn { font-size: .88rem; padding: 5px 11px; }
+.vzr-cnt { margin-left: auto; font-family: var(--mono); font-size: .88rem; color: var(--fg-mute); }
 .vz-recite.is-reciting tbody tr { cursor: pointer; transition: background .15s ease; }
 .vz-recite.is-reciting tbody tr:hover { background: var(--accent-soft); }
 .vz-recite.is-reciting tbody tr:not(.is-rev) td:nth-child(n+2) {

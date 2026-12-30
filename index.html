@@ -3,34 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Révisions — Majeure Cybersécurité S9</title>
-<link rel="stylesheet" href="assets/core.css?v=29">
-<link rel="stylesheet" href="assets/accueil.css?v=3">
+<title>CyberCours — Majeure Cybersécurité S9</title>
+<meta name="description" content="Fiches de révision, QCM et entraînements de la majeure Cybersécurité, semestre 9.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script src="assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="assets/core.css?v=31">
+<link rel="stylesheet" href="assets/accueil.css?v=5">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="dot"></span> Majeure Cybersécurité <small>· S9</small></div>
-  <div class="spacer"></div>
-  <input id="filtre" type="search" placeholder="Filtrer : code, cours, notion…  ( / )" aria-label="Filtrer les cours">
-  <button class="btn ghost" onclick="toggleTheme()" title="Thème clair / sombre">◐</button>
+  <a class="brand" href="index.html" aria-current="page"><span class="logo"></span><b>CyberCours</b> <small>Majeure Cybersécurité S9</small></a>
+  <nav class="cours-nav fixe" aria-label="Site"><a href="index.html" data-ici><span>Cours</span></a><a href="seance.html"><span>Séance</span></a><a href="glossaire.html"><span>Glossaire</span></a></nav>
+  <input id="filtre" type="search" placeholder="Cours, code ou notion  ( / )" aria-label="Chercher un cours ou une notion">
 </header>
 
 <main class="home">
-  <div class="home-head">
-    <h1>Révisions — Majeure Cybersécurité</h1>
-    <p>Une fiche et un QCM par cours, construits sur les supports et les enregistrements des séances.</p>
-    <div class="home-liens"><a class="btn" href="glossaire.html">📖 Glossaire des sigles</a></div>
-  </div>
-
+  <h1>Révisions</h1>
   <div id="reprise"></div>
-
-  <div class="home-tools">
-    <div class="chips" id="chips" role="group" aria-label="Filtrer par état"></div>
-    <span id="resultat" aria-live="polite"></span>
-  </div>
-
-  <div id="cours" class="course-grid"></div>
+  <p id="resultat" aria-live="polite"></p>
+  <div id="cours"></div>
 
   <noscript>
     <p>JavaScript est désactivé. Accès direct aux fiches :
@@ -43,9 +35,9 @@
   <p class="home-foot">Fonctionne hors ligne : conservez le dossier complet.</p>
 </main>
 
-<script src="catalogue.js?v=2"></script>
+<script src="catalogue.js?v=3"></script>
 <script src="compteurs.js"></script>
-<script src="assets/app.js?v=37"></script>
-<script src="assets/accueil.js?v=2"></script>
+<script src="assets/app.js?v=41"></script>
+<script src="assets/accueil.js?v=4"></script>
 </body>
 </html>
