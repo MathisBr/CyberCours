@@ -97,7 +97,7 @@ html[data-theme="dark"] .taille button[aria-pressed="true"] { background: var(--
 .synchro[hidden] { display: none; }
 .synchro::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--fg-mute); }
 .synchro.ok::before { background: var(--ok); }
-.synchro.refus::before { background: var(--marker); box-shadow: 0 0 0 1px var(--fg-mute); }
+.synchro.refus::before, .synchro.bloque::before { background: var(--marker); box-shadow: 0 0 0 1px var(--fg-mute); }
 
 /* ---- Glossaire ---- */
 .gl-tools { position: sticky; top: var(--barre); z-index: 5; display: flex; align-items: center; gap: 12px; margin: 22px 0 0; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--border); }

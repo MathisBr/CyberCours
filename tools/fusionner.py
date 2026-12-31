@@ -243,7 +243,7 @@ Les QCM complets restent dans les fiches de chaque cours. Pour s'entraîner aux 
 <script src="qcm.js?v=@V@"></script>
 <script src="../catalogue.js?v=3"></script>
 <script src="../assets/app.js?v=42"></script>
-<script src="../assets/synchro.js?v=1"></script>
+<script src="../assets/synchro.js?v=2"></script>
 <script>initQCM(window.QCM_DATA, window.QCM_CHAPTERS, '{F['cle']}');</script>
 </body>
 </html>
@@ -346,7 +346,7 @@ passages qui semblent reconstitués par l'outil. Les citations sont resserrées,
 <button id="top" title="Haut de page">↑</button>
 <script src="../catalogue.js?v=3"></script>
 <script src="../assets/app.js?v=42"></script>
-<script src="../assets/synchro.js?v=1"></script>
+<script src="../assets/synchro.js?v=2"></script>
 </body>
 </html>
 """

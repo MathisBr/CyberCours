@@ -18,7 +18,7 @@
   var LIEN = 'majcyb.synchro.lien', BASE = 'majcyb.synchro.base';
   /* Propre à l'appareil : thème, onglet ouvert, synchro. */
   var LOCALE = /^majcyb\.(theme$|tab\.|synchro\.)|\.tab$/;
-  var ATTENTE = 1200, RYTHME = 30000, DELAI = 8000;
+  var ATTENTE = 1200, RYTHME = 30000, DELAI = 8000, acces = null;
 
   function suivie(k) { return k.indexOf('majcyb.') === 0 && !LOCALE.test(k); }
   function json(txt, d) { try { var v = JSON.parse(txt); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
@@ -117,7 +117,7 @@
     return union(Object.keys(d), Object.keys(b)).some(function (k) { return (k in d ? empreinte(d[k]) : undefined) !== b[k]; });
   }
   function appel(methode, corps, rev) {
-    var stop = new AbortController(), m = setTimeout(function () { stop.abort(); }, DELAI);
+    var stop = new AbortController(), m = setTimeout(function () { stop.abort(); }, acces && acces.state === 'prompt' ? 60000 : DELAI);
     var o = { method: methode, signal: stop.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Authorization: 'Bearer ' + lien.jeton } };
     if (corps) {
       o.body = corps; o.headers['Content-Type'] = 'application/json'; o.headers['If-Match'] = String(rev);
@@ -172,7 +172,7 @@
     if (!lien) return Promise.resolve();
     if (enCours) { encore = true; return Promise.resolve(); }
     enCours = true;
-    return tour(4).then(function () { etat = 'ok'; vu = Date.now(); }, function (e) { etat = e === 'refus' ? 'refus' : 'hors'; })
+    return tour(4).then(function () { etat = 'ok'; vu = Date.now(); }, function (e) { etat = e === 'refus' ? 'refus' : acces && acces.state === 'denied' ? 'bloque' : 'hors'; })
       .then(function () {
         enCours = false; peindre();
         if (encore) { encore = false; return echanger(); }
@@ -185,6 +185,7 @@
     attente: 'Synchronisation…',
     ok: 'Progression synchronisée',
     hors: 'Serveur injoignable : ta progression est gardée ici et partira toute seule',
+    bloque: 'Ton navigateur bloque la synchronisation : autorise « Réseau local » dans les réglages de ce site',
     refus: 'Lien expiré : rouvre CyberCours depuis ton tableau de bord'
   };
   function peindre() {
@@ -242,5 +243,10 @@
   /* Page rendue telle quelle par le bouton « retour » de Safari. */
   window.addEventListener('pageshow', function (e) { if (e.persisted) echanger(); });
   setInterval(function () { if (!document.hidden) echanger(); }, RYTHME);
-  document.addEventListener('DOMContentLoaded', function () { setTimeout(echanger, 0); });
+  /* Chrome et Edge demandent une fois l'accès au réseau local, où se trouve le serveur :
+     on laisse le temps de répondre, et on repart dès que c'est accordé. Safari ne demande rien. */
+  function commencer() { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', echanger); else echanger(); }
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'local-network-access' }).then(function (p) { acces = p; p.onchange = echanger; }, function () { /* inconnu ici */ }).then(commencer);
+  } else commencer();
 })();
