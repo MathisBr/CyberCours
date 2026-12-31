@@ -14,7 +14,7 @@ glossaire.html        glossaire des sigles de tous les cours (assets/glossaire.j
 compteurs.js,         GÉNÉRÉS par tools/generer.py (lancé par sitecheck) : nombre de questions
 glossaire-data.js     des QCM pour l'accueil, sigles extraits des fiches. Ne jamais les éditer.
 assets/               moteur commun : core.css, viz.css, app.js (onglets, recherche, QCM),
-                      accueil.css / accueil.js, atelier.js, scenes.js ; theme.js (dans <head>, évite l'éclair
+                      accueil.css / accueil.js, atelier.js, scenes.js ; synchro.js (progression commune à mes appareils) ; theme.js (dans <head>, évite l'éclair
                       blanc en thème sombre), icon.svg (logo ; icon-32.png et apple-touch-icon.png en sont tirés, pour Safari et l’écran
                       d’accueil de l’iPhone), fonts/ (Atkinson Hyperlegible, licence OFL)
 tools/                sources.py (extraction des supports), couverture.py (+ couverture_ignore.txt), signaux.py,
@@ -42,6 +42,12 @@ La progression de lecture est rangée sous `majcyb.seen.<dossier>/<page>` (déri
 les statistiques de QCM sous `majcyb.<clé passée à initQCM>`, la dernière page sous `majcyb.last`,
 les dates de partiel sous `majcyb.partiels`, les cours de la séance sous `majcyb.seance`. L'`id` d'une question
 est sa mémoire : ne jamais réutiliser l'`id` d'une question supprimée pour une autre.
+
+**Progression commune** (`synchro.js`) : un appareil relié échange tout ce qui est sous `majcyb.`, sauf ce qui lui est
+propre (`theme`, `tab.*`, `synchro.*`). L'envoi est automatique à chaque écriture : une nouvelle donnée n'a rien à
+appeler, il suffit de la ranger sous `majcyb.`. Une page qui affiche la progression écoute l'événement `progression`
+du document pour se redessiner. L'adresse du serveur et le jeton arrivent par le lien d'appairage (`#lier=`) :
+**ne jamais les écrire dans ce dépôt, qui est public**. Sans lien, le site ne contacte personne.
 
 Le nombre de questions affiché à l'accueil est compté en chargeant le QCM : rien à synchroniser.
 **Barre du haut** : le HTML ne contient que la marque (`<a class="brand">`, lien vers l'accueil) et le champ

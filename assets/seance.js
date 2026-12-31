@@ -84,12 +84,19 @@
       '<ul class="choix">' + LISTE.map(function (x) { return ligne(x, p); }).join('') + (sg.length ? ligne(lsg, p) : '') + '</ul>' +
       '<label class="q-skip"><input type="checkbox" id="tete"' + (localStorage.getItem('majcyb.tete') !== '0' ? ' checked' : '') + '> Demander de tête, sans propositions, ce que je sais déjà</label>' +
       '<details class="prog sauve"><summary>Sauvegarder ou transférer ma progression</summary>' +
-        '<p>Ta progression reste dans ce navigateur. Le fichier permet de la garder, ou de la reprendre sur un autre appareil : elle se fusionne avec celle qui s’y trouve.</p>' +
+        '<p data-synchro hidden>Cet appareil est relié : ta progression te suit toute seule. Le fichier ci-dessous n’est qu’une copie en plus.</p>' +
+        '<p data-sans-synchro>Ta progression reste dans ce navigateur. Le fichier permet de la garder, ou de la reprendre sur un autre appareil : elle se fusionne avec celle qui s’y trouve.</p>' +
         '<div class="qcm-plus"><button class="btn" id="exporter" type="button">Enregistrer un fichier</button>' +
-        '<label class="btn">Reprendre un fichier<input type="file" id="importer" accept="application/json,.json"></label></div></details>';
+        '<label class="btn">Reprendre un fichier<input type="file" id="importer" accept="application/json,.json"></label>' +
+        '<button class="btn" id="delier" type="button" data-synchro hidden>Ne plus synchroniser cet appareil</button></div></details>' +
+      '<p class="home-foot"><span data-synchro="etat" role="status" hidden></span></p>';
+    Synchro.peindre();
 
     document.getElementById('go').onclick = commencer;
     document.getElementById('exporter').onclick = exporter;
+    document.getElementById('delier').onclick = function () {
+      if (confirm('Ne plus synchroniser cet appareil ? Ta progression y reste, mais n’avancera plus avec les autres.')) Synchro.delier();
+    };
     document.getElementById('importer').onchange = function () { if (this.files[0]) importer(this.files[0]); };
     document.getElementById('tete').onchange = function () { localStorage.setItem('majcyb.tete', this.checked ? '1' : '0'); };
   }
@@ -162,32 +169,15 @@
   /* ---------- Sauvegarde ---------- */
   function exporter() {
     var d = {};
-    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('majcyb.') === 0) d[k] = localStorage.getItem(k); }
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (Synchro.suivie(k)) d[k] = localStorage.getItem(k); }
     var a = document.createElement('a'), j = new Date();
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ cybercours: 1, donnees: d })], { type: 'application/json' }));
     a.download = 'cybercours-' + j.getFullYear() + '-' + ('0' + (j.getMonth() + 1)).slice(-2) + '-' + ('0' + j.getDate()).slice(-2) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
   }
-  function union(a, b) { return a.concat(b.filter(function (x) { return a.indexOf(x) === -1; })); }
-  /* Fusion : pour chaque question, la réponse la plus récente gagne. Rien n'est effacé. */
-  function fusionner(cle, recu) {
-    var court = cle.replace('majcyb.', ''), ici = Memoire.lire(court), la = recu;
-    var n = { a: Math.max(ici.a, +la.a || 0), c: Math.max(ici.c, +la.c || 0), res: {}, seen: [], wrong: [] };
-    var seen = Array.isArray(la.seen) ? la.seen.map(String) : [], wrong = Array.isArray(la.wrong) ? la.wrong.map(String) : [];
-    var L = { res: la.res && typeof la.res === 'object' ? la.res : {}, seen: seen, wrong: wrong };
-    n.seen = union(ici.seen, seen);
-    union(union(n.seen, Object.keys(ici.res)), Object.keys(L.res)).forEach(function (id) {
-      var x = Memoire.etat(ici, id), y = Memoire.etat(L, id);
-      var g = !y || (x && (x.t || 0) >= (+y.t || 0)) ? { s: x, h: ici } : { s: y, h: L };
-      if (!g.s) return;
-      var s = n.res[id] = { b: Math.min(5, Math.max(1, +g.s.b || 1)), t: Math.min(Date.now(), +g.s.t || 0), o: g.s.o ? 1 : 0 };
-      if (g.s.h) s.h = 1;
-      if (g.s.r) s.r = 1;
-      if (g.h.wrong.indexOf(id) !== -1) n.wrong.push(id);
-    });
-    Memoire.ecrire(court, n);
-  }
+  /* Rien n'est effacé : ce qui existe des deux côtés se fusionne (synchro.js). */
+  function fusionner(k, recu) { var ici = localStorage.getItem(k); localStorage.setItem(k, ici === null ? recu : Synchro.fusionner(k, ici, recu)); }
   function importer(f) {
     f.text().then(function (txt) {
       var d = JSON.parse(txt);
@@ -196,8 +186,8 @@
       Object.keys(d.donnees).forEach(function (k) {
         if (k.indexOf('majcyb.') !== 0) return;
         var v; try { v = JSON.parse(d.donnees[k]); } catch (e) { v = undefined; }
-        if (cles.indexOf(k) !== -1) { if (v && typeof v === 'object') { fusionner(k, v); n++; } }
-        else if (k.indexOf('majcyb.seen.') === 0 && Array.isArray(v)) ecrire(k, union(lire(k, []), v.map(String)));
+        if (cles.indexOf(k) !== -1) { if (v && typeof v === 'object') { fusionner(k, d.donnees[k]); n++; } }
+        else if (k.indexOf('majcyb.seen.') === 0 && Array.isArray(v)) fusionner(k, JSON.stringify(v.map(String)));
         else if (k === 'majcyb.partiels' && v && typeof v === 'object') { var ici = lire(k, {}); Object.keys(v).forEach(function (c) { if (!ici[c]) ici[c] = String(v[c]); }); ecrire(k, ici); }
         else if (/^majcyb\.secs\./.test(k) && localStorage.getItem(k) === null && +v) localStorage.setItem(k, String(+v));
       });
@@ -206,6 +196,17 @@
       window.scrollTo(0, 0);
     }).catch(function () { rendre('Ce fichier n’est pas une sauvegarde CyberCours : rien n’a été modifié.'); window.scrollTo(0, 0); });
   }
+
+  /* Un autre appareil a avancé : l'écran suit, sauf pendant une série ou une saisie. */
+  document.addEventListener('progression', function () {
+    var a = document.activeElement;
+    if (hote.hidden || occupe || (a && a.dataset && a.dataset.partiel)) return;
+    commences = LISTE.some(function (x) { return Memoire.lire(x.cle).seen.length; });
+    var d = hote.querySelector('.sauve'), ouvert = d && d.open, sel = a && a.id && hote.contains(a) ? '#' + a.id : '';
+    rendre();
+    if (ouvert) hote.querySelector('.sauve').open = true;
+    if (sel) garderFocus(sel);
+  });
 
   QCM.poser(document.getElementById('qcm'));
   document.addEventListener('DOMContentLoaded', function () {

@@ -143,6 +143,7 @@
         page: PAGE,
         doc: document.title,
         section: g.title,
+        sur: window.Synchro ? Synchro.appareil : '',
         t: Date.now()
       }));
     } catch (e) { /* stockage indisponible : l'accueil n'affichera simplement pas de reprise */ }
@@ -1882,6 +1883,15 @@
   }
 
   /* ================= Init ================= */
+  /* Un autre appareil a avancé (synchro.js) : les compteurs suivent, jamais pendant une série. */
+  document.addEventListener('progression', function () {
+    paintProgress();
+    var reglage = document.getElementById('qcm-setup');
+    if (!Q.src || !reglage) return;
+    if (!reglage.classList.contains('hidden') && !reglage.contains(document.activeElement)) renderSetup();
+    peindreMaitrise();
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
     /* Le mode onglets ne s'applique qu'aux pages de cours, reconnaissables à leur
        conteneur de menu #toc. La page d'accueil reste une page simple et défilante. */

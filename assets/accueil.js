@@ -64,11 +64,12 @@
     COURS.forEach(function (c) {
       c.ressources.forEach(function (r) { if (idPage(c, r) === last.page) { cours = c; res = r; } });
     });
-    if (!cours) return;                           // page retirée du catalogue
+    if (!cours || !/^[\w-]+\/[\w-]+\.html(#[\w-]*)?$/.test(last.href)) return;   // page retirée du catalogue
+    var ailleurs = last.sur && last.sur !== Synchro.appareil ? ' sur ' + last.sur : '';
     host.innerHTML +=
       '<a class="reprise" href="' + esc(last.href) + '">' +
         '<span class="txt"><small>' + esc(cours.code + ' · ' + cours.titre) + '</small>' +
-        '<b>' + esc(last.section || res.titre) + '</b><small>Ouvert ' + depuis(last.t) + '</small></span>' +
+        '<b>' + esc(last.section || res.titre) + '</b><small>Ouvert ' + esc(depuis(last.t) + ailleurs) + '</small></span>' +
         '<span class="btn">Reprendre</span>' +
       '</a>';
   }
@@ -186,6 +187,13 @@
     document.getElementById('reprise').classList.toggle('hidden', q !== '');
     document.getElementById('resultat').textContent = q && visibles ? visibles + ' cours trouvé' + (visibles > 1 ? 's' : '') : '';
   }
+
+  /* Un autre appareil a avancé : la page suit, sans refermer ce qui est ouvert. */
+  document.addEventListener('progression', function () {
+    var ouverts = Array.prototype.map.call(document.querySelectorAll('.cours .prog'), function (d) { return d.open; });
+    rendreReprise(); rendreCartes(); filtrer();
+    document.querySelectorAll('.cours .prog').forEach(function (d, i) { if (ouverts[i]) d.open = true; });
+  });
 
   /* ---------- Init ---------- */
   document.addEventListener('DOMContentLoaded', function () {
